@@ -1,0 +1,9 @@
+{
+  "loop": 1,
+  "loop_budget": 50,
+  "phase": "P0",
+  "lock": {"held": true, "started_at": "2026-12-12T22:56:24Z", "loop": 1},
+  "last_kept": {"loop": 0, "score": 0},
+  "best": {"loop": 0, "score": 0},
+  "next_hint": "Loop 1: repo layout, bootstrap, state, eval harness"
+}
