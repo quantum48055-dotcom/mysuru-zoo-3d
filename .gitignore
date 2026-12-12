@@ -1,0 +1,7 @@
+out/
+node_modules/
+.venv/
+tools/
+__pycache__/
+*.pyc
+*.blend1

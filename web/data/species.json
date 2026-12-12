@@ -1,0 +1,17 @@
+{
+  "_note": "Signature species from the spec. Loop 2 verifies against sources; P2 adds model parameters.",
+  "species": [
+    {"id": "asiatic_elephant", "name": "Asiatic elephant"},
+    {"id": "african_elephant", "name": "African elephant"},
+    {"id": "giraffe", "name": "Giraffe"},
+    {"id": "lowland_gorilla", "name": "Western lowland gorilla"},
+    {"id": "white_tiger", "name": "White tiger"},
+    {"id": "indian_rhino", "name": "Indian rhinoceros"},
+    {"id": "white_rhino", "name": "White rhinoceros"},
+    {"id": "hippo", "name": "Hippopotamus"},
+    {"id": "gaur", "name": "Gaur"},
+    {"id": "chimpanzee", "name": "Chimpanzee"},
+    {"id": "pelican", "name": "Spot-billed pelican"},
+    {"id": "spoonbill", "name": "Eurasian spoonbill"}
+  ]
+}

@@ -1,9 +1,20 @@
 {
-  "loop": 1,
+  "loop": 2,
+  "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P0",
-  "lock": {"held": true, "started_at": "2026-12-12T22:56:24Z", "loop": 1},
-  "last_kept": {"loop": 0, "score": 0},
-  "best": {"loop": 0, "score": 0},
-  "next_hint": "Loop 1: repo layout, bootstrap, state, eval harness"
+  "lock": {
+    "held": false,
+    "started_at": null,
+    "loop": null
+  },
+  "last_kept": {
+    "loop": 1,
+    "score": 15
+  },
+  "best": {
+    "loop": 1,
+    "score": 15
+  },
+  "next_hint": "Loop 2: research -> ref/brief.md + data/layout.json (landmarks, enclosures, zones)"
 }

@@ -1,0 +1,50 @@
+{
+  "loop": 1,
+  "gates": {
+    "G1": true,
+    "G2": true,
+    "G3": true
+  },
+  "scores": {
+    "layout_fidelity": 0,
+    "visual_quality": 0,
+    "web_experience": 0,
+    "code_health": 15
+  },
+  "notes": [
+    "G2 checked statically: no headless Chromium on this machine (see state/BLOCKERS.md)",
+    "no landmarks or enclosures defined in data/layout.json",
+    "load time not measured in a browser",
+    "no tour yet",
+    "no hotspots yet",
+    "no panos yet",
+    "no lod yet"
+  ],
+  "build": {
+    "blender": "5.3.1",
+    "objects": 3,
+    "out": "out/zoo_raw.glb",
+    "build_s": 0.1
+  },
+  "deterministic": true,
+  "preview_s": 8.33,
+  "build_s": 0.7,
+  "viewer": {
+    "ok": true,
+    "console_errors": [],
+    "mode": "static"
+  },
+  "web": {
+    "glb_mb": 0.002,
+    "initial_mb": 2.354,
+    "total_mb": 2.356,
+    "draw_calls": 3,
+    "tris": 6,
+    "draw_calls_source": "glb-estimate",
+    "frame_ms": null,
+    "load_ms": null
+  },
+  "judged": false,
+  "score": 15,
+  "gates_pass": true
+}

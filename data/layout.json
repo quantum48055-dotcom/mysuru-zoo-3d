@@ -1,0 +1,14 @@
+{
+  "_note": "Placeholder from Loop 1. Loop 2 verifies sources and fills zones, landmarks and enclosures (see ref/brief.md).",
+  "units": "metres",
+  "origin": {"lat": 12.3008, "lon": 76.6677, "note": "approximate zoo centre; +X east, -Y north in Blender is NOT used: +X east, +Y north"},
+  "extent_m": {"x": 900, "y": 700},
+  "seed": 1892,
+  "zones": [
+    {"id": "z01", "name": "Entrance and founder's bust", "rect": [-450, -350, -150, -50]},
+    {"id": "z02", "name": "Central enclosures", "rect": [-150, -350, 150, 350]},
+    {"id": "z03", "name": "Karanji Lake shore and aviary", "rect": [150, -350, 450, 350]}
+  ],
+  "landmarks": [],
+  "enclosures": []
+}

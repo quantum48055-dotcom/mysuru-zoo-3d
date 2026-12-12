@@ -1,0 +1,103 @@
+"""CPU preview renders: 3 fixed eval cameras, 640x360, Cycles 16 spp + denoise, time_limit 120 s.
+
+Run:  python render/preview.py [--glb out/zoo_raw.glb] [--outdir state/previews/latest]
+Imports the built GLB into an empty scene, lights it from data/lighting.json, renders
+cam1..cam3 from data/tour.json "eval_cameras".
+"""
+import argparse
+import json
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def parse_args(argv):
+    argv = argv[argv.index("--") + 1:] if "--" in argv else argv[1:]
+    p = argparse.ArgumentParser()
+    p.add_argument("--glb", default=os.path.join(ROOT, "out", "zoo_raw.glb"))
+    p.add_argument("--outdir", default=os.path.join(ROOT, "state", "previews", "latest"))
+    p.add_argument("--preset", default="")
+    return p.parse_args(argv)
+
+
+def load_json(name):
+    with open(os.path.join(ROOT, "data", name + ".json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def setup_render(scene):
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = True
+    scene.cycles.time_limit = 120
+    scene.render.resolution_x = 640
+    scene.render.resolution_y = 360
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.view_settings.view_transform = "AgX"
+
+
+def setup_light(scene, lighting, preset_name):
+    preset = lighting["presets"][preset_name or lighting["default"]]
+    world = bpy.data.worlds.new("world")
+    scene.world = world
+    if bpy.app.version < (5, 0, 0):
+        world.use_nodes = True
+    nodes, links = world.node_tree.nodes, world.node_tree.links
+    sky = nodes.new("ShaderNodeTexSky")
+    for t in ("MULTIPLE_SCATTERING", "NISHITA", "HOSEK_WILKIE"):
+        try:
+            sky.sky_type = t
+            break
+        except TypeError:
+            continue
+    elev, azim = math.radians(preset["sun_elevation_deg"]), math.radians(preset["sun_azimuth_deg"])
+    if hasattr(sky, "sun_elevation"):
+        sky.sun_elevation, sky.sun_rotation = elev, azim
+    bg = nodes["Background"]
+    bg.inputs["Strength"].default_value = preset["sky_strength"]
+    links.new(sky.outputs["Color"], bg.inputs["Color"])
+    sun_data = bpy.data.lights.new("sun", "SUN")
+    sun_data.energy = preset["sun_strength"]
+    sun_data.color = preset["sun_color"]
+    sun = bpy.data.objects.new("sun", sun_data)
+    sun.rotation_euler = (math.pi / 2 - elev, 0.0, azim)
+    scene.collection.objects.link(sun)
+    scene.view_settings.exposure = preset["exposure"]
+
+
+def add_camera(scene, cam):
+    data = bpy.data.cameras.new(cam["id"])
+    data.angle = math.radians(cam["fov_deg"])
+    data.clip_end = 5000.0
+    obj = bpy.data.objects.new(cam["id"], data)
+    obj.location = Vector(cam["position"])
+    direction = Vector(cam["target"]) - obj.location
+    obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    scene.collection.objects.link(obj)
+    return obj
+
+
+def main():
+    args = parse_args(sys.argv)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    bpy.ops.import_scene.gltf(filepath=args.glb)
+    setup_render(scene)
+    setup_light(scene, load_json("lighting"), args.preset)
+    os.makedirs(args.outdir, exist_ok=True)
+    for cam in load_json("tour")["eval_cameras"]:
+        scene.camera = add_camera(scene, cam)
+        scene.render.filepath = os.path.join(args.outdir, cam["id"] + ".png")
+        bpy.ops.render.render(write_still=True)
+        print("PREVIEW " + scene.render.filepath)
+
+
+if __name__ == "__main__":
+    main()
