@@ -10,11 +10,16 @@
   },
   "last_kept": {
     "loop": 1,
-    "score": 15
+    "score": 15,
+    "commit": "dbf989c"
   },
   "best": {
     "loop": 1,
-    "score": 15
+    "score": 15,
+    "commit": "dbf989c"
   },
-  "next_hint": "Loop 2: research -> ref/brief.md + data/layout.json (landmarks, enclosures, zones)"
+  "next_hint": "Loop 2: research -> ref/brief.md + data/layout.json (landmarks, enclosures, zones)",
+  "kept_commits": {
+    "loop-01": "dbf989c"
+  }
 }
