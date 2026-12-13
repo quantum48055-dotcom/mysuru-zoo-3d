@@ -71,7 +71,10 @@ def glb_stats(path):
             count = acc[idx]["count"] if idx is not None else acc[p["attributes"]["POSITION"]]["count"]
             tris += count // 3
     names = [n.get("name", "") for n in gltf.get("nodes", [])]
-    return {"tris": tris, "primitives": prims, "node_names": names,
+    # glTF is +Y up: Blender (x, y) on the ground = (t[0], -t[2])
+    ground_xy = {n.get("name", ""): (n.get("translation", [0, 0, 0])[0], -n.get("translation", [0, 0, 0])[2])
+                 for n in gltf.get("nodes", [])}
+    return {"tris": tris, "primitives": prims, "node_names": names, "ground_xy": ground_xy,
             "animations": len(gltf.get("animations", []))}
 
 
@@ -189,12 +192,25 @@ def web_experience(capture, layout, tour, config):
     return pts, notes
 
 
-def layout_auto(layout, names):
-    wanted = [l["id"] for l in layout.get("landmarks", [])] + [e["id"] for e in layout.get("enclosures", [])]
-    if not wanted:
+def layout_auto(layout, ground_xy, tol_m=1.0):
+    """A layout id counts once a GLB node of that name sits within tol_m of its layout pos."""
+    items = layout.get("landmarks", []) + layout.get("enclosures", [])
+    if not items:
         return 0, ["no landmarks or enclosures defined in data/layout.json"]
-    found = [w for w in wanted if any(w in n for n in names)]
-    return round(30 * len(found) / len(wanted)), [f"missing in GLB: {sorted(set(wanted) - set(found))}"] if len(found) < len(wanted) else []
+    placed, misplaced = [], []
+    for it in items:
+        xy = ground_xy.get(it["id"])
+        if xy is None:
+            continue
+        if "pos" not in it or abs(xy[0] - it["pos"][0]) <= tol_m and abs(xy[1] - it["pos"][1]) <= tol_m:
+            placed.append(it["id"])
+        else:
+            misplaced.append(it["id"])
+    missing = sorted({it["id"] for it in items} - set(placed) - set(misplaced))
+    notes = [f"placed per layout.json: {sorted(placed)}"] if placed else []
+    notes += [f"in GLB but off its layout pos: {misplaced}"] if misplaced else []
+    notes += [f"missing in GLB: {missing}"] if missing else []
+    return round(30 * len(placed) / len(items)), notes
 
 
 def main():
@@ -238,7 +254,7 @@ def main():
     tour = json.load(open(os.path.join(ROOT, "data", "tour.json"), encoding="utf-8"))
     config = json.load(open(os.path.join(web, "config.json"), encoding="utf-8"))
     glb = os.path.join(web, config["scene"]["glb"])
-    stats = glb_stats(glb) if os.path.exists(glb) else {"tris": 0, "primitives": 0, "node_names": [], "animations": 0}
+    stats = glb_stats(glb) if os.path.exists(glb) else {"tris": 0, "primitives": 0, "node_names": [], "ground_xy": {}, "animations": 0}
 
     if chromium_available():
         capture = browser_capture(len(tour["eval_cameras"]))
@@ -260,7 +276,7 @@ def main():
     m["gates"]["G3"] = (w["initial_mb"] <= BUDGET["initial_mb"] and w["total_mb"] <= BUDGET["total_mb"]
                         and draw_calls <= BUDGET["draw_calls"] and tris <= BUDGET["tris"])
 
-    lay, lay_notes = layout_auto(layout, stats["node_names"])
+    lay, lay_notes = layout_auto(layout, stats["ground_xy"])
     web_pts, web_notes = web_experience(capture, layout, tour, config)
     code_pts, code_notes = code_health()
     if m.get("deterministic"):

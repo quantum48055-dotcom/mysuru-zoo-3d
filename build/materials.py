@@ -1,17 +1,29 @@
-"""Procedural material factory (archetypes + presets). Filled in P3; Loop 1 has one placeholder."""
+"""Procedural material factory (archetypes + presets). P3 grows this into the full factory;
+the walking skeleton needs flat archetypes only: ground, context, water, stone, bronze."""
 import bpy
 
+PRESETS = {
+    "ground": {"base_color": (0.24, 0.31, 0.14), "roughness": 0.95},
+    "context": {"base_color": (0.30, 0.29, 0.20), "roughness": 0.97},
+    "water": {"base_color": (0.035, 0.085, 0.09), "roughness": 0.06},
+    "stone": {"base_color": (0.62, 0.55, 0.44), "roughness": 0.85},
+    "bronze": {"base_color": (0.30, 0.20, 0.11), "roughness": 0.45, "metallic": 0.9},
+}
 
-def make_principled(name, base_color, roughness=0.8):
+
+def make_principled(name, base_color, roughness=0.8, metallic=0.0):
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     if bpy.app.version < (5, 0, 0):
         mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (*base_color, 1.0)
     bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Metallic"].default_value = metallic
+    mat.diffuse_color = (*base_color, 1.0)
     return mat
 
 
 def build(data, ctx):
-    ctx["materials"]["ground"] = make_principled("mat_ground", (0.28, 0.33, 0.18), 0.95)
+    for key, p in PRESETS.items():
+        ctx["materials"][key] = make_principled("mat_" + key, p["base_color"], p["roughness"], p.get("metallic", 0.0))
     return ctx
