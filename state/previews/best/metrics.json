@@ -1,54 +1,59 @@
 {
-  "loop": 4,
+  "loop": 5,
   "gates": {
     "G1": true,
     "G2": true,
     "G3": true
   },
   "scores": {
-    "layout_fidelity": 22,
-    "visual_quality": 9,
+    "layout_fidelity": 24,
+    "visual_quality": 10,
     "web_experience": 0,
     "code_health": 15
   },
   "notes": [
     "G2 checked statically: no headless Chromium on this machine (see state/BLOCKERS.md)",
-    "placed per layout.json: ['en_african_elephant', 'en_asiatic_elephant', 'en_chimpanzee', 'en_gaur', 'en_giraffe', 'en_hippo', 'en_indian_rhino', 'en_lowland_gorilla', 'en_orangutan', 'en_water_birds', 'en_white_rhino', 'en_white_tiger', 'lm_amphitheatre', 'lm_aviary', 'lm_bandstand', 'lm_bird_island', 'lm_butterfly_island', 'lm_entrance_gate', 'lm_founder_bust', 'lm_karanji_lake', 'lm_refreshment', 'lm_reptile_house', 'lm_watch_tower']",
-    "missing in GLB: ['lm_chamundi_hills', 'lm_main_path', 'lm_mysore_palace']",
+    "placed per layout.json: ['en_african_elephant', 'en_asiatic_elephant', 'en_chimpanzee', 'en_gaur', 'en_giraffe', 'en_hippo', 'en_indian_rhino', 'en_lowland_gorilla', 'en_orangutan', 'en_water_birds', 'en_white_rhino', 'en_white_tiger', 'lm_amphitheatre', 'lm_aviary', 'lm_bandstand', 'lm_bird_island', 'lm_butterfly_island', 'lm_entrance_gate', 'lm_founder_bust', 'lm_karanji_lake', 'lm_main_path', 'lm_refreshment', 'lm_reptile_house', 'lm_watch_tower']",
+    "missing in GLB: ['lm_chamundi_hills', 'lm_mysore_palace']",
     "load time not measured in a browser",
     "no tour yet",
     "no hotspots yet",
     "no panos yet",
     "no lod yet",
-    "Evaluator: 23 of 26 ids placed; lm_main_path, lm_chamundi_hills, lm_mysore_palace missing; butterfly island has no bridge; all 12 enclosures look identical",
-    "Evaluator: no vegetation in any camera (no scale cues); hard green/beige seam at the zone edge (cam1); lake is a flat disc with a white grazing strip (cam3); empty cam3 horizon; empty cam2 forecourt",
-    "Evaluator: no z-fighting, floaters or black faces; contact shadows readable; cam3 hippo pad shows moat, pond and house depth"
+    "Evaluator: better than loop 4: lm_main_path now placed (cam1 centre loop; cam3 lower-left; visible through the gate in cam2), 24 of 26 ids; rest of the scene is the same as the best images",
+    "Evaluator: lm_chamundi_hills and lm_mysore_palace still missing from the GLB (-3 layout); neither is in frame for the current cameras, but both are layout ids",
+    "Evaluator: butterfly island has no bridge (cam1 lake, right island) and the path loop stops at x~200, so the aviary and lake shore are not connected to the visitor route (cam1 top-left)",
+    "Evaluator: still no vegetation or scale cues in any camera; all 12 enclosures are the same tan pad + blue moat + red-roof hut (cam1 everywhere), only hippo/water birds add a pond",
+    "Evaluator: hard straight green/beige ground seam unchanged (cam1 top-left behind the aviary and right edge; cam3 horizon band above the lake)",
+    "Evaluator: lake and islands are flat discs with no bank or shore edge (cam1 top, cam3 mid-band); cam3 horizon and cam2 forecourt still empty",
+    "Evaluator: path is a very pale low-contrast strip with sharp unrounded corners (cam1 loop, cam3 lower-left) and the gate apron reads as an odd pale wedge (cam1 far left, y~220-240); small dark unlit block left of the bust inside the gateway (cam2 centre, ~x265 y199)",
+    "Evaluator: no z-fighting, floaters, stretched UVs or black faces; light and contact shadows remain clean; cam2 gate shadow strip from loop 4 replaced by a lit apron"
   ],
   "build": {
     "blender": "5.3.1",
-    "objects": 30,
+    "objects": 32,
     "out": "out/zoo_raw.glb",
-    "build_s": 0.25
+    "build_s": 0.26
   },
   "deterministic": true,
-  "preview_s": 4.9,
-  "build_s": 1.0,
+  "preview_s": 4.74,
+  "build_s": 0.77,
   "viewer": {
     "ok": true,
     "console_errors": [],
     "mode": "static"
   },
   "web": {
-    "glb_mb": 1.559,
-    "initial_mb": 3.92,
-    "total_mb": 3.922,
-    "draw_calls": 65,
-    "tris": 77698,
+    "glb_mb": 1.609,
+    "initial_mb": 3.97,
+    "total_mb": 3.972,
+    "draw_calls": 71,
+    "tris": 78754,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null
   },
   "judged": true,
-  "score": 46,
+  "score": 49,
   "gates_pass": true
 }

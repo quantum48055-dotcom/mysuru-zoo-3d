@@ -1,29 +1,30 @@
 {
-  "loop": 5,
+  "loop": 6,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P1",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-13T03:05:41Z",
-    "loop": 5
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 4,
-    "score": 46,
-    "commit": "eb00f0c"
+    "loop": 5,
+    "score": 49,
+    "commit": "6e1f754"
   },
   "best": {
-    "loop": 4,
-    "score": 46,
-    "commit": "eb00f0c"
+    "loop": 5,
+    "score": 49,
+    "commit": "6e1f754"
   },
-  "next_hint": "Loop 5 (P1): main path ribbon along lm_main_path (5 m, paved, raised a few cm) + approach plaza gate to bust; then boundary wall on zoo_boundary",
+  "next_hint": "Loop 6 (P1): Chamundi Hills ridge + Mysore Palace silhouette backdrops (last 2 layout ids); hide the green/beige zone-edge seam",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
     "loop-03": "e31b558",
-    "loop-04": "eb00f0c"
+    "loop-04": "eb00f0c",
+    "loop-05": "6e1f754"
   },
   "user_feedback": [
     {
