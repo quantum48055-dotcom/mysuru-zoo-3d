@@ -1,24 +1,24 @@
 {
-  "loop": 11,
+  "loop": 12,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-13T20:05:13Z",
-    "loop": 11
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 10,
-    "score": 60,
-    "commit": "2f44336"
+    "loop": 11,
+    "score": 62,
+    "commit": "094eb26"
   },
   "best": {
-    "loop": 10,
-    "score": 60,
-    "commit": "2f44336"
+    "loop": 11,
+    "score": 62,
+    "commit": "094eb26"
   },
-  "next_hint": "Loop 11 (P2): ground cover and shrubs along moats, shore and belt edges, plus canopy variety (hue jitter, smoother crowns); draw calls <= 115, GLB <= 6 MB",
+  "next_hint": "Loop 12 (P2): noise-clustered ground cover tinted near the lawn, loose shore shrub groups, Poisson-jittered tree rows; draw calls <= 110, GLB <= 6 MB",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -29,7 +29,8 @@
     "loop-07": "33fe00d",
     "loop-08": "0d9875a",
     "loop-09": "f820b80",
-    "loop-10": "2f44336"
+    "loop-10": "2f44336",
+    "loop-11": "094eb26"
   },
   "user_feedback": [
     {
