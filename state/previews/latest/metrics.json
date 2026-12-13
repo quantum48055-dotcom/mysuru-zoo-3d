@@ -6,8 +6,8 @@
     "G3": true
   },
   "scores": {
-    "layout_fidelity": 30,
-    "visual_quality": 0,
+    "layout_fidelity": 29,
+    "visual_quality": 13,
     "web_experience": 0,
     "code_health": 15
   },
@@ -18,17 +18,23 @@
     "no tour yet",
     "no hotspots yet",
     "no panos yet",
-    "no lod yet"
+    "no lod yet",
+    "Only visible change vs loop 8: both lake islands now have grass tops, sand rims and clusters of trees, which cast shadows and reflect in the water (check_lake x~210-260 y~145-170 and x~320-400 y~180-225; cam1 x~390-525 y~55-80; cam3 x~215-460 y~188-222; cam2 distant trees x~272-375 y~186-194)",
+    "Islands now read as the butterfly island and the nesting island: layout +1 (28 -> 29), visual +1 (12 -> 13)",
+    "Overhead water unchanged: check_lake open-water patch has the same mean and spread as best, so it is still matte",
+    "Shoreline near the aviary and the bridge/tower cove moved by a few pixels (check_lake x~140-240 y~95-125, x~440-600 y~120-200); no clear gain, cove cusp still sharp, so no credit",
+    "check_paths, check_south, check_west identical to best; no vegetation on the mainland, enclosures, gate, palace and aviary unchanged",
+    "No new artifacts seen: trees sit on the islands, no floaters, black faces or z-fighting at 640x360"
   ],
   "build": {
     "blender": "5.3.1",
     "objects": 41,
     "out": "out/zoo_raw.glb",
-    "build_s": 0.99
+    "build_s": 1.09
   },
   "deterministic": true,
-  "preview_s": 28.12,
-  "build_s": 1.76,
+  "preview_s": 24.93,
+  "build_s": 2.65,
   "viewer": {
     "ok": true,
     "console_errors": [],
@@ -44,7 +50,7 @@
     "frame_ms": null,
     "load_ms": null
   },
-  "judged": false,
-  "score": 45,
+  "judged": true,
+  "score": 57,
   "gates_pass": true
 }
