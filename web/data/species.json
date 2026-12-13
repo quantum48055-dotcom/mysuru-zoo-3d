@@ -1,17 +1,60 @@
 {
-  "_note": "Signature species from the spec. Loop 2 verifies against sources; P2 adds model parameters.",
-  "species": [
-    {"id": "asiatic_elephant", "name": "Asiatic elephant"},
-    {"id": "african_elephant", "name": "African elephant"},
-    {"id": "giraffe", "name": "Giraffe"},
-    {"id": "lowland_gorilla", "name": "Western lowland gorilla"},
-    {"id": "white_tiger", "name": "White tiger"},
-    {"id": "indian_rhino", "name": "Indian rhinoceros"},
-    {"id": "white_rhino", "name": "White rhinoceros"},
-    {"id": "hippo", "name": "Hippopotamus"},
-    {"id": "gaur", "name": "Gaur"},
-    {"id": "chimpanzee", "name": "Chimpanzee"},
-    {"id": "pelican", "name": "Spot-billed pelican"},
-    {"id": "spoonbill", "name": "Eurasian spoonbill"}
-  ]
+ "_note": "Signature species. Loop 2: all confirmed in S1/S2 except african_elephant (unverified this loop). P2 adds model parameters.",
+ "species": [
+  {
+   "id": "asiatic_elephant",
+   "name": "Asiatic elephant"
+  },
+  {
+   "id": "african_elephant",
+   "name": "African elephant",
+   "note": "not confirmed in sources read in Loop 2"
+  },
+  {
+   "id": "giraffe",
+   "name": "Giraffe"
+  },
+  {
+   "id": "lowland_gorilla",
+   "name": "Western lowland gorilla"
+  },
+  {
+   "id": "white_tiger",
+   "name": "White tiger",
+   "note": "white morph of Bengal tiger; current status unverified (S8)"
+  },
+  {
+   "id": "indian_rhino",
+   "name": "Indian rhinoceros"
+  },
+  {
+   "id": "white_rhino",
+   "name": "White rhinoceros"
+  },
+  {
+   "id": "hippo",
+   "name": "Hippopotamus"
+  },
+  {
+   "id": "gaur",
+   "name": "Gaur"
+  },
+  {
+   "id": "chimpanzee",
+   "name": "Chimpanzee"
+  },
+  {
+   "id": "pelican",
+   "name": "Spot-billed pelican",
+   "note": "great white and spot-billed pelicans both listed (S1)"
+  },
+  {
+   "id": "spoonbill",
+   "name": "Eurasian spoonbill"
+  },
+  {
+   "id": "orangutan",
+   "name": "Bornean orangutan"
+  }
+ ]
 }
