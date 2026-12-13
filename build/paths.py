@@ -25,7 +25,7 @@ import math
 import bmesh
 
 import terrain
-from landmarks import ISLAND_RINGS
+from landmarks import island_surface_z
 from meshkit import bmesh_object, box, box_top, cone
 
 FILLET_R = 12.0
@@ -372,13 +372,12 @@ def walk(lm, layout, mats, main_line, lake):
     return obj, line
 
 
-def island_z(f):
-    """Island mound height at radius factor f (ring profile from landmarks, harmonics ignored)."""
-    rings = sorted(ISLAND_RINGS)
-    for (f0, z0), (f1, z1) in zip(rings, rings[1:]):
-        if f0 <= f <= f1:
-            return z0 + (z1 - z0) * (f - f0) / (f1 - f0)
-    return rings[-1][1] if f > rings[-1][0] else rings[0][1]
+def check_deck_clear(line, zs, isl, label, tail=1.0):
+    """Deck bottom must stay above the island mound (exact surface) except over its last `tail` metres."""
+    end = line[-1]
+    for (x, y), z in zip(line, zs):
+        if math.dist((x, y), end) > tail and z - DECK_T < island_surface_z(isl, x, y) - 0.01:
+            raise ValueError(f"{label} deck cuts the {isl['id']} mound near ({x:.0f}, {y:.0f})")
 
 
 def deck_z(s, total, z_a, z_b):
@@ -399,8 +398,9 @@ def bridge(lm, layout, mats, lake):
     total = math.dist(a, b)
     n = max(2, math.ceil(total / DECK_STEP))
     line = [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]
-    z_b = island_z(math.dist(b, isl["pos"]) / isl["radius"]) + DECK_END
+    z_b = island_surface_z(isl, b[0], b[1]) + DECK_END
     zs = [deck_z(total * k / n, total, DECK_END, z_b) for k in range(n + 1)]
+    check_deck_clear(line, zs, isl, lm["id"])
     check_branch(line, lm["width"] / 2, layout, lm["id"], skip=(lm["to"],))
     hw = lm["width"] / 2
     bm = bmesh.new()

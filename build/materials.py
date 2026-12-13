@@ -1,6 +1,8 @@
 """Procedural material factory (archetypes + presets). P3 grows this into the full factory;
 the blockout needs flat archetypes only: ground, context, water, stone, bronze, earth, plaster,
-roof, steel, paving, hill, gilt, bank (lake shore mud), timber (footbridge deck)."""
+roof, steel, paving, hill, gilt, bank (lake shore mud), timber (footbridge deck), meadow and sand
+(island top and beach), bark and foliage (tree kit), and terrain: white base colour times the
+"Col" colour attribute, so lake-zone grounds blend grass to mud per vertex (COLOR_0 in the GLB)."""
 import bpy
 
 PRESETS = {
@@ -18,7 +20,12 @@ PRESETS = {
     "gilt": {"base_color": (0.62, 0.43, 0.14), "roughness": 0.35, "metallic": 0.9},
     "paving": {"base_color": (0.46, 0.43, 0.38), "roughness": 0.92},
     "timber": {"base_color": (0.33, 0.21, 0.12), "roughness": 0.8},
+    "meadow": {"base_color": (0.13, 0.25, 0.06), "roughness": 0.95},
+    "sand": {"base_color": (0.42, 0.35, 0.22), "roughness": 0.95},
+    "bark": {"base_color": (0.16, 0.11, 0.07), "roughness": 0.9},
+    "foliage": {"base_color": (0.06, 0.16, 0.04), "roughness": 0.85},
 }
+TERRAIN_ATTR = "Col"
 
 
 def make_principled(name, base_color, roughness=0.8, metallic=0.0):
@@ -33,7 +40,19 @@ def make_principled(name, base_color, roughness=0.8, metallic=0.0):
     return mat
 
 
+def make_vertex_colored(name, attr, roughness=0.95):
+    """Principled with Base Color from a colour attribute (glTF: COLOR_0, base colour factor 1)."""
+    mat = make_principled(name, (1.0, 1.0, 1.0), roughness)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    node = nodes.new("ShaderNodeVertexColor")
+    node.layer_name = attr
+    links.new(node.outputs["Color"], nodes.get("Principled BSDF").inputs["Base Color"])
+    mat.diffuse_color = (*PRESETS["ground"]["base_color"], 1.0)
+    return mat
+
+
 def build(data, ctx):
     for key, p in PRESETS.items():
         ctx["materials"][key] = make_principled("mat_" + key, p["base_color"], p["roughness"], p.get("metallic", 0.0))
+    ctx["materials"]["terrain"] = make_vertex_colored("mat_terrain", TERRAIN_ATTR)
     return ctx

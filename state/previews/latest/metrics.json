@@ -1,13 +1,13 @@
 {
-  "loop": 8,
+  "loop": 9,
   "gates": {
     "G1": true,
     "G2": true,
     "G3": true
   },
   "scores": {
-    "layout_fidelity": 28,
-    "visual_quality": 12,
+    "layout_fidelity": 30,
+    "visual_quality": 0,
     "web_experience": 0,
     "code_health": 15
   },
@@ -18,38 +18,33 @@
     "no tour yet",
     "no hotspots yet",
     "no panos yet",
-    "no lod yet",
-    "Evaluator: path network now reaches every enclosure through viewing aprons and short spurs, plus a walk to the aviary and lake shore (check_paths whole frame; cam1 x~260-420 y~60-130); butterfly island has a timber bridge from the tower cove (check_lake x~385-505 y~150-195). Layout 26 -> 28.",
-    "Evaluator (corrected by the loop record): the evaluator read the lake bank band and tower cove as smoothed, but build/terrain.py bank code is unchanged this loop, so that credit is withdrawn and the stair-stepped bank edge penalty stays. Visual stays 12.",
-    "Evaluator: still no vegetation and flat untextured ground; cam1 and cam3 are mostly empty uniform green (cam1 x~0-640 y~200-360; cam3 x~0-640 y~210-360), flat hazy light with weak shadows in all cams.",
-    "Evaluator: all 12 enclosures remain the same terracotta tray with one hut and moat (check_paths; cam1 centre); islands still flat tan stains (check_lake x~210-260 y~150-170 and x~320-400 y~185-225); cam2 gate, palace (check_west centre) and aviary white pad (check_lake x~130-180 y~95-112) unchanged.",
-    "Evaluator: code-health note only: build/paths.py has grown to ~457 lines and flora.py, fauna.py and bake.py are still 5-line stubs."
+    "no lod yet"
   ],
   "build": {
     "blender": "5.3.1",
-    "objects": 39,
+    "objects": 41,
     "out": "out/zoo_raw.glb",
-    "build_s": 0.55
+    "build_s": 0.99
   },
   "deterministic": true,
-  "preview_s": 17.89,
-  "build_s": 1.16,
+  "preview_s": 28.12,
+  "build_s": 1.76,
   "viewer": {
     "ok": true,
     "console_errors": [],
     "mode": "static"
   },
   "web": {
-    "glb_mb": 1.999,
-    "initial_mb": 4.362,
-    "total_mb": 4.364,
-    "draw_calls": 89,
-    "tris": 89434,
+    "glb_mb": 2.489,
+    "initial_mb": 4.852,
+    "total_mb": 4.854,
+    "draw_calls": 90,
+    "tris": 92802,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null
   },
-  "judged": true,
-  "score": 55,
+  "judged": false,
+  "score": 45,
   "gates_pass": true
 }

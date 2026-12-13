@@ -2,16 +2,18 @@
 and a flat context ground around the zones (no overlap with them), reaching far past the horizon.
 
 The shoreline is the layout ellipse scaled per angle by shore_scale(): a few seeded low harmonics,
-pulled back with a parabolic notch wherever a landmark or enclosure footprint (plus DRY_MARGIN)
+pulled back (soft-min, so the joins are rounded) with a parabolic notch wherever a landmark or enclosure footprint (plus DRY_MARGIN)
 would fall in the water, so the aviary and the watch tower stand on dry shore. Banks slope down
-from the shoreline (sloped beach, then a steeper drop to the basin floor); bank faces get the bank
-(mud) material. The water surface follows the shoreline just inside it, so its rim hides under the bank.
+from the shoreline (sloped beach, then a steeper drop to the basin floor). Lake-zone grounds use one
+vertex-coloured terrain material: each vertex blends grass to mud by its height, so the bank edge is a
+smooth gradient instead of 5 m per-face material steps. The water surface follows the shoreline just inside it, so its rim hides under the bank.
 """
 import math
 import random
 
 import bpy
 
+from materials import PRESETS, TERRAIN_ATTR
 from meshkit import link_object
 
 GRID_M = 5.0
@@ -26,7 +28,8 @@ BANK_RR = 0.9         # normalised radius where the beach slope ends (z = -BANK_
 BANK_Z = 1.0
 FLOOR_RR = 0.7        # normalised radius where the basin floor starts
 WATER_RR = 0.985      # water rim, just inside the shoreline, below the bank surface
-EARTH_Z = -0.02       # ground faces dipping below this get the bank material (beach, bed)
+MUD_Z = -0.3          # vertex colour: grass at z >= 0, mud at z <= MUD_Z, smooth blend between
+NOTCH_K = 0.06        # soft-min width (normalised radius) where a dry notch meets the shoreline
 
 
 def lake_of(layout):
@@ -73,6 +76,12 @@ def dry_points(layout, lake):
     return pts
 
 
+def smin(a, b, k):
+    """Polynomial soft minimum (<= min(a, b)), rounding the join over a width k."""
+    h = max(k - abs(a - b), 0.0) / k
+    return min(a, b) - h * h * k * 0.25
+
+
 def shore_table(layout, lake):
     """Shoreline scale per angle, sampled at SHORE_SAMPLES angles (deterministic: layout seed)."""
     rng = random.Random(layout.get("seed", 0) * 7 + 1)
@@ -84,7 +93,7 @@ def shore_table(layout, lake):
         s = 1.0 + sum(a * math.cos(k * th + ph) for k, a, ph in terms)
         for rho, tp in dry:
             d = math.atan2(math.sin(th - tp), math.cos(th - tp))
-            s = min(s, rho + NOTCH * d * d)
+            s = smin(s, rho + NOTCH * d * d, NOTCH_K)
         table.append(s)
     return table
 
@@ -120,11 +129,25 @@ def shore_stats(lake):
     rx, ry = lake["radii"]
     tab = lake["shore"]
     area = 0.5 * rx * ry * sum(s * s for s in tab) * (2 * math.pi / len(tab))
+    n = len(tab)
+    pts = [(rx * s * math.cos(-math.pi + 2 * math.pi * i / n), ry * s * math.sin(-math.pi + 2 * math.pi * i / n))
+           for i, s in enumerate(tab)]
+    turns = []
+    for i in range(n):
+        (ax, ay), (bx, by), (cx, cy) = pts[i - 1], pts[i], pts[(i + 1) % n]
+        a1, a2 = math.atan2(by - ay, bx - ax), math.atan2(cy - by, cx - bx)
+        turns.append(abs(math.degrees(math.atan2(math.sin(a2 - a1), math.cos(a2 - a1)))))
     return {"area_m2": round(area), "ellipse_m2": round(math.pi * rx * ry),
-            "scale_min": round(min(tab), 3), "scale_max": round(max(tab), 3)}
+            "scale_min": round(min(tab), 3), "scale_max": round(max(tab), 3), "max_turn_deg": round(max(turns), 2)}
 
 
-def grid_mesh(name, rect, lake, mat, earth=None):
+def mud_blend(z):
+    return smooth(z / MUD_Z)
+
+
+def grid_mesh(name, rect, lake, mat, terrain=None, grass=None, mud=None):
+    """Zone ground on a GRID_M grid. If it dips below 0 and a terrain material is given, it gets that
+    material and a per-vertex "Col" attribute blending grass to mud by height (smooth bank edge)."""
     x0, y0, x1, y1 = rect
     nx, ny = max(1, round((x1 - x0) / GRID_M)), max(1, round((y1 - y0) / GRID_M))
     verts = []
@@ -137,17 +160,20 @@ def grid_mesh(name, rect, lake, mat, earth=None):
              for j in range(ny) for i in range(nx)]
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
-    mesh.materials.append(mat)
-    if earth is not None and any(v[2] < EARTH_Z for v in verts):
-        mesh.materials.append(earth)
-        for poly, f in zip(mesh.polygons, faces):
-            if min(verts[k][2] for k in f) < EARTH_Z:
-                poly.material_index = 1
+    if terrain is not None and any(v[2] < 0.0 for v in verts):
+        mesh.materials.append(terrain)
+        attr = mesh.color_attributes.new(TERRAIN_ATTR, "FLOAT_COLOR", "POINT")
+        for k, v in enumerate(verts):
+            t = mud_blend(v[2])
+            attr.data[k].color = tuple(g + (m - g) * t for g, m in zip(grass, mud)) + (1.0,)
+    else:
+        mesh.materials.append(mat)
     return mesh
 
 
-def zone_ground(zone, lake, mat, earth=None):
-    mesh = grid_mesh("ground_" + zone["id"], zone["rect"], lake, mat, earth)
+def zone_ground(zone, lake, mats):
+    mesh = grid_mesh("ground_" + zone["id"], zone["rect"], lake, mats["ground"], mats["terrain"],
+                     PRESETS["ground"]["base_color"], PRESETS["bank"]["base_color"])
     return link_object("ground_" + zone["id"], mesh, (0.0, 0.0, 0.0), zone["id"], smooth=True)
 
 
@@ -204,7 +230,7 @@ def build(data, ctx):
         ctx["lake"] = lake                                    # paths check walks stay on dry ground
         print("LAKE_SHORE " + str(ctx["lake_shore"]))
     zones = [z for z in layout["zones"] if z["id"] in ctx["zones"]]
-    ctx["objects"] += [zone_ground(z, lake, ctx["materials"]["ground"], ctx["materials"]["bank"]) for z in zones]
+    ctx["objects"] += [zone_ground(z, lake, ctx["materials"]) for z in zones]
     ctx["objects"].append(context_ground(layout["zones"], ctx["materials"]["context"]))
     if lake and lake["zone"] in ctx["zones"]:
         ctx["objects"].append(lake_water(lake, ctx["materials"]["water"]))
