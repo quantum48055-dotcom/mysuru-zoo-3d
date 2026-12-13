@@ -6,5 +6,9 @@
     {"id": "cam1", "name": "Overview from south-west", "position": [-520, -480, 260], "target": [0, 0, 0], "fov_deg": 50},
     {"id": "cam2", "name": "Entrance gateway, eye level from the west", "position": [-392, 112, 1.7], "target": [-320, 121, 3.5], "fov_deg": 60},
     {"id": "cam3", "name": "Lake shore toward Chamundi Hills", "position": [120, -40, 12], "target": [450, 150, 20], "fov_deg": 55}
+  ],
+  "check_cameras": [
+    {"id": "check_south", "name": "Unscored check view: Chamundi Hills backdrop", "position": [-60, -260, 30], "target": [470, -3190, 120], "fov_deg": 60},
+    {"id": "check_west", "name": "Unscored check view: Mysore Palace silhouette", "position": [-330, 150, 25], "target": [-1414, 343, 22], "fov_deg": 40}
   ]
 }
