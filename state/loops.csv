@@ -1,2 +1,3 @@
 loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,build_s,notes
 1,P0,"repo layout, bootstrap, state, eval harness",15,G1G2G3,KEEP,0.002,3,6,0.7,G2 static only: no headless Chromium (BLOCKERS.md); Blender via pip bpy 5.3.1
+2,P0,research -> ref/brief.md + data/layout.json,15,G1G2G3,KEEP,0.004,6,12,0.73,"OSM + cza.nic.in blocked; in-zoo positions approximate; 26 layout ids, none built yet"
