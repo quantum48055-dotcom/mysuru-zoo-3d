@@ -1,26 +1,27 @@
 {
-  "loop": 3,
+  "loop": 4,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
-  "phase": "P0",
+  "phase": "P1",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-13T01:05:33Z",
-    "loop": 3
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 2,
-    "score": 15,
-    "commit": "f0ff645"
+    "loop": 3,
+    "score": 24,
+    "commit": "e31b558"
   },
   "best": {
-    "loop": 1,
-    "score": 15,
-    "commit": "dbf989c"
+    "loop": 3,
+    "score": 24,
+    "commit": "e31b558"
   },
-  "next_hint": "Loop 3: walking skeleton - ground + Karanji Lake + entrance gate + bust plinth from layout.json, objects named by layout id -> GLB -> viewer -> scored",
+  "next_hint": "Loop 4 (P1): block out all 12 moated enclosures + remaining point landmarks from layout.json, named by id at their pos; then main path ribbon",
   "kept_commits": {
     "loop-01": "dbf989c",
-    "loop-02": "f0ff645"
+    "loop-02": "f0ff645",
+    "loop-03": "e31b558"
   }
 }
