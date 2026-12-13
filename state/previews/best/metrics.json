@@ -1,61 +1,55 @@
 {
-  "loop": 7,
+  "loop": 8,
   "gates": {
     "G1": true,
     "G2": true,
     "G3": true
   },
   "scores": {
-    "layout_fidelity": 26,
+    "layout_fidelity": 28,
     "visual_quality": 12,
     "web_experience": 0,
     "code_health": 15
   },
   "notes": [
     "G2 checked statically: no headless Chromium on this machine (see state/BLOCKERS.md)",
-    "placed per layout.json: ['en_african_elephant', 'en_asiatic_elephant', 'en_chimpanzee', 'en_gaur', 'en_giraffe', 'en_hippo', 'en_indian_rhino', 'en_lowland_gorilla', 'en_orangutan', 'en_water_birds', 'en_white_rhino', 'en_white_tiger', 'lm_amphitheatre', 'lm_aviary', 'lm_bandstand', 'lm_bird_island', 'lm_butterfly_island', 'lm_chamundi_hills', 'lm_entrance_gate', 'lm_founder_bust', 'lm_karanji_lake', 'lm_main_path', 'lm_mysore_palace', 'lm_refreshment', 'lm_reptile_house', 'lm_watch_tower']",
+    "placed per layout.json: ['en_african_elephant', 'en_asiatic_elephant', 'en_chimpanzee', 'en_gaur', 'en_giraffe', 'en_hippo', 'en_indian_rhino', 'en_lowland_gorilla', 'en_orangutan', 'en_water_birds', 'en_white_rhino', 'en_white_tiger', 'lm_amphitheatre', 'lm_aviary', 'lm_bandstand', 'lm_bird_island', 'lm_butterfly_bridge', 'lm_butterfly_island', 'lm_chamundi_hills', 'lm_entrance_gate', 'lm_founder_bust', 'lm_karanji_lake', 'lm_lakeside_walk', 'lm_main_path', 'lm_mysore_palace', 'lm_refreshment', 'lm_reptile_house', 'lm_watch_tower']",
     "load time not measured in a browser",
     "no tour yet",
     "no hotspots yet",
     "no panos yet",
     "no lod yet",
-    "Praise: Karanji Lake is no longer a perfect ellipse; irregular shoreline with a sand bank band, centred east of the zoo as in layout.json (cam1 top right, check_lake whole frame).",
-    "Praise: watch tower now stands on dry land in a carved cove on the north-east/east shore, with its shadow falling on the bank, not in the water (check_lake x~500 y~150; cam1 x~600 y~45).",
-    "Praise: islands are now irregular bean shapes instead of discs (check_lake x~215-260 y~150-170 and x~320-400 y~185-225).",
-    "Praise: thin blue line at the context-ground edge is gone; the horizon now goes straight from sky to ground and sits ~6 px higher, so the ground extends further (check_west row ~178; previous best had a blue band at rows 182-184).",
-    "Unchanged: cam2 (entrance gate) and check_south (Chamundi Hills) are effectively identical to the previous best; palace still flat over-bright white with no arches (check_west centre).",
-    "Deduction: zone/context ground seam still a straight colour step, clearly visible under contrast (cam1 diagonal from x~0 y~180 to x~250 y~60, right side x~490-640 y~140-240; cam3 horizon strip).",
-    "Deduction (new): stair-stepped, aliased edge between grass and the new sand bank (check_lake bottom-left x~0-130 y~290-360).",
-    "Deduction (new, minor): sharp concave cusp where the tower cove meets the north shore (check_lake x~480 y~130).",
-    "Deduction: water in the overhead view is a flat matte teal gradient with no specular or shore darkening; islands are flat tan, not mounded, and the butterfly island has no bridge (check_lake islands; cam3 islands read as flat stains at y~205).",
-    "Deduction: all 12 enclosures still identical terracotta trays; visitor loop still has no spurs to enclosures, aviary or lake (cam1 centre).",
-    "Deduction: flat hazy light with weak shadows, no vegetation, untextured ground (all cams)."
+    "Evaluator: path network now reaches every enclosure through viewing aprons and short spurs, plus a walk to the aviary and lake shore (check_paths whole frame; cam1 x~260-420 y~60-130); butterfly island has a timber bridge from the tower cove (check_lake x~385-505 y~150-195). Layout 26 -> 28.",
+    "Evaluator (corrected by the loop record): the evaluator read the lake bank band and tower cove as smoothed, but build/terrain.py bank code is unchanged this loop, so that credit is withdrawn and the stair-stepped bank edge penalty stays. Visual stays 12.",
+    "Evaluator: still no vegetation and flat untextured ground; cam1 and cam3 are mostly empty uniform green (cam1 x~0-640 y~200-360; cam3 x~0-640 y~210-360), flat hazy light with weak shadows in all cams.",
+    "Evaluator: all 12 enclosures remain the same terracotta tray with one hut and moat (check_paths; cam1 centre); islands still flat tan stains (check_lake x~210-260 y~150-170 and x~320-400 y~185-225); cam2 gate, palace (check_west centre) and aviary white pad (check_lake x~130-180 y~95-112) unchanged.",
+    "Evaluator: code-health note only: build/paths.py has grown to ~457 lines and flora.py, fauna.py and bake.py are still 5-line stubs."
   ],
   "build": {
     "blender": "5.3.1",
-    "objects": 34,
+    "objects": 39,
     "out": "out/zoo_raw.glb",
-    "build_s": 0.35
+    "build_s": 0.55
   },
   "deterministic": true,
-  "preview_s": 9.15,
-  "build_s": 1.02,
+  "preview_s": 17.89,
+  "build_s": 1.16,
   "viewer": {
     "ok": true,
     "console_errors": [],
     "mode": "static"
   },
   "web": {
-    "glb_mb": 1.751,
-    "initial_mb": 4.112,
-    "total_mb": 4.115,
-    "draw_calls": 78,
-    "tris": 84434,
+    "glb_mb": 1.999,
+    "initial_mb": 4.362,
+    "total_mb": 4.364,
+    "draw_calls": 89,
+    "tris": 89434,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null
   },
   "judged": true,
-  "score": 53,
+  "score": 55,
   "gates_pass": true
 }
