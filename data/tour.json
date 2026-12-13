@@ -1,10 +1,10 @@
 {
-  "_note": "Shared by Blender (cinematic, panos) and three.js (guided tour). Spline is filled in P4; eval_cameras are fixed for every loop.",
+  "_note": "Shared by Blender (cinematic, panos) and three.js (guided tour). Spline is filled in P4; eval_cameras are fixed for every loop (cam2 re-aimed at the gateway in loop 3).",
   "units": "metres",
   "spline": [],
   "eval_cameras": [
     {"id": "cam1", "name": "Overview from south-west", "position": [-520, -480, 260], "target": [0, 0, 0], "fov_deg": 50},
-    {"id": "cam2", "name": "Entrance, eye level", "position": [-430, -330, 1.7], "target": [-300, -200, 1.7], "fov_deg": 60},
+    {"id": "cam2", "name": "Entrance gateway, eye level from the west", "position": [-392, 112, 1.7], "target": [-320, 121, 3.5], "fov_deg": 60},
     {"id": "cam3", "name": "Lake shore toward Chamundi Hills", "position": [120, -40, 12], "target": [450, 150, 20], "fov_deg": 55}
   ]
 }
