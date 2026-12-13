@@ -1,30 +1,31 @@
 {
-  "loop": 6,
+  "loop": 7,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P1",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-13T04:05:21Z",
-    "loop": 6
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 5,
-    "score": 49,
-    "commit": "6e1f754"
+    "loop": 6,
+    "score": 51,
+    "commit": "c2afaf9"
   },
   "best": {
-    "loop": 5,
-    "score": 49,
-    "commit": "6e1f754"
+    "loop": 6,
+    "score": 51,
+    "commit": "c2afaf9"
   },
-  "next_hint": "Loop 6 (P1): Chamundi Hills ridge + Mysore Palace silhouette backdrops (last 2 layout ids); hide the green/beige zone-edge seam",
+  "next_hint": "Loop 7 (P1): irregular Karanji shoreline with sloped banks and mounded islands; extend context ground past the horizon",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
     "loop-03": "e31b558",
     "loop-04": "eb00f0c",
-    "loop-05": "6e1f754"
+    "loop-05": "6e1f754",
+    "loop-06": "c2afaf9"
   },
   "user_feedback": [
     {

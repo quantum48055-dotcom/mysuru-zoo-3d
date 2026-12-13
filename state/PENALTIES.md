@@ -1,18 +1,17 @@
 # Penalties (ranked by points lost ÷ fix effort)
 
-Loop 5 eval: score 49 / 100, gates G1 G2 G3 pass (G2 static only). Main visitor loop and entrance
-plaza added; 24 of 26 layout ids placed.
+Loop 6 eval: score 51 / 100, gates G1 G2 G3 pass (G2 static only). Chamundi Hills and Mysore Palace
+backdrops added (26 of 26 layout ids placed); seam colour step softened.
 
 | Rank | Category | Points lost | Effort | Why | Fix |
 |---|---|---|---|---|---|
-| 1 | Layout | 3 | S | `lm_chamundi_hills` and `lm_mysore_palace` not built; cam3 horizon empty | Low-poly ridge at (470, −3190) r 1500, palace silhouette at (−1414, 343), named by id |
-| 2 | Visual quality | 2 | S | Hard straight green/beige seam where zone ground ends (cam1 top-left and right, cam3 horizon) | Boundary wall/hedge on `zoo_boundary`, or blend the context ground colour |
-| 3 | Layout | 1 | S | Butterfly island has no bridge (cam1 lake) | Footbridge deck from the nearest shore |
-| 4 | Layout | 1 | S | Visitor loop stops near x 200: aviary and lake shore not on the route | Spur in `layout.json` from the loop's east side to the aviary; re-run check_layout.py |
-| 5 | Visual quality | 1 | S | Path pale and low contrast; corners read sharp at distance; apron a pale wedge in cam1 | Darker paving, finer arc step, square the apron to the gate span |
-| 6 | Visual quality | 1 | S | Small dark block left of the bust inside the gateway (cam2 centre) | Check bench/planter normals and materials on `plaza_entrance` |
-| 7 | Visual quality | 3 | M | All 12 enclosures identical (cam1) | Per-species presets from species.json (rock, mud wallow, tall giraffe house) |
-| 8 | Visual quality | 3 | M | Empty cam3 horizon and sparse cam2 forecourt | Far-shore tree line; forecourt props in front of the gate |
-| 9 | Visual quality | 2 | M | Lake and islands are flat discs, no bank (cam1 top, cam3) | Bevelled shore ring, islands with a raised rim |
-| 10 | Visual quality | 8 | L | No vegetation anywhere, so no scale cues (all cams) | P2: seeded instanced trees along paths, moats, boundary, lake shore |
-| 11 | Web experience | 25 | M | No browser load time, tour, hotspots, panos or LOD yet | P4–P5 (browser download blocked, see BLOCKERS.md) |
+| 1 | Visual quality | 2 | S | Zone/context seam softened but still a straight line (cam1 x≈25 and x≈455 y≈300, cam3 horizon strip) | Soft blend band (vertex colour or noise mask, 60–100 m) at the zone edges, or a perimeter tree belt in P2 |
+| 2 | Visual quality | 1 | S | Thin blue line where the context ground ends (check_west horizon, row ≈183) | Grow `CONTEXT_RECT` well past the backdrops (or a sunk far ring) so the edge is below the horizon |
+| 3 | Visual quality | 1 | S | Palace flat over-bright white, no arches (check_west) | Warm stone tint, arch insets on the facade |
+| 4 | Visual quality | 2 | S | Flat hazy light, low contrast, weak shadows (all cams) | Stronger sun, slightly lower exposure; full look-dev in P3 |
+| 5 | Visual + layout | 4 | M | Lake a perfect ellipse with disc islands, matte water, no banks (cam1 top right, cam3) | Irregular shoreline polygon, sloped banks, mounded islands; glossier water |
+| 6 | Visual + layout | 4 | M | All 12 enclosures identical terracotta trays (cam1) | Per-species floors and features from species.json (rock, pool, mud, tall giraffe house) |
+| 7 | Layout | 2 | M | Visitor loop has no spurs to enclosures, aviary or lake shore (cam1) | Spurs in `layout.json`, re-run check_layout.py |
+| 8 | Visual quality | 2 | M | cam2: plain slab gateway, empty foreground, tiny bust | Forecourt props and gateway detailing (keep scale per user feedback) |
+| 9 | Visual quality | 6 | M | No vegetation, flat untextured ground (all cams) | P2: seeded instanced trees and shrubs along paths, moats, boundary, lake shore |
+| 10 | Web experience | 25 | M | No browser load time, tour, hotspots, panos or LOD yet | P4–P5 (browser download blocked, see BLOCKERS.md) |
