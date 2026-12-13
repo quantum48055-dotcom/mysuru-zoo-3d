@@ -1,31 +1,32 @@
 {
-  "loop": 7,
+  "loop": 8,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P1",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-13T05:05:34Z",
-    "loop": 7
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 6,
-    "score": 51,
-    "commit": "c2afaf9"
+    "loop": 7,
+    "score": 53,
+    "commit": "33fe00d"
   },
   "best": {
-    "loop": 6,
-    "score": 51,
-    "commit": "c2afaf9"
+    "loop": 7,
+    "score": 53,
+    "commit": "33fe00d"
   },
-  "next_hint": "Loop 7 (P1): irregular Karanji shoreline with sloped banks and mounded islands; extend context ground past the horizon",
+  "next_hint": "Loop 8 (P1): visitor path spurs to enclosures, aviary and lake shore, footbridge to butterfly island; smooth the bank edge",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
     "loop-03": "e31b558",
     "loop-04": "eb00f0c",
     "loop-05": "6e1f754",
-    "loop-06": "c2afaf9"
+    "loop-06": "c2afaf9",
+    "loop-07": "33fe00d"
   },
   "user_feedback": [
     {
