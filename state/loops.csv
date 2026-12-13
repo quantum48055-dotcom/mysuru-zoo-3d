@@ -2,3 +2,4 @@ loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,build_s,notes
 1,P0,"repo layout, bootstrap, state, eval harness",15,G1G2G3,KEEP,0.002,3,6,0.7,G2 static only: no headless Chromium (BLOCKERS.md); Blender via pip bpy 5.3.1
 2,P0,research -> ref/brief.md + data/layout.json,15,G1G2G3,KEEP,0.004,6,12,0.73,"OSM + cza.nic.in blocked; in-zoo positions approximate; 26 layout ids, none built yet"
 3,P0,walking skeleton: zone grounds + Karanji Lake basin/water + context ground + entrance gate + founder's bust,24,G1G2G3,KEEP,1.381,11,74458,1.14,"Evaluator agent judged layout 4 visual 5; cam2 re-aimed at gate; exposure -1.0; UV sphere export non-deterministic, bust from frustums"
+4,P1,"12 moated enclosures + 8 point landmarks (bandstand, kiosk, reptile house, amphitheatre, aviary frame, watch tower, 2 islands)",46,G1G2G3,KEEP,1.559,65,77698,1.0,Evaluator agent judged layout 22 visual 9; 23 of 26 ids placed; user approved loop 3 scale + gateway
