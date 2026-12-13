@@ -23,10 +23,11 @@ def box(bm, x0, y0, z0, x1, y1, z1, mat_index=0):
     return tag_faces(res["verts"], mat_index)
 
 
-def cone(bm, x, y, z0, z1, r0, r1, segments=12, mat_index=0):
-    """Frustum standing on z0 (r0 at the bottom, r1 at the top)."""
+def cone(bm, x, y, z0, z1, r0, r1, segments=12, mat_index=0, caps=True):
+    """Frustum standing on z0 (r0 at the bottom, r1 at the top); caps=False leaves both ends open
+    (for parts whose ends are always hidden, e.g. a trunk buried below and inside a crown)."""
     m = Matrix.Translation((x, y, (z0 + z1) / 2))
-    res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segments,
+    res = bmesh.ops.create_cone(bm, cap_ends=caps, cap_tris=False, segments=segments,
                                 radius1=r0, radius2=r1, depth=z1 - z0, matrix=m)
     return tag_faces(res["verts"], mat_index)
 

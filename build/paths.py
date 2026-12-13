@@ -311,9 +311,10 @@ def edge_frame(rect, p):
     return ((0.0, 1.0 if y == y1 else -1.0), (x0, y), (x1, y))
 
 
-def spur_and_apron(bm, en, rect, main_line, layout):
+def spur_and_apron(bm, en, rect, main_line, layout, keep=None):
     """Viewing apron on the enclosure edge nearest the main loop, plus a spur when needed.
-    Returns the spur length (0 if the apron sits next to the ribbon)."""
+    Returns the spur length (0 if the apron sits next to the ribbon). Appends the apron rect and the
+    spur segment to keep (flora keep-outs) when given."""
     ribbon = layout_main_half(layout) + KERB_W
     d, p, _ = nearest_on_line(main_line, lambda x: rect_dist(x, rect))
     n, e0, e1 = edge_frame(rect, p)
@@ -329,6 +330,8 @@ def spur_and_apron(bm, en, rect, main_line, layout):
                (c[0] + a[0] * w / 2 + n[0] * depth, c[1] + a[1] * w / 2 + n[1] * depth)]
     xs, ys = sorted(v[0] for v in corners), sorted(v[1] for v in corners)
     box_top(bm, xs[0], ys[0], Z_BOTTOM, xs[1], ys[1], Z_APRON, 1, 0)
+    if keep is not None:
+        keep["rects"].append((xs[0], ys[0], xs[1], ys[1]))
     if depth < APRON_D:
         return 0.0
     front = (c[0] + n[0] * (depth - 0.5), c[1] + n[1] * (depth - 0.5))
@@ -336,6 +339,8 @@ def spur_and_apron(bm, en, rect, main_line, layout):
     line = [start, front]
     check_branch(line, SPUR_HW + KERB_W, layout, "spur to " + en["id"], skip=(en["id"],))
     sweep(bm, line, ribbon_profile(SPUR_HW, Z_SPUR_PAVE, Z_SPUR_KERB), EDGE_MATS, 1)
+    if keep is not None:
+        keep["segments"].append((start, front, SPUR_HW + KERB_W))
     return math.dist(start, front)
 
 
@@ -343,7 +348,7 @@ def layout_main_half(layout):
     return next(lm["width"] for lm in layout["landmarks"] if lm.get("kind") == "path") / 2
 
 
-def spurs(layout, mats, main_line, zones):
+def spurs(layout, mats, main_line, zones, keep=None):
     """One object per zone holding its enclosures' aprons and spurs."""
     rects = dict(footprints(layout))
     objs, report = [], {}
@@ -353,7 +358,7 @@ def spurs(layout, mats, main_line, zones):
             continue
         bm = bmesh.new()
         for en in ens:
-            report[en["id"]] = round(spur_and_apron(bm, en, rects[en["id"]], main_line, layout), 1)
+            report[en["id"]] = round(spur_and_apron(bm, en, rects[en["id"]], main_line, layout, keep), 1)
         objs.append(bmesh_object("paths_spurs_" + zone, bm, [mats["paving"], mats["stone"]], (0.0, 0.0, 0.0), zone))
     return objs, report
 
@@ -427,9 +432,17 @@ def bridge(lm, layout, mats, lake):
     return obj, {"length_m": round(total, 1), "deck_mid_above_water": round(DECK_MID - terrain.WATER_Z, 2), "piers": piers}
 
 
+def line_segments(line, half):
+    return [(p, q, half) for p, q in zip(line, line[1:])]
+
+
 def build(data, ctx):
+    """Also leaves ctx["path_keepout"] = {"segments": [(a, b, half_width)], "rects": [...]}: every
+    paved or decked surface, so flora never plants a trunk on a path."""
     layout = data["layout"]
     rect, gate, bust = plaza_rect(layout)
+    keep = {"segments": [], "rects": [rect]}
+    ctx["path_keepout"] = keep
     if bust["zone"] in ctx["zones"]:
         ctx["objects"].append(plaza(layout, ctx["materials"], rect, gate, bust))
     for lm in layout["landmarks"]:
@@ -437,10 +450,11 @@ def build(data, ctx):
             obj, line = main_path(lm, layout, ctx["materials"], rect)
             ctx["objects"].append(obj)
             ctx["main_path_line"] = line
+            keep["segments"] += line_segments(line + [line[0]], layout_main_half(layout) + KERB_W)
     main_line = ctx.get("main_path_line")
     report = {}
     if main_line:
-        objs, report["spurs"] = spurs(layout, ctx["materials"], main_line, ctx["zones"])
+        objs, report["spurs"] = spurs(layout, ctx["materials"], main_line, ctx["zones"], keep)
         ctx["objects"] += objs
     lake = ctx.get("lake")
     for lm in layout["landmarks"]:
@@ -449,9 +463,12 @@ def build(data, ctx):
         if lm.get("kind") == "walk":
             obj, line = walk(lm, layout, ctx["materials"], main_line, lake)
             ctx["objects"].append(obj)
+            keep["segments"] += line_segments(line, lm["width"] / 2 + KERB_W)
+            ctx.setdefault("walk_lines", []).append(line)
             report[lm["id"]] = {"length_m": round(sum(math.dist(p, q) for p, q in zip(line, line[1:])), 1)}
         elif lm.get("kind") == "bridge":
             obj, report[lm["id"]] = bridge(lm, layout, ctx["materials"], lake)
             ctx["objects"].append(obj)
+            keep["segments"].append((tuple(lm["points"][0]), tuple(lm["points"][-1]), lm["width"] / 2))
     print("PATHS_REPORT " + str(report))
     return ctx
