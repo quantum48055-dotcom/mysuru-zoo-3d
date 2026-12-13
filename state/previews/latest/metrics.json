@@ -6,8 +6,8 @@
     "G3": true
   },
   "scores": {
-    "layout_fidelity": 30,
-    "visual_quality": 0,
+    "layout_fidelity": 26,
+    "visual_quality": 12,
     "web_experience": 0,
     "code_health": 15
   },
@@ -18,17 +18,28 @@
     "no tour yet",
     "no hotspots yet",
     "no panos yet",
-    "no lod yet"
+    "no lod yet",
+    "Praise: Karanji Lake is no longer a perfect ellipse; irregular shoreline with a sand bank band, centred east of the zoo as in layout.json (cam1 top right, check_lake whole frame).",
+    "Praise: watch tower now stands on dry land in a carved cove on the north-east/east shore, with its shadow falling on the bank, not in the water (check_lake x~500 y~150; cam1 x~600 y~45).",
+    "Praise: islands are now irregular bean shapes instead of discs (check_lake x~215-260 y~150-170 and x~320-400 y~185-225).",
+    "Praise: thin blue line at the context-ground edge is gone; the horizon now goes straight from sky to ground and sits ~6 px higher, so the ground extends further (check_west row ~178; previous best had a blue band at rows 182-184).",
+    "Unchanged: cam2 (entrance gate) and check_south (Chamundi Hills) are effectively identical to the previous best; palace still flat over-bright white with no arches (check_west centre).",
+    "Deduction: zone/context ground seam still a straight colour step, clearly visible under contrast (cam1 diagonal from x~0 y~180 to x~250 y~60, right side x~490-640 y~140-240; cam3 horizon strip).",
+    "Deduction (new): stair-stepped, aliased edge between grass and the new sand bank (check_lake bottom-left x~0-130 y~290-360).",
+    "Deduction (new, minor): sharp concave cusp where the tower cove meets the north shore (check_lake x~480 y~130).",
+    "Deduction: water in the overhead view is a flat matte teal gradient with no specular or shore darkening; islands are flat tan, not mounded, and the butterfly island has no bridge (check_lake islands; cam3 islands read as flat stains at y~205).",
+    "Deduction: all 12 enclosures still identical terracotta trays; visitor loop still has no spurs to enclosures, aviary or lake (cam1 centre).",
+    "Deduction: flat hazy light with weak shadows, no vegetation, untextured ground (all cams)."
   ],
   "build": {
     "blender": "5.3.1",
     "objects": 34,
     "out": "out/zoo_raw.glb",
-    "build_s": 0.32
+    "build_s": 0.35
   },
   "deterministic": true,
-  "preview_s": 9.08,
-  "build_s": 0.77,
+  "preview_s": 9.15,
+  "build_s": 1.02,
   "viewer": {
     "ok": true,
     "console_errors": [],
@@ -44,7 +55,7 @@
     "frame_ms": null,
     "load_ms": null
   },
-  "judged": false,
-  "score": 45,
+  "judged": true,
+  "score": 53,
   "gates_pass": true
 }

@@ -27,3 +27,34 @@ its edge never shows.
 
 Student scope: ≤ 25 min. All changes in build/terrain.py, build/landmarks.py (island), materials and
 render/preview.py clip; no layout.json position changes.
+
+## Results
+1. Shoreline scale runs 0.79–1.10 of the layout ellipse (≥ 8 % variation); area 30.6 ha vs 31.1 ha
+   for the ellipse (−1.7 %). **Pass**
+2. Aviary and watch tower footprints (+5 m) sit on dry ground at z 0 (min normalised radius 1.01);
+   the tower now stands on a headland of the east shore instead of in the water. **Pass**
+3. Islands: 7-ring polar domes, crest 1.67 m above the water (1.32 m above the shore line), seeded
+   irregular outline, mud band at the waterline; water rim at 0.985 of the shoreline, under the bank.
+   **Pass** (crest slightly above the 1.6 m target; the Evaluator still reads them as flat, see below)
+4. Context ground 50 × 50 km (25 km from centre); preview clip_end 60 km, viewer far 40 km;
+   check_west horizon goes straight from sky to ground. **Pass**
+5. G1, G2 (static), G3 pass; two builds byte-identical; 78 draw calls, 84.4 k tris, GLB 1.75 MB;
+   score 53 ≥ 46. **Pass**
+
+New: `terrain.shore_table` (seeded harmonics + parabolic notches around footprints), sloped banks,
+`bank` mud preset, island domes in `landmarks.island`, unscored `check_lake` view in `tour.json`.
+
+## Evaluator
+Separate Evaluator agent (artifacts + rubric only). Score 53 / 100 (Δ +2): gates pass · layout 26 ·
+visual 12 · web 0 · code health 15. Better: irregular shoreline with a mud bank, tower on dry land,
+bean-shaped islands, no background line past the ground edge. Deductions: new stair-stepped
+grass/mud edge on the bank (check_lake bottom left) and a sharp corner where the tower cove meets the
+north shore; islands still read flat and the butterfly island has no bridge; seam, identical
+enclosures, plain cam2 forecourt, white palace and flat light unchanged; no vegetation.
+
+## Decision
+KEEP: gates pass, 53 ≥ 51 − 5, acceptance passes, and 53 > 51 (new best).
+
+## Next
+Loop 8 (P1): visitor path spurs to enclosures, aviary and lake shore, plus a footbridge to the
+butterfly island; smooth the bank edge (vertex-blended mud band) if time allows.
