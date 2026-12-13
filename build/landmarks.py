@@ -3,6 +3,8 @@ gateway (no logo, no branding), the founder's bust, and the P1 blockouts (bandst
 building, amphitheatre, aviary frame, watch tower, lake islands). Each landmark is one object named
 by its layout id, origin at its layout pos. Paths and backdrops are built elsewhere / later."""
 import math
+import random
+import zlib
 
 import bmesh
 
@@ -138,41 +140,74 @@ def tower(lm, mats):
     return bmesh_object(lm["id"], bm, [mats["stone"], mats["roof"]], lm["pos"], lm["zone"], lm["id"])
 
 
-ISLAND_RINGS = ((1.35, -3.6), (1.15, -1.3), (1.0, -0.35), (0.85, 0.25), (0.65, 0.75),
-                (0.45, 1.05), (0.22, 1.25), (0.0, 1.32))   # (radius factor, z) from base to crest
+ISLAND_BASE = ((1.35, -3.6), (1.15, -1.3), (1.0, -0.35))   # (radius factor, z) underwater skirt to waterline
+ISLAND_TOP_F = (0.92, 0.82, 0.7, 0.56, 0.42, 0.28, 0.14)    # above-water rings, dome profile island_profile()
 ISLAND_SEGMENTS = 32
+ISLAND_BEACH_Z = 0.15   # faces reaching below this get the sand material (beach ring at the waterline)
+
+
+def island_crest(lm):
+    """Crest height above the shore datum: layout "crest" or 0.12 x radius, clamped 2.5..5 m."""
+    return lm.get("crest", max(2.5, min(5.0, 0.12 * lm["radius"])))
+
+
+def island_profile(f, crest):
+    """Mound height at radius factor f: underwater skirt below f = 1, a dome (1 - f^2) above it."""
+    if f >= 1.0:
+        base = ISLAND_BASE
+        for (f1, z1), (f0, z0) in zip(base, base[1:]):
+            if f0 <= f <= f1:
+                return z0 + (z1 - z0) * (f - f0) / (f1 - f0)
+        return base[0][1]
+    return -0.35 + (crest + 0.35) * (1.0 - f * f)
+
+
+def island_terms(lm):
+    """Seeded outline harmonics (k, amplitude, phase) from the island id; deterministic."""
+    rng = random.Random(zlib.crc32(lm["id"].encode()))
+    return [(k, rng.uniform(0.04, 0.10) / k ** 0.5, rng.uniform(0.0, 2 * math.pi)) for k in (2, 3, 5)]
+
+
+def island_radius_at(lm, a, terms=None):
+    terms = terms if terms is not None else island_terms(lm)
+    return lm["radius"] * (1.0 + sum(amp * math.cos(k * a + ph) for k, amp, ph in terms))
+
+
+def island_surface_z(lm, x, y, terms=None):
+    """Exact mound height at world (x, y), harmonics included (piecewise linear between rings and
+    segments is within a few cm of this for the ring spacing used)."""
+    dx, dy = x - lm["pos"][0], y - lm["pos"][1]
+    a = math.atan2(dy, dx) % (2 * math.pi)
+    return island_profile(math.hypot(dx, dy) / island_radius_at(lm, a, terms), island_crest(lm))
 
 
 def island(lm, mats):
-    """Lake island: a mounded dome on a polar grid, rising from below the basin floor (-3.6 m) through
-    the waterline (radius factor 1.0 at z -0.35, the water level) to a crest 1.3 m above the shore.
-    The outline is irregular (seeded harmonics from the id, deterministic); faces dipping below 0 m get the
-    bank (mud) material as a beach band, the rest ground."""
-    import math
-    import random
-    import zlib
-    r = lm["radius"]
-    rng = random.Random(zlib.crc32(lm["id"].encode()))
-    terms = [(k, rng.uniform(0.04, 0.10) / k ** 0.5, rng.uniform(0.0, 2 * math.pi)) for k in (2, 3, 5)]
+    """Lake island: a grass-topped dome on a polar grid, rising from below the basin floor (-3.6 m)
+    through the waterline (radius factor 1.0 at z -0.35) to a crest of island_crest() metres.
+    The outline is irregular (seeded harmonics from the id, deterministic); faces reaching below
+    ISLAND_BEACH_Z get the sand material (beach ring), the rest the meadow material."""
+    crest = island_crest(lm)
+    terms = island_terms(lm)
     bm = bmesh.new()
     rows = []
-    for f, z in ISLAND_RINGS[:-1]:
+    for f in [b[0] for b in ISLAND_BASE] + list(ISLAND_TOP_F):
+        z = island_profile(f, crest)
         row = []
         for j in range(ISLAND_SEGMENTS):
             a = 2 * math.pi * j / ISLAND_SEGMENTS
-            m = 1.0 + sum(amp * math.cos(k * a + ph) for k, amp, ph in terms)
-            row.append(bm.verts.new((r * f * m * math.cos(a), r * f * m * math.sin(a), z)))
+            rr = island_radius_at(lm, a, terms) * f
+            row.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), z)))
         rows.append(row)
-    crest = bm.verts.new((0.0, 0.0, ISLAND_RINGS[-1][1]))
+    crest_v = bm.verts.new((0.0, 0.0, island_profile(0.0, crest)))
     for lo, hi in zip(rows, rows[1:]):
         for j in range(ISLAND_SEGMENTS):
             k = (j + 1) % ISLAND_SEGMENTS
             bm.faces.new((lo[j], lo[k], hi[k], hi[j]))
     for j in range(ISLAND_SEGMENTS):
-        bm.faces.new((rows[-1][j], rows[-1][(j + 1) % ISLAND_SEGMENTS], crest))
+        bm.faces.new((rows[-1][j], rows[-1][(j + 1) % ISLAND_SEGMENTS], crest_v))
     for face in bm.faces:
-        face.material_index = 1 if min(v.co.z for v in face.verts) < 0.0 else 0
-    return bmesh_object(lm["id"], bm, [mats["ground"], mats["bank"]], lm["pos"], lm["zone"], lm["id"], smooth=True)
+        face.material_index = 1 if min(v.co.z for v in face.verts) < ISLAND_BEACH_Z else 0
+    return bmesh_object(lm["id"], bm, [mats["meadow"], mats["sand"]], lm["pos"], lm["zone"], lm["id"], smooth=True)
 
 
 BUILDERS = {"gate": gate, "monument": monument, "pavilion": pavilion, "kiosk": kiosk, "building": building,

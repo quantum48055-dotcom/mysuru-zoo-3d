@@ -33,3 +33,30 @@ cove corner.
 Student scope: ≤ 25 min. build/landmarks.py (island profile + surface fn), build/flora.py (tree kit,
 island clumps), build/terrain.py (vertex colour, soft-min), build/materials.py (terrain, meadow, sand,
 bark, foliage), build/paths.py (bridge uses exact island surface).
+
+## Results
+1. Islands: butterfly crest 4.8 m (5.15 m above the water), bird crest 3.36 m (3.71 m); dome profile
+   (1 − f²) above the waterline, faces above +0.15 m meadow, the beach ring sand. The footbridge lands
+   at 0.7 of the butterfly island radius on the exact mound surface (harmonics included) and the new
+   `check_deck_clear` passes. **Pass**
+2. Island trees: 27 on the butterfly island, 13 on the bird island (`flora.tree`: trunk + two-frustum
+   crown, 7–12 m); sites sit on the exact surface, max 0.74 of the radius, min spacing 6.1 m, nearest
+   trunk 6.4 m from the deck edge; two builds byte-identical. **Pass**
+3. Bank: ground_z04, z05, z06 export one material (`mat_terrain`) with COLOR_0; no bank faces left on zone
+   grounds; colour = smoothstep(z / −0.3) between grass and mud. Crop of check_lake bottom-left shows
+   a smooth band where loop 8 had 5 m steps. **Pass**
+4. Shoreline: soft-min notch (k 0.06); all dry checks pass; lake area 303 584 m² vs ellipse 311 018 m²
+   (−2.4 %); largest turn between adjacent shore samples 17.1° (loop 8: 32.2°). **Pass**
+5. G1, G2 (static), G3 pass; 90 draw calls, 92.8 k tris, GLB 2.5 MB; score 57 ≥ 50. **Pass**
+
+## Evaluator
+Separate Evaluator agent (artifacts + rubric only): layout 29 (+1), visual 13 (+1) for the wooded
+islands. It saw no gain at the bank or cove at 640×360 and gave no credit there; the loop record keeps
+its score. Score 57 / 100 (Δ +2): gates pass · layout 29 · visual 13 · web 0 · code health 15.
+
+## Decision
+KEEP: gates pass, 57 ≥ 55 − 5, acceptance passes, and 57 > 55 (new best).
+
+## Next
+Loop 10 (P2 starts): instanced shade trees from `flora.tree` along the main loop, spurs and moats,
+plus a perimeter tree belt that hides the zone/context seam; keep draw calls ≤ 110.
