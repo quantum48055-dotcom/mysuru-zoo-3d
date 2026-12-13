@@ -12,7 +12,7 @@ in `state/loops.csv`, `state/STATE.json` and `state/loop_NN.md`.
 | Path | What it holds |
 |---|---|
 | `data/` | `layout.json`, `tour.json`, `lighting.json`, `species.json`: the single source of truth for Blender and three.js |
-| `build/` | `build_scene.py` plus one module per step (materials, terrain, landmarks, paths, enclosures, flora, fauna, bake, export); `meshkit.py` holds shared box/frustum mesh helpers; `paths.py` sweeps the main loop and entrance plaza and fails the build if the path crosses a footprint; `backdrops.py` builds the seeded Chamundi Hills massif and the Mysore Palace silhouette (chunk `bg`) |
+| `build/` | `build_scene.py` plus one module per step (materials, terrain, landmarks, paths, enclosures, flora, fauna, bake, export); `meshkit.py` holds shared box/frustum mesh helpers; `paths.py` sweeps the main loop and entrance plaza and fails the build if the path crosses a footprint; `backdrops.py` builds the seeded Chamundi Hills massif and the Mysore Palace silhouette (chunk `bg`); `terrain.py` gives Karanji Lake a seeded irregular shoreline (kept clear of every footprint), sloped mud banks and a 25 km context ground |
 | `render/` | `preview.py` (Cycles CPU previews of the 3 scored cameras plus unscored `check_cameras`), `panos.py`, `cinematic.py` |
 | `colab/` | `render_l4.ipynb`: Cycles OptiX finals on a Colab L4 into `MyDrive/blender/mysuru_zoo` |
 | `web/` | viewer (`index.html`, `main.js`, `config.json`), `assets/` (optimized GLB), `data/` (generated copy of `data/`), vendored three.js r187 |

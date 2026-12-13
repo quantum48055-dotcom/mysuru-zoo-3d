@@ -75,7 +75,7 @@ def setup_light(scene, lighting, preset_name):
 def add_camera(scene, cam):
     data = bpy.data.cameras.new(cam["id"])
     data.angle = math.radians(cam["fov_deg"])
-    data.clip_end = 5000.0
+    data.clip_end = 60000.0   # context ground reaches 25 km (terrain.CONTEXT_RECT)
     obj = bpy.data.objects.new(cam["id"], data)
     obj.location = Vector(cam["position"])
     direction = Vector(cam["target"]) - obj.location

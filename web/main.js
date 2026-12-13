@@ -51,7 +51,7 @@ async function main() {
 
   const renderer = makeRenderer();
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 5000);
+  const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 40000);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   addLights(scene, lighting);

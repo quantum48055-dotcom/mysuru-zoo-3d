@@ -9,6 +9,7 @@
   ],
   "check_cameras": [
     {"id": "check_south", "name": "Unscored check view: Chamundi Hills backdrop", "position": [-60, -260, 30], "target": [470, -3190, 120], "fov_deg": 60},
-    {"id": "check_west", "name": "Unscored check view: Mysore Palace silhouette", "position": [-330, 150, 25], "target": [-1414, 343, 22], "fov_deg": 40}
+    {"id": "check_west", "name": "Unscored check view: Mysore Palace silhouette", "position": [-330, 150, 25], "target": [-1414, 343, 22], "fov_deg": 40},
+    {"id": "check_lake", "name": "Unscored check view: Karanji shoreline, banks, islands, watch tower", "position": [640, -330, 260], "target": [660, 230, 0], "fov_deg": 60}
   ]
 }

@@ -1,13 +1,13 @@
 {
-  "loop": 6,
+  "loop": 7,
   "gates": {
     "G1": true,
     "G2": true,
     "G3": true
   },
   "scores": {
-    "layout_fidelity": 25,
-    "visual_quality": 11,
+    "layout_fidelity": 30,
+    "visual_quality": 0,
     "web_experience": 0,
     "code_health": 15
   },
@@ -18,39 +18,33 @@
     "no tour yet",
     "no hotspots yet",
     "no panos yet",
-    "no lod yet",
-    "Evaluator agent: cam1-3 nearly identical to best apart from the outer-ground tint; seam softened (step ~13 to ~6) but still a straight line (cam1 x~455 and x~25, cam3 horizon)",
-    "check_south: Chamundi reads as a believable green massif at the right scale; smooth, untextured, hard base cut at the horizon",
-    "check_west: palace silhouette reads (gilded centre dome + corner domes) but flat overexposed white, no arches; thin blue line at the horizon (ground edge)",
-    "cam1: all 26 layout ids read; lake and islands perfect ellipses",
-    "cam2: bottom 40% empty flat ground; gateway a plain slab",
-    "All cams: no vegetation, flat hazy light, matte lake; no z-fighting, black faces or floaters"
+    "no lod yet"
   ],
   "build": {
     "blender": "5.3.1",
     "objects": 34,
     "out": "out/zoo_raw.glb",
-    "build_s": 0.37
+    "build_s": 0.32
   },
   "deterministic": true,
-  "preview_s": 13.28,
-  "build_s": 1.17,
+  "preview_s": 9.08,
+  "build_s": 0.77,
   "viewer": {
     "ok": true,
     "console_errors": [],
     "mode": "static"
   },
   "web": {
-    "glb_mb": 1.728,
-    "initial_mb": 4.09,
-    "total_mb": 4.092,
-    "draw_calls": 75,
-    "tris": 83738,
+    "glb_mb": 1.751,
+    "initial_mb": 4.112,
+    "total_mb": 4.115,
+    "draw_calls": 78,
+    "tris": 84434,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null
   },
-  "judged": true,
-  "score": 51,
+  "judged": false,
+  "score": 45,
   "gates_pass": true
 }

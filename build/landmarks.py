@@ -138,14 +138,41 @@ def tower(lm, mats):
     return bmesh_object(lm["id"], bm, [mats["stone"], mats["roof"]], lm["pos"], lm["zone"], lm["id"])
 
 
+ISLAND_RINGS = ((1.35, -3.6), (1.15, -1.3), (1.0, -0.35), (0.85, 0.25), (0.65, 0.75),
+                (0.45, 1.05), (0.22, 1.25), (0.0, 1.32))   # (radius factor, z) from base to crest
+ISLAND_SEGMENTS = 32
+
+
 def island(lm, mats):
-    """Lake island: a grassy frustum rising from the basin floor to 0.6 m above the shore line,
-    so its top clears the water surface; an earth beach band just above the water."""
+    """Lake island: a mounded dome on a polar grid, rising from below the basin floor (-3.6 m) through
+    the waterline (radius factor 1.0 at z -0.35, the water level) to a crest 1.3 m above the shore.
+    The outline is irregular (seeded harmonics from the id, deterministic); faces dipping below 0 m get the
+    bank (mud) material as a beach band, the rest ground."""
+    import math
+    import random
+    import zlib
     r = lm["radius"]
+    rng = random.Random(zlib.crc32(lm["id"].encode()))
+    terms = [(k, rng.uniform(0.04, 0.10) / k ** 0.5, rng.uniform(0.0, 2 * math.pi)) for k in (2, 3, 5)]
     bm = bmesh.new()
-    cone(bm, 0.0, 0.0, -3.6, -0.2, r * 1.35, r * 1.05, segments=24, mat_index=1)
-    cone(bm, 0.0, 0.0, -0.2, 0.6, r * 1.05, r * 0.9, segments=24)
-    return bmesh_object(lm["id"], bm, [mats["ground"], mats["earth"]], lm["pos"], lm["zone"], lm["id"])
+    rows = []
+    for f, z in ISLAND_RINGS[:-1]:
+        row = []
+        for j in range(ISLAND_SEGMENTS):
+            a = 2 * math.pi * j / ISLAND_SEGMENTS
+            m = 1.0 + sum(amp * math.cos(k * a + ph) for k, amp, ph in terms)
+            row.append(bm.verts.new((r * f * m * math.cos(a), r * f * m * math.sin(a), z)))
+        rows.append(row)
+    crest = bm.verts.new((0.0, 0.0, ISLAND_RINGS[-1][1]))
+    for lo, hi in zip(rows, rows[1:]):
+        for j in range(ISLAND_SEGMENTS):
+            k = (j + 1) % ISLAND_SEGMENTS
+            bm.faces.new((lo[j], lo[k], hi[k], hi[j]))
+    for j in range(ISLAND_SEGMENTS):
+        bm.faces.new((rows[-1][j], rows[-1][(j + 1) % ISLAND_SEGMENTS], crest))
+    for face in bm.faces:
+        face.material_index = 1 if min(v.co.z for v in face.verts) < 0.0 else 0
+    return bmesh_object(lm["id"], bm, [mats["ground"], mats["bank"]], lm["pos"], lm["zone"], lm["id"], smooth=True)
 
 
 BUILDERS = {"gate": gate, "monument": monument, "pavilion": pavilion, "kiosk": kiosk, "building": building,
