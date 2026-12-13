@@ -1,24 +1,24 @@
 {
-  "loop": 9,
+  "loop": 10,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
-  "phase": "P1",
+  "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-13T15:04:58Z",
-    "loop": 9
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 8,
-    "score": 55,
-    "commit": "0d9875a"
+    "loop": 9,
+    "score": 57,
+    "commit": "f820b80"
   },
   "best": {
-    "loop": 8,
-    "score": 55,
-    "commit": "0d9875a"
+    "loop": 9,
+    "score": 57,
+    "commit": "f820b80"
   },
-  "next_hint": "Loop 9 (P1): raise islands as visible grass-topped mounds, glossier water, smooth the bank edge and the tower cove cusp; then P2 vegetation",
+  "next_hint": "Loop 10 (P2): instanced shade trees from flora.tree along main loop, spurs and moats, plus a perimeter tree belt over the zone/context seam; draw calls <= 110",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -27,7 +27,8 @@
     "loop-05": "6e1f754",
     "loop-06": "c2afaf9",
     "loop-07": "33fe00d",
-    "loop-08": "0d9875a"
+    "loop-08": "0d9875a",
+    "loop-09": "f820b80"
   },
   "user_feedback": [
     {
