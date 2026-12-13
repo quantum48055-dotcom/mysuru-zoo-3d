@@ -92,7 +92,8 @@ def main():
     setup_render(scene)
     setup_light(scene, load_json("lighting"), args.preset)
     os.makedirs(args.outdir, exist_ok=True)
-    for cam in load_json("tour")["eval_cameras"]:
+    tour = load_json("tour")
+    for cam in tour["eval_cameras"] + tour.get("check_cameras", []):  # check views are unscored
         scene.camera = add_camera(scene, cam)
         scene.render.filepath = os.path.join(args.outdir, cam["id"] + ".png")
         bpy.ops.render.render(write_still=True)
