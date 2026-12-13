@@ -1,7 +1,7 @@
 """Procedural material factory (archetypes + presets). P3 grows this into the full factory;
 the blockout needs flat archetypes only: ground, context, water, stone, bronze, earth, plaster,
 roof, steel, paving, hill, gilt, bank (lake shore mud), timber (footbridge deck), meadow and sand
-(island top and beach), bark, foliage and foliage_dark (tree kit, two crown tones), and terrain: white base colour times the
+(island top and beach), bark, foliage and foliage_dark (legacy crown tones), foliage_vc (flora: per-plant "Col" colours), and terrain: white base colour times the
 "Col" colour attribute, so lake-zone grounds blend grass to mud per vertex (COLOR_0 in the GLB)."""
 import bpy
 
@@ -56,4 +56,5 @@ def build(data, ctx):
     for key, p in PRESETS.items():
         ctx["materials"][key] = make_principled("mat_" + key, p["base_color"], p["roughness"], p.get("metallic", 0.0))
     ctx["materials"]["terrain"] = make_vertex_colored("mat_terrain", TERRAIN_ATTR)
+    ctx["materials"]["foliage_vc"] = make_vertex_colored("mat_foliage_vc", TERRAIN_ATTR, roughness=0.85)
     return ctx

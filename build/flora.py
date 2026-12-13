@@ -1,14 +1,17 @@
 """Trees, palms, bamboo, ground cover (P2). Functions only, deterministic (seeded from layout ids).
 
-Loop 9 starts the kit: tree() adds one low-poly broadleaf (trunk frustum + a two-frustum rounded
-crown) to a bmesh, and island_clumps() scatters seeded trees on each Karanji island mound (one merged
-object per island, two materials: bark, foliage), clear of the footbridge.
+Loop 9: island_clumps() scatters seeded trees on each Karanji island mound (one merged object per
+island, two materials: bark, vertex-coloured foliage), clear of the footbridge.
 Loop 10 adds the mainland: seeded rows along both sides of the main loop, trees ringing every moated
 enclosure, rows along the lakeside walk, and a staggered two-row belt straddling the outer zone edge
-(hides the zone/context colour seam). Two crown variants (tree, tree_wide rain-tree canopy) and two
-foliage tones; one merged object per zone (flora_trees_zNN). Every trunk keeps clear of footprints,
-paths/spurs/aprons/plaza/bridge (paths leaves ctx["path_keepout"]), water, islands, the gateway and
-low cameras' sight corridors; check_sites() fails the build (G1) if one does not.
+(hides the zone/context colour seam); one merged object per zone (flora_trees_zNN). Every trunk keeps
+clear of footprints, paths/spurs/aprons/plaza/bridge (paths leaves ctx["path_keepout"]), water,
+islands, the gateway and low cameras' sight corridors; check_sites() fails the build (G1) if one does not.
+Loop 11 replaces the faceted crowns with smooth seeded lathe crowns (round broadleaf with offset lobes,
+wide rain tree, columnar ashoka), each tree with its own vertex-coloured green (darker underside), and
+adds shrub clusters (moat rings, dry lake shore, inner belt edge; some bougainvillea in bloom) and low
+ground-cover clumps conforming to the terrain, all in the zone's flora object; check_low() keeps them
+clear of footprints, paths, water, islands, the gate and sight corridors (radius-aware).
 """
 import math
 import random
@@ -26,11 +29,126 @@ BRIDGE_CLEAR = 3.0        # metres from the footbridge deck edge
 TREES_PER_100M2 = 0.95    # target density on the usable mound area
 
 
-def tree(bm, x, y, z, h, r, bark=0, leaf=1):
-    """Broadleaf: trunk to 0.45 h, crown widening to r at 0.62 h, closing near the top."""
-    cone(bm, x, y, z - 0.3, z + 0.5 * h, 0.06 * h, 0.035 * h, segments=6, mat_index=bark)
-    cone(bm, x, y, z + 0.38 * h, z + 0.62 * h, 0.55 * r, r, segments=8, mat_index=leaf)
-    cone(bm, x, y, z + 0.62 * h, z + h, r, 0.25 * r, segments=8, mat_index=leaf)
+
+# ---- Loop 11: smooth seeded crowns, per-tree foliage colour, shrubs, ground cover --------------
+# Every crown, shrub and clump is a lathe: rings of (radius factor, height factor) around an axis,
+# closed by an apex vertex, with seeded radial noise per vertex, smooth shaded. Foliage colour is a
+# per-vertex "Col" attribute (one vertex-coloured foliage material): a per-plant base green with a
+# darker underside and brighter top, so neighbouring trees differ and crowns read as volumes.
+
+COL_ATTR = "Col"
+CROWN_SEG = 7
+LOBE_SEG = 5
+SHADE_LOW, SHADE_TOP = 0.62, 1.12     # colour multiplier at the lowest ring and at the apex
+
+# (radius factor, height factor) rings, bottom to top; apex at height factor 1.0
+PROFILES = {
+    "round": ((0.55, 0.00), (0.98, 0.25), (0.90, 0.60), (0.50, 0.86)),
+    "wide": ((0.66, 0.00), (1.00, 0.30), (0.80, 0.68), (0.38, 0.90)),
+    "column": ((0.70, 0.00), (1.00, 0.24), (0.72, 0.60), (0.34, 0.86)),
+    "shrub": ((0.90, 0.00), (1.00, 0.38), (0.55, 0.85)),
+    "clump": ((1.00, 0.00), (0.55, 0.65)),
+}
+
+# (dark end, light end) linear RGB greens per plant kind; a plant lerps between them and jitters value
+GREENS = {
+    "round": ((0.030, 0.095, 0.028), (0.105, 0.200, 0.042)),
+    "wide": ((0.065, 0.145, 0.034), (0.150, 0.230, 0.048)),
+    "column": ((0.020, 0.075, 0.026), (0.045, 0.125, 0.035)),
+    "shrub": ((0.035, 0.100, 0.028), (0.090, 0.180, 0.040)),
+    "clump": ((0.130, 0.215, 0.070), (0.300, 0.300, 0.120)),
+}
+BLOOM = (0.33, 0.035, 0.11)           # bougainvillea magenta, flowers through the Mysuru winter
+BLOOM_SHARE = 0.10                    # share of shrub clusters in flower
+
+
+def color_layer(bm):
+    return bm.verts.layers.float_color.get(COL_ATTR) or bm.verts.layers.float_color.new(COL_ATTR)
+
+
+def leaf_color(rng, kind):
+    (a, b) = GREENS[kind]
+    t, v = rng.random(), rng.uniform(0.85, 1.15)
+    return tuple(min(1.0, (a[i] + (b[i] - a[i]) * t) * v) for i in range(3))
+
+
+def lathe(bm, col, rng, x, y, z, h, r, profile, color, segments=CROWN_SEG, mat_index=1, noise=0.12,
+          ground=None, shade_low=SHADE_LOW):
+    """Closed smooth blob: rings from `profile` scaled by r (radius) and h (height above z), apex on
+    top, bottom closed by a centre vertex. ground(x, y) -> z conforms the bottom ring to the terrain."""
+    turn = rng.uniform(0.0, 2 * math.pi)
+    rings = []
+    for k, (rf, hf) in enumerate(profile):
+        ring = []
+        for i in range(segments):
+            a = turn + 2 * math.pi * i / segments
+            rr = r * rf * (1.0 + rng.uniform(-noise, noise))
+            px, py = x + rr * math.cos(a), y + rr * math.sin(a)
+            pz = ground(px, py) - 0.08 if (ground and k == 0) else z + h * hf * (1.0 + rng.uniform(-0.04, 0.04))
+            ring.append(bm.verts.new((px, py, pz)))
+        rings.append((ring, hf))
+    apex = bm.verts.new((x + rng.uniform(-0.08, 0.08) * r, y + rng.uniform(-0.08, 0.08) * r, z + h))
+    base = bm.verts.new((x, y, (ground(x, y) - 0.08) if ground else z + h * profile[0][1] + 0.05 * h))
+    for ring, hf in rings:
+        shade = shade_low + (SHADE_TOP - shade_low) * hf
+        for v in ring:
+            v[col] = (*(min(1.0, c * shade) for c in color), 1.0)
+    apex[col] = (*(min(1.0, c * SHADE_TOP) for c in color), 1.0)
+    base[col] = (*(c * shade_low * 0.8 for c in color), 1.0)
+    faces = []
+    for (a, _), (b, _) in zip(rings, rings[1:]):
+        for i in range(segments):
+            j = (i + 1) % segments
+            faces.append(bm.faces.new((a[i], a[j], b[j], b[i])))
+    top = rings[-1][0]
+    for i in range(segments):
+        faces.append(bm.faces.new((top[i], top[(i + 1) % segments], apex)))
+    bottom = rings[0][0]
+    if not ground:
+        for i in range(segments):
+            faces.append(bm.faces.new((bottom[(i + 1) % segments], bottom[i], base)))
+    else:
+        bm.verts.remove(base)
+    for f in faces:
+        f.material_index = mat_index
+        f.smooth = True
+    return faces
+
+
+def trunk(bm, col, x, y, z, top, r0, r1, bark=0):
+    for f in cone(bm, x, y, z - 0.3, top, r0, r1, segments=5, mat_index=bark, caps=False):
+        f.smooth = True
+
+
+def tree_round(bm, col, rng, x, y, z, h, r, color, bark=0, leaf=1):
+    """Broadleaf: trunk to 0.5 h, main crown from 0.36 h, plus one or two smaller offset lobes."""
+    trunk(bm, col, x, y, z, z + 0.5 * h, 0.06 * h, 0.035 * h, bark)
+    lathe(bm, col, rng, x, y, z + 0.36 * h, 0.64 * h, r, PROFILES["round"], color, mat_index=leaf)
+    for _ in range(rng.random() < 0.6):
+        a, f = rng.uniform(0.0, 2 * math.pi), rng.uniform(0.55, 0.72)
+        lx, ly = x + 0.55 * r * math.cos(a), y + 0.55 * r * math.sin(a)
+        tint = tuple(c * rng.uniform(0.9, 1.12) for c in color)
+        lathe(bm, col, rng, lx, ly, z + rng.uniform(0.42, 0.55) * h, 0.42 * h * f / 0.65, r * f,
+              PROFILES["round"], tint, segments=LOBE_SEG, mat_index=leaf)
+
+
+def tree_wide(bm, col, rng, x, y, z, h, r, color, bark=0, leaf=1):
+    """Rain tree: short trunk, low wide flat crown (r ~ 0.5 h) with a flatter side lobe."""
+    trunk(bm, col, x, y, z, z + 0.55 * h, 0.07 * h, 0.04 * h, bark)
+    lathe(bm, col, rng, x, y, z + 0.46 * h, 0.54 * h, r, PROFILES["wide"], color, mat_index=leaf)
+    if rng.random() < 0.5:
+        return
+    a = rng.uniform(0.0, 2 * math.pi)
+    lathe(bm, col, rng, x + 0.5 * r * math.cos(a), y + 0.5 * r * math.sin(a), z + 0.52 * h, 0.36 * h, 0.6 * r,
+          PROFILES["wide"], tuple(c * rng.uniform(0.9, 1.1) for c in color), segments=LOBE_SEG, mat_index=leaf)
+
+
+def tree_column(bm, col, rng, x, y, z, h, r, color, bark=0, leaf=1):
+    """Ashoka (Polyalthia longifolia): tall narrow drooping column, trunk hidden but for the base."""
+    trunk(bm, col, x, y, z, z + 0.2 * h, 0.04 * h, 0.03 * h, bark)
+    lathe(bm, col, rng, x, y, z + 0.1 * h, 0.9 * h, r, PROFILES["column"], color, mat_index=leaf, noise=0.08)
+
+TREE_KIT = {"round": tree_round, "wide": tree_wide, "column": tree_column}
 
 
 def seg_dist(p, a, b):
@@ -71,9 +189,11 @@ def island_clumps(layout, mats, zones):
             continue
         sites = island_sites(lm, bridges)
         bm = bmesh.new()
+        col = color_layer(bm)
+        rng = random.Random(zlib.crc32((lm["id"] + ":crowns").encode()))
         for x, y, z, h, r in sites:
-            tree(bm, x - lm["pos"][0], y - lm["pos"][1], z, h, r)
-        objs.append(bmesh_object(lm["id"] + "_trees", bm, [mats["bark"], mats["foliage"]], lm["pos"], lm["zone"]))
+            tree_round(bm, col, rng, x - lm["pos"][0], y - lm["pos"][1], z, h, r, leaf_color(rng, "round"))
+        objs.append(bmesh_object(lm["id"] + "_trees", bm, [mats["bark"], mats["foliage_vc"]], lm["pos"], lm["zone"]))
         report[lm["id"]] = {"trees": len(sites), "crest_m": island_crest(lm)}
     return objs, report
 
@@ -91,26 +211,13 @@ BELT_ROWS = (-7.0, 3.0)   # signed offsets across the outer zone edge (negative 
 BELT_STEP = 14.0
 BELT_JITTER = 4.0         # metres of across-edge jitter on belt trees (breaks the straight rows)
 BELT_SKIP = 0.18          # fraction of belt candidates dropped at random (gaps read as natural)
+SHAPE_SHARE = {"path": (0.45, 0.25), "moat": (0.25, 0.2), "walk": (0.25, 0.2), "belt": (0.25, 0.15)}  # (wide, column)
 MAIN_SPACING = 7.0        # minimum trunk spacing on the mainland
 FOOT_CLEAR = 2.0          # metres outside any footprint
 PATH_CLEAR = 2.0          # metres outside any kerb
 GATE_CLEAR = 45.0         # no trees this close to the gateway (keeps the user-approved gate view)
 SIGHT_HALF = 18.0         # half-width of a low camera's sight corridor
 SIGHT_CAM_Z = 60.0        # cameras below this height keep a corridor to their target
-
-
-def tree_wide(bm, x, y, z, h, r, bark=0, leaf=1):
-    """Rain-tree canopy: short trunk, low wide flat crown (r ~ 0.55 h)."""
-    cone(bm, x, y, z - 0.3, z + 0.55 * h, 0.07 * h, 0.04 * h, segments=5, mat_index=bark, caps=False)
-    cone(bm, x, y, z + 0.45 * h, z + 0.72 * h, 0.6 * r, r, segments=7, mat_index=leaf)
-    cone(bm, x, y, z + 0.72 * h, z + h, r, 0.35 * r, segments=7, mat_index=leaf)
-
-
-def tree_round(bm, x, y, z, h, r, bark=0, leaf=1):
-    """Mainland broadleaf: like tree() with an open buried trunk and 7-sided crown (lighter GLB)."""
-    cone(bm, x, y, z - 0.3, z + 0.5 * h, 0.06 * h, 0.035 * h, segments=5, mat_index=bark, caps=False)
-    cone(bm, x, y, z + 0.38 * h, z + 0.62 * h, 0.55 * r, r, segments=7, mat_index=leaf)
-    cone(bm, x, y, z + 0.62 * h, z + h, r, 0.25 * r, segments=7, mat_index=leaf)
 
 
 def rect_gap(p, rect):
@@ -256,8 +363,9 @@ def mainland_sites(layout, tour, keep, lake):
             p = (cx + rng.uniform(-jit, jit), cy + rng.uniform(-jit, jit))
             skip = g == "belt" and rng.random() < BELT_SKIP
             h = rng.uniform(8.0, 14.0)
-            wide = rng.random() < (0.55 if g == "path" else 0.3)
-            dark = rng.random() < 0.45
+            u = rng.random()
+            wide, column = u < SHAPE_SHARE[g][0], SHAPE_SHARE[g][0] <= u < sum(SHAPE_SHARE[g])
+            rng.random()                                      # loop 10's tone draw, kept so sites stay put
             why = blocked(p, layout, keep, lake, sights, gate, islands)
             if not why and skip:
                 why = "belt_gap"
@@ -267,8 +375,11 @@ def mainland_sites(layout, tour, keep, lake):
                 rejected[why.split(" ")[0]] = rejected.get(why.split(" ")[0], 0) + 1
                 continue
             r = (rng.uniform(0.45, 0.55) if wide else rng.uniform(0.28, 0.36)) * h
-            sites.append({"p": p, "z": terrain.ground_z(p[0], p[1], lake), "h": h, "r": r, "wide": wide,
-                          "dark": dark, "group": g, "zone": zone_of(p, zones)})
+            shape = "wide" if wide else "column" if column else "round"
+            if column:
+                h, r = h * 1.2, 0.17 * h
+            sites.append({"p": p, "z": terrain.ground_z(p[0], p[1], lake), "h": h, "r": r, "shape": shape,
+                          "group": g, "zone": zone_of(p, zones)})
     return sites, rejected
 
 
@@ -301,25 +412,209 @@ def coverage(sites, layout, keep):
             "belt_cov": round(belt_cov / max(1, len(belt)), 3)}
 
 
+# ---- Loop 11: shrubs and ground cover ------------------------------------------------------------
+
+SHRUB_MOAT_OFF = 2.8      # metres outside an enclosure rect (between the moat kerb and the tree ring)
+SHRUB_STEP = 8.0
+SHORE_RR = (1.05, 1.13)   # shrub band on dry shore, in normalised shoreline radius
+SHORE_STEP = 9.0
+BELT_SHRUB_OFF = -13.0    # inside the zones, along the inner edge of the tree belt
+BELT_SHRUB_STEP = 9.0
+BELT_SHRUB_SKIP = 0.3
+CLUMP_PER_M2 = 1 / 420.0  # ground-cover candidates per m^2 of zone area
+CLUMP_SPACING = 9.0
+TRUNK_CLEAR = 1.0         # metres between a trunk and a shrub's or clump's rim
+
+
+def plant_rng(tag, p):
+    return random.Random(zlib.crc32(b"%s:%d:%d" % (tag.encode(), round(p[0] * 10), round(p[1] * 10))))
+
+
+def blocked_r(p, r, layout, keep, lake, sights, gate, islands, low=False):
+    """Radius-aware clearance for shrubs (sight corridors kept) and ground cover (low=True: allowed
+    in sight corridors, it never blocks a view). Reason string, or ''."""
+    for iid, rect in item_rects(layout):
+        if rect_gap(p, rect) < r + 0.5:
+            return "footprint " + iid
+    for a, b, hw in keep["segments"]:
+        if seg_dist(p, a, b) < hw + r + 0.4:
+            return "path"
+    for rect in keep["rects"]:
+        if rect_gap(p, rect) < r + 0.4:
+            return "plaza/apron"
+    for dx, dy in ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r)):
+        if terrain.ground_z(p[0] + dx, p[1] + dy, lake) < -0.02:
+            return "water"
+    if any(math.dist(p, isl["pos"]) < isl["radius"] * 1.1 + r for isl in islands):
+        return "island"
+    if math.dist(p, gate) < GATE_CLEAR:
+        return "gate"
+    if not low and any(seg_dist(p, a, b) < SIGHT_HALF for a, b in sights):
+        return "sight"
+    return ""
+
+
+def shore_line(lake, rr, step):
+    """Points on the shoreline scaled by rr (normalised radius), about `step` metres apart."""
+    (cx, cy), (rx, ry) = lake["pos"], lake["radii"]
+    n = max(16, int(2 * math.pi * max(rx, ry) * rr / step))
+    out = []
+    for i in range(n):
+        th = -math.pi + 2 * math.pi * i / n
+        s = terrain.shore_scale(th, lake["shore"]) * rr
+        out.append((cx + rx * s * math.cos(th), cy + ry * s * math.sin(th)))
+    return out
+
+
+def shrub_centres(layout, lake, rng):
+    """Cluster centres by group (moat, shore, belt)."""
+    groups = {"moat": [], "shore": [], "belt": []}
+    for en in layout.get("enclosures", []):
+        x, y = en["pos"]
+        w, d = en["size"]
+        hx, hy = w / 2 + SHRUB_MOAT_OFF, d / 2 + SHRUB_MOAT_OFF
+        ring = [(x - hx, y - hy), (x + hx, y - hy), (x + hx, y + hy), (x - hx, y + hy)]
+        groups["moat"] += [(p, t) for p, t in along(ring, SHRUB_STEP, closed=True)]
+    if lake:
+        line = shore_line(lake, rng.uniform(*SHORE_RR), SHORE_STEP)
+        groups["shore"] = [(p, t) for p, t in along(line, SHORE_STEP, closed=True)]
+    for a, b, n in outer_edges(layout["zones"]):
+        for (x, y), t in along([a, b], BELT_SHRUB_STEP):
+            groups["belt"].append(((x + n[0] * BELT_SHRUB_OFF, y + n[1] * BELT_SHRUB_OFF), t))
+    return groups
+
+
+def shrub_sites(layout, tour, keep, lake, trees):
+    rng = random.Random(zlib.crc32(b"flora:shrubs:%d" % layout.get("seed", 0)))
+    gate = next(lm["pos"] for lm in layout["landmarks"] if lm.get("kind") == "gate")
+    islands = [lm for lm in layout["landmarks"] if lm.get("kind") == "island"]
+    sights = sight_lines(tour)
+    zones = layout["zones"]
+    shrubs, rejected = [], {}
+    for g, cands in shrub_centres(layout, lake, rng).items():
+        for (cx, cy), (tx, ty) in cands:
+            if g == "belt" and rng.random() < BELT_SHRUB_SKIP:
+                continue
+            bloom = rng.random() < BLOOM_SHARE
+            for k in range(rng.randint(1, 2)):
+                along_ = (k - 0.5) * rng.uniform(1.4, 2.0) + rng.uniform(-1.0, 1.0)
+                p = (cx + tx * along_ + rng.uniform(-0.6, 0.6), cy + ty * along_ + rng.uniform(-0.6, 0.6))
+                r = rng.uniform(0.9, 1.8)
+                h = r * rng.uniform(1.0, 1.35)
+                why = blocked_r(p, r, layout, keep, lake, sights, gate, islands)
+                if not why and any(math.dist(p, t["p"]) < r + TRUNK_CLEAR for t in trees):
+                    why = "trunk"
+                if not why and any(math.dist(p, s["p"]) < 0.6 * (r + s["r"]) for s in shrubs):
+                    why = "spacing"
+                if why:
+                    rejected[why.split(" ")[0]] = rejected.get(why.split(" ")[0], 0) + 1
+                    continue
+                shrubs.append({"p": p, "r": r, "h": h, "bloom": bloom, "group": g, "zone": zone_of(p, zones)})
+    return shrubs, rejected
+
+
+def clump_sites(layout, keep, lake, trees, shrubs):
+    gate = next(lm["pos"] for lm in layout["landmarks"] if lm.get("kind") == "gate")
+    islands = [lm for lm in layout["landmarks"] if lm.get("kind") == "island"]
+    clumps = []
+    for z in layout["zones"]:
+        rng = random.Random(zlib.crc32(("flora:clumps:" + z["id"]).encode()))
+        x0, y0, x1, y1 = z["rect"]
+        for _ in range(int((x1 - x0) * (y1 - y0) * CLUMP_PER_M2)):
+            p = (rng.uniform(x0, x1), rng.uniform(y0, y1))
+            r, h = rng.uniform(1.6, 3.8), rng.uniform(0.3, 0.6)
+            if blocked_r(p, r, layout, keep, lake, [], gate, islands, low=True):
+                continue
+            if any(math.dist(p, t["p"]) < r + TRUNK_CLEAR for t in trees):
+                continue
+            if any(math.dist(p, c["p"]) < CLUMP_SPACING for c in clumps):
+                continue
+            if any(math.dist(p, s["p"]) < r + s["r"] for s in shrubs):
+                continue
+            clumps.append({"p": p, "r": r, "h": h, "zone": z["id"]})
+    return clumps
+
+
+def check_low(shrubs, clumps, layout, keep, lake, tour):
+    """Build check (ValueError -> G1): shrubs and clumps keep the radius-aware clearance rules."""
+    gate = next(lm["pos"] for lm in layout["landmarks"] if lm.get("kind") == "gate")
+    islands = [lm for lm in layout["landmarks"] if lm.get("kind") == "island"]
+    sights = sight_lines(tour)
+    for kind, items, low in (("shrub", shrubs, False), ("clump", clumps, True)):
+        for s in items:
+            why = blocked_r(s["p"], s["r"], layout, keep, lake, sights, gate, islands, low=low)
+            if why:
+                raise ValueError(f"{kind} at ({s['p'][0]:.0f}, {s['p'][1]:.0f}) breaks clearance: {why}")
+
+
+def distinct_colors(trees):
+    """Per-tree foliage colour; redraw (same seeded stream) while it nearly matches a tree within 15 m."""
+    done = []
+    for t in trees:
+        rng = plant_rng("tree", t["p"])
+        near = [o["color"] for o in done if math.dist(o["p"], t["p"]) < 15.0]
+        for _ in range(8):
+            t["color"] = leaf_color(rng, t["shape"])
+            if all(math.dist(t["color"], c) >= 0.01 for c in near):
+                break
+        done.append(t)
+
+
+def color_stats(trees):
+    vals = [sum(t["color"]) / 3 for t in trees]
+    same = 0
+    for t in trees:
+        near = min((o for o in trees if o is not t), key=lambda o: math.dist(o["p"], t["p"]))
+        same += math.dist(near["color"], t["color"]) < 0.004
+    return {"value_span": round(max(vals) - min(vals), 3), "same_as_nearest": same}
+
+
 def mainland(data, ctx):
-    layout, mats = data["layout"], ctx["materials"]
+    layout, mats, lake = data["layout"], ctx["materials"], ctx.get("lake")
     keep = dict(ctx["path_keepout"], main_line=ctx.get("main_path_line") or [], walk_lines=ctx.get("walk_lines", []))
-    sites, rejected = mainland_sites(layout, data["tour"], keep, ctx.get("lake"))
-    check_sites(sites, layout, keep, ctx.get("lake"), data["tour"])
+    sites, rejected = mainland_sites(layout, data["tour"], keep, lake)
+    check_sites(sites, layout, keep, lake, data["tour"])
+    distinct_colors(sites)
+    shrubs, shrub_rej = shrub_sites(layout, data["tour"], keep, lake, sites)
+    clumps = clump_sites(layout, keep, lake, sites, shrubs)
+    check_low(shrubs, clumps, layout, keep, lake, data["tour"])
+
+    def ground(x, y):
+        return terrain.ground_z(x, y, lake)
+
     objs = []
     for zone in ctx["zones"]:
         mine = [s for s in sites if s["zone"] == zone]
-        if not mine:
+        low_s = [s for s in shrubs if s["zone"] == zone]
+        low_c = [c for c in clumps if c["zone"] == zone]
+        if not (mine or low_s or low_c):
             continue
         bm = bmesh.new()
+        col = color_layer(bm)
         for s in mine:
-            (tree_wide if s["wide"] else tree_round)(bm, s["p"][0], s["p"][1], s["z"], s["h"], s["r"],
-                                               leaf=2 if s["dark"] else 1)
-        objs.append(bmesh_object("flora_trees_" + zone, bm, [mats["bark"], mats["foliage"], mats["foliage_dark"]],
-                                 (0.0, 0.0, 0.0), zone))
+            rng = plant_rng("crown", s["p"])
+            TREE_KIT[s["shape"]](bm, col, rng, s["p"][0], s["p"][1], s["z"], s["h"], s["r"], s["color"])
+        for s in low_s:
+            rng = plant_rng("shrub", s["p"])
+            c = leaf_color(rng, "shrub")
+            if s["bloom"]:
+                c = tuple(0.65 * b + 0.35 * g for b, g in zip(BLOOM, c))
+            lathe(bm, col, rng, s["p"][0], s["p"][1], 0.0, s["h"], s["r"], PROFILES["shrub"], c,
+                  segments=LOBE_SEG, noise=0.15, ground=ground)
+        for cl in low_c:
+            rng = plant_rng("clump", cl["p"])
+            lathe(bm, col, rng, cl["p"][0], cl["p"][1], 0.0, cl["h"], cl["r"], PROFILES["clump"],
+                  leaf_color(rng, "clump"), segments=6, noise=0.25, ground=ground, shade_low=0.9)
+        objs.append(bmesh_object("flora_trees_" + zone, bm, [mats["bark"], mats["foliage_vc"]], (0.0, 0.0, 0.0), zone))
     by_zone = {z: sum(1 for s in sites if s["zone"] == z) for z in ctx["zones"]}
     by_group = {g: sum(1 for s in sites if s["group"] == g) for g in ("path", "moat", "walk", "belt")}
-    report = {"trees": len(sites), "by_zone": by_zone, "by_group": by_group, "rejected": rejected}
+    report = {"trees": len(sites), "by_zone": by_zone, "by_group": by_group, "rejected": rejected,
+              "shapes": {k: sum(1 for s in sites if s["shape"] == k) for k in TREE_KIT},
+              "shrubs": len(shrubs), "shrubs_by_group": {g: sum(1 for s in shrubs if s["group"] == g) for g in ("moat", "shore", "belt")},
+              "shrubs_in_bloom": sum(1 for s in shrubs if s["bloom"]), "shrub_rejected": shrub_rej,
+              "clumps": len(clumps),
+              "low_by_zone": {z: [sum(1 for s in shrubs if s["zone"] == z), sum(1 for c in clumps if c["zone"] == z)] for z in ctx["zones"]}}
+    report.update(color_stats(sites))
     report.update(coverage(sites, layout, keep))
     return objs, report
 
