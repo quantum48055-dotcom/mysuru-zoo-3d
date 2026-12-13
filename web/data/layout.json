@@ -344,6 +344,80 @@
    ]
   },
   {
+   "id": "lm_lakeside_walk",
+   "name": "Karanji lakeside walk to the aviary",
+   "zone": "z05",
+   "kind": "walk",
+   "from": "lm_main_path",
+   "width": 4,
+   "points": [
+    [
+     215,
+     66
+    ],
+    [
+     262,
+     72
+    ],
+    [
+     286,
+     98
+    ],
+    [
+     255,
+     153
+    ],
+    [
+     254,
+     215
+    ],
+    [
+     279,
+     273
+    ],
+    [
+     313,
+     323
+    ],
+    [
+     343,
+     371
+    ],
+    [
+     371,
+     420
+    ],
+    [
+     386,
+     476
+    ]
+   ],
+   "confidence": "approximate",
+   "source": "S3",
+   "note": "loop 8: route placed by reasoning along the dry west shore (shoreline x 1.08); verify against a map when reachable"
+  },
+  {
+   "id": "lm_butterfly_bridge",
+   "name": "Footbridge to the butterfly park island",
+   "zone": "z06",
+   "kind": "bridge",
+   "to": "lm_butterfly_island",
+   "width": 3,
+   "points": [
+    [
+     900,
+     285
+    ],
+    [
+     724,
+     184
+    ]
+   ],
+   "confidence": "approximate",
+   "source": "S3",
+   "note": "loop 8: S3 lists the butterfly park island with a bridge; bridge from the nearest (east) shore headland by the watch tower, placed by reasoning"
+  },
+  {
    "id": "lm_chamundi_hills",
    "name": "Chamundi Hills backdrop",
    "zone": null,

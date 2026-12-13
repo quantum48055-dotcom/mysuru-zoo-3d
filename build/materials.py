@@ -1,6 +1,6 @@
 """Procedural material factory (archetypes + presets). P3 grows this into the full factory;
 the blockout needs flat archetypes only: ground, context, water, stone, bronze, earth, plaster,
-roof, steel, paving, hill, gilt, bank (lake shore mud)."""
+roof, steel, paving, hill, gilt, bank (lake shore mud), timber (footbridge deck)."""
 import bpy
 
 PRESETS = {
@@ -17,6 +17,7 @@ PRESETS = {
     "hill": {"base_color": (0.13, 0.17, 0.08), "roughness": 1.0},
     "gilt": {"base_color": (0.62, 0.43, 0.14), "roughness": 0.35, "metallic": 0.9},
     "paving": {"base_color": (0.46, 0.43, 0.38), "roughness": 0.92},
+    "timber": {"base_color": (0.33, 0.21, 0.12), "roughness": 0.8},
 }
 
 

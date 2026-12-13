@@ -201,6 +201,7 @@ def build(data, ctx):
     if lake:
         lake = dict(lake, shore=shore_table(layout, lake))
         ctx["lake_shore"] = shore_stats(lake)
+        ctx["lake"] = lake                                    # paths check walks stay on dry ground
         print("LAKE_SHORE " + str(ctx["lake_shore"]))
     zones = [z for z in layout["zones"] if z["id"] in ctx["zones"]]
     ctx["objects"] += [zone_ground(z, lake, ctx["materials"]["ground"], ctx["materials"]["bank"]) for z in zones]
