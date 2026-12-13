@@ -12,7 +12,7 @@ in `state/loops.csv`, `state/STATE.json` and `state/loop_NN.md`.
 | Path | What it holds |
 |---|---|
 | `data/` | `layout.json`, `tour.json`, `lighting.json`, `species.json`: the single source of truth for Blender and three.js |
-| `build/` | `build_scene.py` plus one module per step (materials, terrain, landmarks, paths, enclosures, flora, fauna, bake, export); `meshkit.py` holds shared box/frustum mesh helpers |
+| `build/` | `build_scene.py` plus one module per step (materials, terrain, landmarks, paths, enclosures, flora, fauna, bake, export); `meshkit.py` holds shared box/frustum mesh helpers; `paths.py` sweeps the main loop and entrance plaza and fails the build if the path crosses a footprint |
 | `render/` | `preview.py` (Cycles CPU previews), `panos.py`, `cinematic.py` |
 | `colab/` | `render_l4.ipynb`: Cycles OptiX finals on a Colab L4 into `MyDrive/blender/mysuru_zoo` |
 | `web/` | viewer (`index.html`, `main.js`, `config.json`), `assets/` (optimized GLB), `data/` (generated copy of `data/`), vendored three.js r187 |
