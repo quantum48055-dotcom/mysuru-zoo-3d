@@ -1,9 +1,12 @@
-"""Landmark blocks from data/layout.json "landmarks", one builder per kind. Walking skeleton: the
-generic entrance gateway (no logo, no branding) and the founder's bust on its plinth. Each landmark
-is one object named by its layout id, origin at its layout pos. Other kinds arrive in P1."""
+"""Landmark blocks from data/layout.json "landmarks", one builder per kind: the generic entrance
+gateway (no logo, no branding), the founder's bust, and the P1 blockouts (bandstand, kiosk,
+building, amphitheatre, aviary frame, watch tower, lake islands). Each landmark is one object named
+by its layout id, origin at its layout pos. Paths and backdrops are built elsewhere / later."""
+import math
+
 import bmesh
 
-from meshkit import bmesh_object, box, cone
+from meshkit import bmesh_object, box, cone, sector
 
 
 def gate(lm, mats):
@@ -42,7 +45,111 @@ def monument(lm, mats):
     return bmesh_object(lm["id"], bm, [mats["stone"], mats["bronze"]], lm["pos"], lm["zone"], lm["id"])
 
 
-BUILDERS = {"gate": gate, "monument": monument}
+def pavilion(lm, mats):
+    """Octagonal bandstand: stepped plinth, eight columns, low conical roof."""
+    r = lm["size"][0] / 2
+    h = lm["height"]
+    bm = bmesh.new()
+    cone(bm, 0.0, 0.0, 0.0, 0.5, r, r, segments=8)
+    cone(bm, 0.0, 0.0, 0.5, 0.9, r - 0.8, r - 0.8, segments=8)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        cone(bm, (r - 1.4) * math.cos(a), (r - 1.4) * math.sin(a), 0.9, h - 2.2, 0.28, 0.24, segments=8, mat_index=1)
+    cone(bm, 0.0, 0.0, h - 2.2, h - 1.9, r - 0.4, r - 0.4, segments=8, mat_index=2)    # eave ring
+    cone(bm, 0.0, 0.0, h - 1.9, h, r - 0.4, 0.4, segments=8, mat_index=2)              # roof
+    return bmesh_object(lm["id"], bm, [mats["stone"], mats["plaster"], mats["roof"]], lm["pos"], lm["zone"], lm["id"])
+
+
+def hall(lm, mats, roof_t):
+    """Plastered block with an overhanging tiled roof slab (kiosk and building share this)."""
+    w, d = lm["size"]
+    h = lm["height"]
+    bm = bmesh.new()
+    box(bm, -w / 2, -d / 2, 0.0, w / 2, d / 2, 0.3)
+    box(bm, -w / 2 + 0.3, -d / 2 + 0.3, 0.3, w / 2 - 0.3, d / 2 - 0.3, h - roof_t, mat_index=1)
+    box(bm, -w / 2 - 0.9, -d / 2 - 0.9, h - roof_t, w / 2 + 0.9, d / 2 + 0.9, h, mat_index=2)
+    return bmesh_object(lm["id"], bm, [mats["stone"], mats["plaster"], mats["roof"]], lm["pos"], lm["zone"], lm["id"])
+
+
+def kiosk(lm, mats):
+    return hall(lm, mats, 0.6)
+
+
+def building(lm, mats):
+    return hall(lm, mats, 1.0)
+
+
+def amphitheatre(lm, mats):
+    """Semicircular stone tiers on the south side of a round stage, seats facing north."""
+    r = lm["size"][0] / 2
+    tiers = 5
+    step = lm["height"] / tiers
+    r_in = r * 0.38
+    bm = bmesh.new()
+    for k in range(tiers):
+        r0 = r_in + (r - r_in) * k / tiers
+        sector(bm, r0, r, math.pi, 2 * math.pi, 0.0, step * (k + 1), segments=16)
+    cone(bm, 0.0, 0.0, 0.0, 0.6, r_in - 1.5, r_in - 1.5, segments=16, mat_index=1)       # stage
+    return bmesh_object(lm["id"], bm, [mats["stone"], mats["earth"]], lm["pos"], lm["zone"], lm["id"])
+
+
+def aviary(lm, mats):
+    """Walk-through aviary frame: steel posts every ~10 m, perimeter beams at mid and top height,
+    and roof ribs across the short span. Netting comes with look-dev (P3)."""
+    w, d = lm["size"]
+    h = lm["height"]
+    hx, hy = w / 2, d / 2
+    nx, ny = round(w / 10), round(d / 10)
+    bm = bmesh.new()
+    posts = [(-hx + w * i / nx, y) for i in range(nx + 1) for y in (-hy, hy)]
+    posts += [(x, -hy + d * j / ny) for j in range(1, ny) for x in (-hx, hx)]
+    for x, y in posts:
+        cone(bm, x, y, 0.0, h, 0.22, 0.18, segments=6)
+    t = 0.3
+    for z in (h / 2, h - t):
+        box(bm, -hx, -hy - t / 2, z, hx, -hy + t / 2, z + t)
+        box(bm, -hx, hy - t / 2, z, hx, hy + t / 2, z + t)
+        box(bm, -hx - t / 2, -hy, z, -hx + t / 2, hy, z + t)
+        box(bm, hx - t / 2, -hy, z, hx + t / 2, hy, z + t)
+    for i in range(1, nx):
+        x = -hx + w * i / nx
+        box(bm, x - t / 2, -hy, h - t, x + t / 2, hy, h)
+    box(bm, -hx - 0.5, -hy - 0.5, 0.0, hx + 0.5, hy + 0.5, 0.25, mat_index=1)          # footing kerb
+    return bmesh_object(lm["id"], bm, [mats["steel"], mats["stone"]], lm["pos"], lm["zone"], lm["id"])
+
+
+def tower(lm, mats):
+    """Bird watch tower: four legs, a platform with a parapet, and a tiled roof."""
+    w = lm["size"][0]
+    h = lm["height"]
+    hw = w / 2
+    deck = h - 3.5
+    bm = bmesh.new()
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(bm, sx * hw - 0.25 - sx * 0.25, sy * hw - 0.25 - sy * 0.25, 0.0,
+                sx * hw + 0.25 - sx * 0.25, sy * hw + 0.25 - sy * 0.25, h - 0.5)
+    box(bm, -hw, -hw, deck, hw, hw, deck + 0.3)
+    for x0, y0, x1, y1 in ((-hw, hw - 0.15, hw, hw), (-hw, -hw, hw, -hw + 0.15),
+                           (-hw, -hw + 0.15, -hw + 0.15, hw - 0.15), (hw - 0.15, -hw + 0.15, hw, hw - 0.15)):
+        box(bm, x0, y0, deck + 0.3, x1, y1, deck + 1.3)
+    cone(bm, 0.0, 0.0, h - 0.5, h, hw * 1.45, hw * 1.45, segments=4, mat_index=1)
+    cone(bm, 0.0, 0.0, h, h + 1.5, hw * 1.45, 0.2, segments=4, mat_index=1)
+    return bmesh_object(lm["id"], bm, [mats["stone"], mats["roof"]], lm["pos"], lm["zone"], lm["id"])
+
+
+def island(lm, mats):
+    """Lake island: a grassy frustum rising from the basin floor to 0.6 m above the shore line,
+    so its top clears the water surface; an earth beach band just above the water."""
+    r = lm["radius"]
+    bm = bmesh.new()
+    cone(bm, 0.0, 0.0, -3.6, -0.2, r * 1.35, r * 1.05, segments=24, mat_index=1)
+    cone(bm, 0.0, 0.0, -0.2, 0.6, r * 1.05, r * 0.9, segments=24)
+    return bmesh_object(lm["id"], bm, [mats["ground"], mats["earth"]], lm["pos"], lm["zone"], lm["id"])
+
+
+BUILDERS = {"gate": gate, "monument": monument, "pavilion": pavilion, "kiosk": kiosk, "building": building,
+            "amphitheatre": amphitheatre, "aviary": aviary, "tower": tower, "island": island}
 
 
 def build(data, ctx):
