@@ -31,6 +31,46 @@ def cone(bm, x, y, z0, z1, r0, r1, segments=12, mat_index=0):
     return tag_faces(res["verts"], mat_index)
 
 
+def box_top(bm, x0, y0, z0, x1, y1, z1, side_index=0, top_index=1):
+    """Box whose upward face gets top_index and the rest side_index (e.g. earth pad on stone walls)."""
+    faces = box(bm, x0, y0, z0, x1, y1, z1, side_index)
+    for f in faces:
+        f.normal_update()
+        if f.normal.z > 0.9:
+            f.material_index = top_index
+    return faces
+
+
+def ring(bm, x0, y0, x1, y1, width, z0, z1, mat_index=0):
+    """Rectangular ring of four non-overlapping boxes: outer rect (x0, y0, x1, y1), band width inwards."""
+    box(bm, x0, y1 - width, z0, x1, y1, z1, mat_index)                    # north
+    box(bm, x0, y0, z0, x1, y0 + width, z1, mat_index)                    # south
+    box(bm, x0, y0 + width, z0, x0 + width, y1 - width, z1, mat_index)    # west
+    box(bm, x1 - width, y0 + width, z0, x1, y1 - width, z1, mat_index)    # east
+
+
+def sector(bm, r0, r1, a0, a1, z0, z1, segments=12, mat_index=0):
+    """Closed annular sector solid: radii r0..r1, angles a0..a1 (radians, 0 = east), heights z0..z1."""
+    import math
+    rows = []
+    for k in range(segments + 1):
+        a = a0 + (a1 - a0) * k / segments
+        c, s = math.cos(a), math.sin(a)
+        rows.append([bm.verts.new((r * c, r * s, z)) for r, z in ((r0, z0), (r1, z0), (r1, z1), (r0, z1))])
+    faces = []
+    for k in range(segments):
+        a, b = rows[k], rows[k + 1]
+        for i in range(4):
+            j = (i + 1) % 4
+            faces.append(bm.faces.new((a[i], a[j], b[j], b[i])))
+    faces.append(bm.faces.new(tuple(reversed(rows[0]))))
+    faces.append(bm.faces.new(tuple(rows[-1])))
+    for f in faces:
+        f.material_index = mat_index
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+    return faces
+
+
 def link_object(name, mesh, location, zone, layout_id=None, smooth=False):
     if smooth:
         if hasattr(mesh, "shade_smooth"):
