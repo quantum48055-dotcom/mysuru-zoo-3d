@@ -3,8 +3,9 @@
   python3 scripts/check_layout.py      -> exit 0 if every check passes, prints problems otherwise
 
 Checks: required fields, everything (except kind=backdrop) inside extent_m, enclosures inside
-their zone and not overlapping each other or a landmark footprint, the main path never crosses an
-enclosure, every species id exists in data/species.json, ids unique.
+their zone and not overlapping each other or a landmark footprint, polylines (main path, walks,
+bridges: any item with "points") never cross an enclosure, every species id exists in
+data/species.json, ids unique.
 """
 import json
 import os
@@ -53,7 +54,7 @@ def check(layout, species):
     errs += [f"duplicate id {i}" for i in sorted({i for i in ids if ids.count(i) > 1})]
     for item in layout["landmarks"] + layout["enclosures"]:
         errs += [f"{item['id']}: missing {k}" for k in ("id", "confidence", "source") if k not in item]
-        if item.get("kind") == "path":
+        if "points" in item:
             errs += [f"{item['id']}: point {p} outside extent" for p in item["points"]
                      if not (ext[0] <= p[0] <= ext[2] and ext[1] <= p[1] <= ext[3])]
             continue
@@ -68,8 +69,8 @@ def check(layout, species):
     for i, a in enumerate(names):
         errs += [f"enclosures overlap: {a} / {b}" for b in names[i + 1:] if overlaps(boxes[a], boxes[b])]
         errs += [f"{a} overlaps landmark {l['id']}" for l in layout["landmarks"]
-                 if l.get("kind") not in ("path", "backdrop", "lake") and overlaps(boxes[a], footprint(l))]
-    for path in [l for l in layout["landmarks"] if l.get("kind") == "path"]:
+                 if "pos" in l and l.get("kind") not in ("backdrop", "lake") and overlaps(boxes[a], footprint(l))]
+    for path in [l for l in layout["landmarks"] if "points" in l]:
         pts = path["points"]
         for p, q in zip(pts, pts[1:]):
             errs += [f"{path['id']} segment {p}->{q} crosses {eid}" for eid, box in boxes.items() if segment_hits(p, q, box)]
