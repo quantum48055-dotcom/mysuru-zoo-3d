@@ -1,24 +1,24 @@
 {
-  "loop": 16,
+  "loop": 17,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-14T06:05:30Z",
-    "loop": 16
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 15,
-    "score": 63,
-    "commit": "cc9d247"
+    "loop": 16,
+    "score": 64,
+    "commit": "f6e976a"
   },
   "best": {
-    "loop": 15,
-    "score": 63,
-    "commit": "cc9d247"
+    "loop": 16,
+    "score": 64,
+    "commit": "f6e976a"
   },
-  "next_hint": "Loop 16 (P2): remaining signature animals in one batch (tiger, rhinos, hippo, gaur, gorilla, chimp, orangutan, pelicans/spoonbills), bolder elephant ears/trunk and darker giraffe legs; GLB <= 7.2 MB, draw calls <= 115. Top penalty (flat light, matte water) is P3; Teacher may pull it forward if the score stays flat.",
+  "next_hint": "Loop 17 (P2): per-species enclosure floors and features from species.json (top penalty, 3 points): mud and a pool on the elephant pads, a tall giraffe house first, then other pads; remaining signature animals in loop 18. GLB <= 7.2 MB, draw calls <= 115.",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -34,7 +34,8 @@
     "loop-12": "86f30ad",
     "loop-13": "b81f784",
     "loop-14": "3bac337",
-    "loop-15": "cc9d247"
+    "loop-15": "cc9d247",
+    "loop-16": "f6e976a"
   },
   "user_feedback": [
     {
