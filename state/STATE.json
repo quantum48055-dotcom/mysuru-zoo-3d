@@ -1,24 +1,24 @@
 {
-  "loop": 12,
+  "loop": 13,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-14T01:05:10Z",
-    "loop": 12
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 11,
+    "loop": 12,
     "score": 62,
-    "commit": "094eb26"
+    "commit": "86f30ad"
   },
   "best": {
     "loop": 11,
     "score": 62,
     "commit": "094eb26"
   },
-  "next_hint": "Loop 12 (P2): noise-clustered ground cover tinted near the lawn, loose shore shrub groups, Poisson-jittered tree rows; draw calls <= 110, GLB <= 6 MB",
+  "next_hint": "Loop 13 (P2): clear cam3 foreground column tree (keep-out near low camera positions), break perimeter belt into irregular groups, then palms/bamboo; draw calls <= 110, GLB <= 6.2 MB",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -30,7 +30,8 @@
     "loop-08": "0d9875a",
     "loop-09": "f820b80",
     "loop-10": "2f44336",
-    "loop-11": "094eb26"
+    "loop-11": "094eb26",
+    "loop-12": "86f30ad"
   },
   "user_feedback": [
     {
