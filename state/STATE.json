@@ -1,24 +1,24 @@
 {
-  "loop": 15,
+  "loop": 16,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-14T04:05:04Z",
-    "loop": 15
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 14,
-    "score": 62,
-    "commit": "3bac337"
+    "loop": 15,
+    "score": 63,
+    "commit": "cc9d247"
   },
   "best": {
-    "loop": 11,
-    "score": 62,
-    "commit": "094eb26"
+    "loop": 15,
+    "score": 63,
+    "commit": "cc9d247"
   },
-  "next_hint": "Loop 15 (P2): no palm crown overlapping a column tree in a low camera's view (cam3 midground), then first stylized low-poly signature animals (elephants, giraffe); GLB <= 6.8 MB, draw calls <= 115",
+  "next_hint": "Loop 16 (P2): remaining signature animals in one batch (tiger, rhinos, hippo, gaur, gorilla, chimp, orangutan, pelicans/spoonbills), bolder elephant ears/trunk and darker giraffe legs; GLB <= 7.2 MB, draw calls <= 115. Top penalty (flat light, matte water) is P3; Teacher may pull it forward if the score stays flat.",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -33,7 +33,8 @@
     "loop-11": "094eb26",
     "loop-12": "86f30ad",
     "loop-13": "b81f784",
-    "loop-14": "3bac337"
+    "loop-14": "3bac337",
+    "loop-15": "cc9d247"
   },
   "user_feedback": [
     {
