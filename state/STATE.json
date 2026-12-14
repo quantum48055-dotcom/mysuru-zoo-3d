@@ -1,24 +1,24 @@
 {
-  "loop": 14,
+  "loop": 15,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-14T03:05:10Z",
-    "loop": 14
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 13,
+    "loop": 14,
     "score": 62,
-    "commit": "b81f784"
+    "commit": "3bac337"
   },
   "best": {
     "loop": 11,
     "score": 62,
     "commit": "094eb26"
   },
-  "next_hint": "Loop 14 (P2): keep palms off cam2's skyline past the wall and clear of broadleaf crowns, fuller bamboo plumes, then fences/benches/kiosks/plain signage; GLB <= 6.3 MB, draw calls <= 110",
+  "next_hint": "Loop 15 (P2): no palm crown overlapping a column tree in a low camera's view (cam3 midground), then first stylized low-poly signature animals (elephants, giraffe); GLB <= 6.8 MB, draw calls <= 115",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -32,7 +32,8 @@
     "loop-10": "2f44336",
     "loop-11": "094eb26",
     "loop-12": "86f30ad",
-    "loop-13": "b81f784"
+    "loop-13": "b81f784",
+    "loop-14": "3bac337"
   },
   "user_feedback": [
     {
