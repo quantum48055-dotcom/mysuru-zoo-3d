@@ -3,58 +3,244 @@
  "species": [
   {
    "id": "asiatic_elephant",
-   "name": "Asiatic elephant"
+   "name": "Asiatic elephant",
+   "habitat": {
+    "floor": "mud",
+    "pools": [
+     {
+      "at": [
+       0.24,
+       0.66
+      ],
+      "r": 0.17
+     }
+    ],
+    "wallows": [
+     {
+      "at": [
+       0.74,
+       0.26
+      ],
+      "r": 0.11
+     }
+    ],
+    "rocks": 3,
+    "logs": 2
+   }
   },
   {
    "id": "african_elephant",
    "name": "African elephant",
-   "note": "not confirmed in sources read in Loop 2"
+   "note": "not confirmed in sources read in Loop 2",
+   "habitat": {
+    "floor": "dry",
+    "pools": [
+     {
+      "at": [
+       0.26,
+       0.68
+      ],
+      "r": 0.16
+     }
+    ],
+    "wallows": [
+     {
+      "at": [
+       0.76,
+       0.28
+      ],
+      "r": 0.11
+     }
+    ],
+    "rocks": 3,
+    "logs": 1
+   }
   },
   {
    "id": "giraffe",
-   "name": "Giraffe"
+   "name": "Giraffe",
+   "habitat": {
+    "floor": "dry",
+    "house": {
+     "h": 7.4,
+     "w": 12.0,
+     "d": 8.0
+    },
+    "feeders": [
+     {
+      "at": [
+       0.3,
+       0.72
+      ]
+     }
+    ],
+    "rocks": 2
+   }
   },
   {
    "id": "lowland_gorilla",
-   "name": "Western lowland gorilla"
+   "name": "Western lowland gorilla",
+   "habitat": {
+    "floor": "grass",
+    "frames": [
+     {
+      "at": [
+       0.38,
+       0.55
+      ]
+     }
+    ],
+    "rocks": 2,
+    "logs": 2
+   }
   },
   {
    "id": "white_tiger",
    "name": "White tiger",
-   "note": "white morph of Bengal tiger; current status unverified (S8)"
+   "note": "white morph of Bengal tiger; current status unverified (S8)",
+   "habitat": {
+    "floor": "grass",
+    "pools": [
+     {
+      "at": [
+       0.3,
+       0.3
+      ],
+      "r": 0.12
+     }
+    ],
+    "rocks": 5,
+    "logs": 2
+   }
   },
   {
    "id": "indian_rhino",
-   "name": "Indian rhinoceros"
+   "name": "Indian rhinoceros",
+   "habitat": {
+    "floor": "grass",
+    "wallows": [
+     {
+      "at": [
+       0.35,
+       0.4
+      ],
+      "r": 0.16
+     }
+    ],
+    "rocks": 2
+   }
   },
   {
    "id": "white_rhino",
-   "name": "White rhinoceros"
+   "name": "White rhinoceros",
+   "habitat": {
+    "floor": "dry",
+    "wallows": [
+     {
+      "at": [
+       0.4,
+       0.38
+      ],
+      "r": 0.16
+     }
+    ],
+    "rocks": 3
+   }
   },
   {
    "id": "hippo",
-   "name": "Hippopotamus"
+   "name": "Hippopotamus",
+   "habitat": {
+    "floor": "mud",
+    "pools": [
+     {
+      "at": [
+       0.4,
+       0.4
+      ],
+      "r": 0.28
+     }
+    ],
+    "rocks": 1
+   }
   },
   {
    "id": "gaur",
-   "name": "Gaur"
+   "name": "Gaur",
+   "habitat": {
+    "floor": "grass",
+    "rocks": 2,
+    "logs": 2
+   }
   },
   {
    "id": "chimpanzee",
-   "name": "Chimpanzee"
+   "name": "Chimpanzee",
+   "habitat": {
+    "floor": "grass",
+    "frames": [
+     {
+      "at": [
+       0.4,
+       0.5
+      ]
+     }
+    ],
+    "rocks": 2,
+    "logs": 1
+   }
   },
   {
    "id": "pelican",
    "name": "Spot-billed pelican",
-   "note": "great white and spot-billed pelicans both listed (S1)"
+   "note": "great white and spot-billed pelicans both listed (S1)",
+   "habitat": {
+    "floor": "sand",
+    "pools": [
+     {
+      "at": [
+       0.4,
+       0.4
+      ],
+      "r": 0.28
+     }
+    ],
+    "logs": 1
+   }
   },
   {
    "id": "spoonbill",
-   "name": "Eurasian spoonbill"
+   "name": "Eurasian spoonbill",
+   "habitat": {
+    "floor": "sand",
+    "pools": [
+     {
+      "at": [
+       0.4,
+       0.4
+      ],
+      "r": 0.28
+     }
+    ]
+   }
   },
   {
    "id": "orangutan",
-   "name": "Bornean orangutan"
+   "name": "Bornean orangutan",
+   "habitat": {
+    "floor": "grass",
+    "frames": [
+     {
+      "at": [
+       0.42,
+       0.5
+      ]
+     }
+    ],
+    "rocks": 1,
+    "logs": 1
+   }
   }
- ]
+ ],
+ "_habitat_note": "Loop 17: per-species enclosure habitat for build/enclosures.py. floor: mud | dry | grass | sand; at = [fx, fy] fraction of the earth pad from its south-west corner; r = fraction of the pad's short side; house overrides the night house size (metres); an enclosure takes the habitat of its first species."
 }

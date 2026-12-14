@@ -1,13 +1,13 @@
 {
-  "loop": 16,
+  "loop": 17,
   "gates": {
     "G1": true,
     "G2": true,
     "G3": true
   },
   "scores": {
-    "layout_fidelity": 29,
-    "visual_quality": 20,
+    "layout_fidelity": 30,
+    "visual_quality": 21,
     "web_experience": 0,
     "code_health": 15
   },
@@ -19,39 +19,37 @@
     "no hotspots yet",
     "no panos yet",
     "no lod yet",
-    "+1 visual: light fixed in every view. Lower, stronger single sun with long, consistent shadows; exposure down (cam1 mean RGB 116/125/111 vs 168/170/147 in loop 15); deeper blue sky gradient (cam2 x~0-640 y~0-180; cam3 x~0-640 y~0-190); gate now casts a clear shadow (cam2 x~140-620 y~210-230). Loop 15 rank 1 light part retired",
-    "One sun only: tree, hut and animal shadows all fall the same way (cam1 x~0-640 y~120-360; check_giraffe x~220-440 y~140-245; check_asian_elephants x~220-400 y~150-215). No new floaters, black faces or z-fighting seen",
-    "Water only partly fixed, so 1 point still held: overhead lake now darker with a distance gradient (check_lake far x~250-450 y~110-140 RGB 57/88/103, near x~100-500 y~250-330 RGB 34/64/76), but the near half reads as flat dark navy with no shore-depth darkening or shoreline edge (check_lake x~0-640 y~240-360)",
-    "Context ground turned a drab grey-olive and the seam to the greener zoo ground is still visible (cam1 x~0-300 y~0-130; check_west and check_south x~0-640 y~200-360)",
-    "Layout held at 29: all 12 enclosures are still the same terracotta tray with one hut and a moat (check_paths x~0-640 y~60-360; cam1 x~110-525 y~115-290)",
-    "Unchanged geometry: aviary bare wire frame, pad now grey rather than white (check_lake x~135-180 y~100-112); bridge thin plank (check_lake x~385-500 y~160-195); palace flat, slightly less bright, no arches (check_west x~285-360 y~165-198); cam2 forecourt empty (cam2 x~0-640 y~215-360)",
-    "Animals unchanged in shape; better shading shows the trunk wedge (check_asian_elephants x~370-400 y~148-172) but they are still specks in scored cameras, so no credit"
+    "+1 layout: the 12 enclosures are no longer identical trays. Floors now differ by species: grass for primates (check_paths x~40-120 y~70-100), mud for the Asian elephants (check_asian_elephants x~0-640 y~60-350, RGB 103/91/80 against 137/114/98 terracotta in loop 16), dry tan for the giraffes, sand for the hippo and pool pads (check_paths x~495-610 y~150-190). The giraffe pad has a taller house with a door (check_giraffe x~462-572 y~22-107) and a raised feeder; both elephant pads have a pool (check_african_elephants x~145-275 y~105-175; check_asian_elephants x~108-272 y~95-180). Loop 16 rank 1 layout point retired",
+    "+1 visual: the sameness is gone in the scored overview. cam1 enclosures read as grass, sand, dry and mud pads (cam1 x~255-320 y~215-240 grass 105/111/89; x~350-420 y~245-268 mud 103/99/93). Mottling is real: Asian-elephant floor std 10.7 against 3.9 in loop 16 (check_asian_elephants x~300-500 y~200-330). Boulders and logs sit on the floor with matching shadows",
+    "1 visual point held for the quality of the new features. The mud wallows are blurry dark stains with a blocky square core rather than wet hollows (check_african_elephants x~400-500 y~195-250; check_asian_elephants x~500-575 y~215-275). The pools are flat painted discs with a white kerb and no bank or depth (check_african_elephants x~145-275 y~105-175). The hay feeder reads as a lamp post (check_giraffe x~200-222 y~92-132). Primate climbing frames are only brown specks at 640x360 (check_paths x~70-80 y~82-92)",
+    "No new floaters, black faces or z-fighting. Floor-to-moat edges are clean (check_giraffe x~0-160 y~50-200; check_african_elephants x~420-620 y~240-330), and near-black pixel counts match loop 16. check_lake, check_west and check_south are pixel-identical to loop 16; cam2 differs in only 57 px",
+    "Unchanged open rows still apply: flat near water, bare aviary, plank bridge, flat palace, context seam, empty cam2 forecourt and ground texture. Grass-floored pads now blend into the lawn (cam1 x~255-320 y~215-240), so they read less as enclosures. That is folded into the new rank 1"
   ],
   "build": {
     "blender": "5.3.1",
-    "objects": 54,
+    "objects": 66,
     "out": "out/zoo_raw.glb",
-    "build_s": 4.24
+    "build_s": 3.21
   },
   "deterministic": true,
-  "preview_s": 39.46,
-  "build_s": 5.2,
+  "preview_s": 23.67,
+  "build_s": 3.95,
   "viewer": {
     "ok": true,
     "console_errors": [],
     "mode": "static"
   },
   "web": {
-    "glb_mb": 6.551,
-    "initial_mb": 8.916,
-    "total_mb": 8.918,
-    "draw_calls": 109,
-    "tris": 227310,
+    "glb_mb": 7.121,
+    "initial_mb": 9.486,
+    "total_mb": 9.491,
+    "draw_calls": 118,
+    "tris": 242942,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null
   },
   "judged": true,
-  "score": 64,
+  "score": 66,
   "gates_pass": true
 }
