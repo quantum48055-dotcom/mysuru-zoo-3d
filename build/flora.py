@@ -16,6 +16,11 @@ Loop 12 groups the low vegetation and loosens the rows: ground cover grows in cl
 value-noise mask as low 3D tufts tinted close to the lawn; shore shrubs stand in loose groups of 2-5
 spread across the dry shore band; mainland row candidates get along-row and across-row jitter, random
 gaps and occasional pairs (loosen_row, loosen_ring), still filtered by the same clearance rules.
+Loop 13 keeps every tree, palm and bamboo clump (trunk distance minus crown radius) at least CAM_CLEAR
+from each low eval/check camera and out of its foreground view cone (CAM_CONE_R); breaks the perimeter belt into irregular groups (3-7 trees scattered
+across the edge band) with open gaps between them (belt_groups); and adds coconut palms (leaning ringed
+trunk, drooping folded fronds) in small groups along the lakeside walk and main loop, and bamboo clumps
+(plumes over a few culms) beside the moats, all in the zone's flora object (palm_bamboo_sites).
 """
 import math
 import random
@@ -62,6 +67,8 @@ GREENS = {
     "column": ((0.020, 0.075, 0.026), (0.045, 0.125, 0.035)),
     "shrub": ((0.035, 0.100, 0.028), (0.090, 0.180, 0.040)),
     "clump": ((0.130, 0.215, 0.070), (0.300, 0.300, 0.120)),
+    "palm": ((0.055, 0.120, 0.025), (0.140, 0.205, 0.040)),
+    "bamboo": ((0.070, 0.135, 0.025), (0.150, 0.215, 0.045)),
 }
 LAWN = (0.24, 0.31, 0.14)              # materials.PRESETS["ground"] base colour (the mainland lawn)
 TUFT_TINT = ((0.78, 0.95), (0.88, 1.02), (0.70, 0.90))   # per-channel lawn multipliers for a tuft
@@ -160,7 +167,89 @@ def tree_column(bm, col, rng, x, y, z, h, r, color, bark=0, leaf=1):
     trunk(bm, col, x, y, z, z + 0.2 * h, 0.04 * h, 0.03 * h, bark)
     lathe(bm, col, rng, x, y, z + 0.1 * h, 0.9 * h, r, PROFILES["column"], color, mat_index=leaf, noise=0.08)
 
-TREE_KIT = {"round": tree_round, "wide": tree_wide, "column": tree_column}
+def paint(faces, col, color):
+    for f in faces:
+        for v in f.verts:
+            v[col] = (*color, 1.0)
+
+
+def tree_palm(bm, col, rng, x, y, z, h, r, color, bark=0, leaf=1):
+    """Loop 13 coconut palm: thin leaning trunk (bark, rings curve away from vertical) and 8 drooping
+    fronds, each a folded V strip (ridge up, edges down) that rises, arcs out to r and droops at the tip.
+    Foliage material is double sided in glTF, so the single-sided fronds read from below too."""
+    a0, lean = rng.uniform(0.0, 2 * math.pi), rng.uniform(0.04, 0.13) * h
+    lx, ly = math.cos(a0), math.sin(a0)
+
+    def axis(t):
+        return (x + lx * lean * t * t, y + ly * lean * t * t, z - 0.3 + (0.97 * h + 0.3) * t)
+    rings = []
+    for k, t in enumerate((0.0, 0.35, 0.7, 1.0)):
+        cx, cy, cz = axis(t)
+        rr = 0.20 - 0.07 * t
+        rings.append([bm.verts.new((cx + rr * math.cos(2 * math.pi * i / 5), cy + rr * math.sin(2 * math.pi * i / 5), cz))
+                      for i in range(5)])
+    for a, b in zip(rings, rings[1:]):
+        for i in range(5):
+            j = (i + 1) % 5
+            f = bm.faces.new((a[i], a[j], b[j], b[i]))
+            f.material_index, f.smooth = bark, True
+    tx, ty, tz = axis(1.0)
+    turn = rng.uniform(0.0, 2 * math.pi)
+    for n in range(8):
+        a = turn + 2 * math.pi * n / 8 + rng.uniform(-0.2, 0.2)
+        ca, sa = math.cos(a), math.sin(a)
+        L = r * rng.uniform(0.85, 1.1)
+        rise, droop = rng.uniform(0.35, 0.55), rng.uniform(0.75, 1.0)
+        c = tuple(min(1.0, v * rng.uniform(0.85, 1.12)) for v in color)
+        ridge, left, right = [], [], []
+        for k, u in enumerate((0.0, 0.34, 0.68, 1.0)):
+            d, dz = L * u, L * (rise * u - droop * u * u)
+            px, py, pz = tx + ca * d, ty + sa * d, tz + dz
+            rv = bm.verts.new((px, py, pz))
+            rv[col] = (*(min(1.0, v * (0.7 + 0.4 * u)) for v in c), 1.0)
+            ridge.append(rv)
+            if k < 3:
+                w = L * (0.05, 0.17, 0.13)[k]
+                for side, lst in ((1, left), (-1, right)):
+                    ev = bm.verts.new((px - sa * w * side, py + ca * w * side, pz - 0.45 * w))
+                    ev[col] = (*(min(1.0, v * (0.6 + 0.4 * u)) for v in c), 1.0)
+                    lst.append(ev)
+        faces = []
+        for k in range(2):
+            faces.append(bm.faces.new((ridge[k], left[k], left[k + 1], ridge[k + 1])))
+            faces.append(bm.faces.new((ridge[k], ridge[k + 1], right[k + 1], right[k])))
+        faces.append(bm.faces.new((ridge[2], left[2], ridge[3])))
+        faces.append(bm.faces.new((ridge[2], ridge[3], right[2])))
+        for f in faces:
+            f.material_index, f.smooth = leaf, True
+            f.normal_update()
+            if f.normal.z < 0:
+                f.normal_flip()
+
+
+BAMBOO_PLUME = ((0.45, 0.00), (1.00, 0.30), (0.85, 0.62), (0.40, 0.88))
+
+
+def tree_bamboo(bm, col, rng, x, y, z, h, r, color, bark=0, leaf=1):
+    """Loop 13 bamboo clump: four green culms under a fan of narrow feathery plumes of mixed height
+    (a tall centre plume and three around it), so the clump reads as many stems, not one blob."""
+    culm = tuple(v * 0.75 for v in (0.20, 0.25, 0.07))
+    for _ in range(4):
+        a, d = rng.uniform(0.0, 2 * math.pi), rng.uniform(0.1, 0.4) * r
+        paint(cone(bm, x + d * math.cos(a), y + d * math.sin(a), z - 0.3, z + 0.55 * h, 0.08, 0.05,
+                   segments=3, mat_index=leaf, caps=False), col, culm)
+    lathe(bm, col, rng, x, y, z + 0.35 * h, 0.65 * h, 0.5 * r, BAMBOO_PLUME, color, segments=LOBE_SEG,
+          mat_index=leaf, noise=0.2)
+    turn = rng.uniform(0.0, 2 * math.pi)
+    for k in range(3):
+        a = turn + 2 * math.pi / 3 * k + rng.uniform(-0.4, 0.4)
+        f = rng.uniform(0.6, 0.85)
+        tint = tuple(v * rng.uniform(0.85, 1.1) for v in color)
+        lathe(bm, col, rng, x + 0.55 * r * math.cos(a), y + 0.55 * r * math.sin(a), z + 0.28 * h,
+              f * 0.72 * h, 0.42 * r, BAMBOO_PLUME, tint, segments=LOBE_SEG, mat_index=leaf, noise=0.22)
+
+
+TREE_KIT = {"round": tree_round, "wide": tree_wide, "column": tree_column, "palm": tree_palm, "bamboo": tree_bamboo}
 
 
 def seg_dist(p, a, b):
@@ -236,6 +325,21 @@ ROW_SKIP = 0.16           # share of row candidates dropped (gaps)
 ROW_PAIR = 0.22           # share of row candidates that get a second tree further out
 ROW_PAIR_OFF = (5.0, 8.0)  # metres further out for that second tree
 RING_ACROSS_J = (-0.5, 3.0)
+CAM_CLEAR = 35.0          # loop 13: metres from a low eval/check camera to any crown rim
+CAM_CONE_R = 70.0         # and no crown inside its view cone (half FOV + margin) this close
+CAM_CONE_MARGIN = 5.0     # degrees
+BELT_GAP = (24.0, 46.0)   # loop 13: metres along the outer edge between belt group centres
+BELT_GROUP_N = (3, 7)
+BELT_ALONG_SD = 7.5       # spread of a group along the edge
+BELT_ACROSS = (-18.0, 6.0)  # spread across the edge (negative = inside the zones)
+BELT_GROUP_JITTER = 1.0
+BELT_GROUP_SKIP = 0.06
+PALM_WALK_GAP = (16.0, 30.0)   # metres along the lakeside walk between palm group centres
+PALM_MAIN_GAP = (34.0, 64.0)  # and along the main loop
+PALM_N = (3, 5)
+PALM_SPACING = 3.5        # palms stand close in a group, further from other trees
+BAMBOO_PER_ENCLOSURE = 4
+BAMBOO_OFF = (2.5, 7.0)   # metres outside an enclosure's moat ring offset
 
 
 def rect_gap(p, rect):
@@ -380,6 +484,105 @@ def belt_candidates(zones):
     return out
 
 
+def belt_groups(zones, rng):
+    """Loop 13: irregular belt groups along the outer zone edge: [(x, y, group id)]. Group centres are a
+    random gap apart, members scatter along (gaussian) and across (uniform band) the edge."""
+    out, gid = [], 0
+    for a, b, n in outer_edges(zones):
+        L = math.dist(a, b)
+        t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+        s = rng.uniform(0.0, BELT_GAP[0])
+        while s < L:
+            for _ in range(rng.randint(*BELT_GROUP_N)):
+                u = min(L, max(0.0, s + rng.gauss(0.0, BELT_ALONG_SD)))
+                o = rng.uniform(*BELT_ACROSS)
+                out.append((a[0] + t[0] * u + n[0] * o, a[1] + t[1] * u + n[1] * o, gid))
+            gid += 1
+            s += rng.uniform(*BELT_GAP)
+    return out
+
+
+def low_cams(tour):
+    return [tuple(c["position"][:2]) for c in tour["eval_cameras"] + tour.get("check_cameras", [])
+            if c["position"][2] < SIGHT_CAM_Z]
+
+
+def low_cones(tour):
+    """(position, view bearing, half angle in degrees) of every low camera."""
+    out = []
+    for c in tour["eval_cameras"] + tour.get("check_cameras", []):
+        if c["position"][2] < SIGHT_CAM_Z:
+            (x, y), (tx, ty) = c["position"][:2], c["target"][:2]
+            out.append(((x, y), math.atan2(ty - y, tx - x), c.get("fov_deg", 50) / 2 + CAM_CONE_MARGIN))
+    return out
+
+
+def cam_gap(s, cams):
+    return min((math.dist(s["p"], c) - s["r"] for c in cams), default=1e9)
+
+
+def in_cone(s, cones):
+    """True when a crown stands in a low camera's foreground: inside its view cone within CAM_CONE_R."""
+    for (x, y), bearing, half in cones:
+        d = math.dist(s["p"], (x, y))
+        if d - s["r"] >= CAM_CONE_R:
+            continue
+        off = math.degrees(math.atan2(s["p"][1] - y, s["p"][0] - x) - bearing)
+        off = (off + 180.0) % 360.0 - 180.0
+        if abs(off) - math.degrees(math.asin(min(1.0, s["r"] / max(d, s["r"])))) < half:
+            return True
+    return False
+
+
+def palm_bamboo_sites(layout, tour, keep, lake, sites):
+    """Loop 13: palm groups along the lakeside walk and main loop, bamboo clumps beside the moats, on
+    their own seeded stream (the other trees stay put), filtered by the same clearance rules."""
+    rng = random.Random(zlib.crc32(b"flora:palms:%d" % layout.get("seed", 0)))
+    zones = layout["zones"]
+    gate = next(lm["pos"] for lm in layout["landmarks"] if lm.get("kind") == "gate")
+    islands = [lm for lm in layout["landmarks"] if lm.get("kind") == "island"]
+    sights = sight_lines(tour)
+    main_lm = next(lm for lm in layout["landmarks"] if lm.get("kind") == "path")
+    cands = []
+    for line, gap, hw in [(wl, PALM_WALK_GAP, 2.3) for wl in keep["walk_lines"]] + \
+            [(keep["main_line"], PALM_MAIN_GAP, main_lm["width"] / 2 + 0.3)]:
+        samples = along(line, 1.0, closed=line is keep["main_line"])
+        i = rng.randint(0, int(gap[0]))
+        while i < len(samples):
+            (x, y), (tx, ty) = samples[i]
+            i += rng.randint(int(gap[0]), int(gap[1]))
+            side = rng.choice((-1, 1))
+            for _ in range(rng.randint(*PALM_N)):
+                s_, o = rng.uniform(-6.5, 6.5), hw + rng.uniform(2.3, 6.0)
+                cands.append(("palm", (x + tx * s_ - ty * o * side, y + ty * s_ + tx * o * side)))
+    for en in layout.get("enclosures", []):
+        x, y = en["pos"]
+        w, d = en["size"]
+        for _ in range(BAMBOO_PER_ENCLOSURE):
+            a = rng.uniform(0.0, 2 * math.pi)
+            o = MOAT_OFF + rng.uniform(*BAMBOO_OFF)
+            ca, sa = math.cos(a), math.sin(a)
+            k = 1.0 / max(abs(ca) / (w / 2 + o), abs(sa) / (d / 2 + o))   # onto the offset rectangle
+            cands.append(("bamboo", (x + ca * k, y + sa * k)))
+    out, rejected = [], {}
+    for shape, p in cands:
+        if shape == "palm":
+            h, r = rng.uniform(9.0, 15.0), rng.uniform(3.4, 4.6)
+        else:
+            h, r = rng.uniform(7.0, 11.0), rng.uniform(2.4, 3.6)
+        why = blocked(p, layout, keep, lake, sights, gate, islands)
+        if not why:
+            near = PALM_SPACING if shape == "palm" else 5.0
+            if any(math.dist(p, o["p"]) < near for o in out) or any(math.dist(p, t["p"]) < (4.0 if shape == "palm" else 4.5) for t in sites):
+                why = "spacing"
+        if why:
+            rejected[why.split(" ")[0]] = rejected.get(why.split(" ")[0], 0) + 1
+            continue
+        out.append({"p": p, "z": terrain.ground_z(p[0], p[1], lake), "h": h, "r": r, "shape": shape,
+                    "group": shape, "zone": zone_of(p, zones)})
+    return out, rejected
+
+
 def zone_of(p, zones):
     best = min(zones, key=lambda z: rect_gap(p, z["rect"]))
     return best["id"]
@@ -406,13 +609,15 @@ def mainland_sites(layout, tour, keep, lake):
         groups["moat"] += loosen_ring(ring, MOAT_STEP, row_rng)
     for wl in keep["walk_lines"]:
         groups["walk"] += loosen_row(wl, WALK_STEP, 2.0 + 0.3 + PATH_ROW_OFF, row_rng)
-    groups["belt"] = belt_candidates(zones)
+    belt = belt_groups(zones, random.Random(zlib.crc32(b"flora:belt:%d" % layout.get("seed", 0))))
+    groups["belt"] = [(x, y) for x, y, _ in belt]
+    belt_gid = [g for _, _, g in belt]
     sites, rejected = [], {}
     for g in ("path", "moat", "walk", "belt"):
-        for cx, cy in groups[g]:
-            jit = BELT_JITTER if g == "belt" else 1.5
+        for ci, (cx, cy) in enumerate(groups[g]):
+            jit = BELT_GROUP_JITTER if g == "belt" else 1.5
             p = (cx + rng.uniform(-jit, jit), cy + rng.uniform(-jit, jit))
-            skip = g == "belt" and rng.random() < BELT_SKIP
+            skip = g == "belt" and rng.random() < BELT_GROUP_SKIP
             h = rng.uniform(8.0, 14.0)
             u = rng.random()
             wide, column = u < SHAPE_SHARE[g][0], SHAPE_SHARE[g][0] <= u < sum(SHAPE_SHARE[g])
@@ -430,8 +635,14 @@ def mainland_sites(layout, tour, keep, lake):
             if column:
                 h, r = h * 1.2, 0.17 * h
             sites.append({"p": p, "z": terrain.ground_z(p[0], p[1], lake), "h": h, "r": r, "shape": shape,
-                          "group": g, "zone": zone_of(p, zones)})
-    return sites, rejected
+                          "group": g, "zone": zone_of(p, zones), "bgid": belt_gid[ci] if g == "belt" else None})
+    more, rej2 = palm_bamboo_sites(layout, tour, keep, lake, sites)
+    for k, v in rej2.items():
+        rejected["pb_" + k] = rejected.get("pb_" + k, 0) + v
+    cams, cones = low_cams(tour), low_cones(tour)
+    kept = [s for s in sites + more if cam_gap(s, cams) >= CAM_CLEAR and not in_cone(s, cones)]
+    rejected["camera"] = len(sites) + len(more) - len(kept)
+    return kept, rejected
 
 
 def check_sites(sites, layout, keep, lake, tour):
@@ -439,8 +650,11 @@ def check_sites(sites, layout, keep, lake, tour):
     gate = next(lm["pos"] for lm in layout["landmarks"] if lm.get("kind") == "gate")
     islands = [lm for lm in layout["landmarks"] if lm.get("kind") == "island"]
     sights = sight_lines(tour)
+    cams, cones = low_cams(tour), low_cones(tour)
     for s in sites:
         why = blocked(s["p"], layout, keep, lake, sights, gate, islands)
+        if not why and (cam_gap(s, cams) < CAM_CLEAR or in_cone(s, cones)):
+            why = "camera"
         if why:
             raise ValueError(f"tree at ({s['p'][0]:.0f}, {s['p'][1]:.0f}) breaks clearance: {why}")
 
@@ -722,6 +936,17 @@ def grouping_stats(trees, shrubs, clumps, layout, keep, lake):
     return out
 
 
+def belt_stats(sites, layout):
+    """Loop 13 acceptance numbers: belt groups, and the share of outer-edge samples (5 m, away from
+    the gate) with no belt trunk within 12 m (open gaps)."""
+    belt = [s for s in sites if s["group"] == "belt"]
+    gate = next(lm["pos"] for lm in layout["landmarks"] if lm.get("kind") == "gate")
+    pts = [p for a, b, _ in outer_edges(layout["zones"]) for p, _ in along([a, b], 5.0) if math.dist(p, gate) > GATE_CLEAR + 10]
+    open_ = sum(1 for p in pts if all(math.dist(p, s["p"]) >= 12.0 for s in belt))
+    return {"belt_trees": len(belt), "belt_groups": len({s["bgid"] for s in belt}),
+            "edge_open_share": round(open_ / max(1, len(pts)), 3)}
+
+
 def mainland(data, ctx):
     layout, mats, lake = data["layout"], ctx["materials"], ctx.get("lake")
     keep = dict(ctx["path_keepout"], main_line=ctx.get("main_path_line") or [], walk_lines=ctx.get("walk_lines", []))
@@ -762,7 +987,7 @@ def mainland(data, ctx):
                   cl["color"], segments=5, noise=0.25, ground=ground, shade_low=0.85)
         objs.append(bmesh_object("flora_trees_" + zone, bm, [mats["bark"], mats["foliage_vc"]], (0.0, 0.0, 0.0), zone))
     by_zone = {z: sum(1 for s in sites if s["zone"] == z) for z in ctx["zones"]}
-    by_group = {g: sum(1 for s in sites if s["group"] == g) for g in ("path", "moat", "walk", "belt")}
+    by_group = {g: sum(1 for s in sites if s["group"] == g) for g in ("path", "moat", "walk", "belt", "palm", "bamboo")}
     report = {"trees": len(sites), "by_zone": by_zone, "by_group": by_group, "rejected": rejected,
               "shapes": {k: sum(1 for s in sites if s["shape"] == k) for k in TREE_KIT},
               "shrubs": len(shrubs), "shrubs_by_group": {g: sum(1 for s in shrubs if s["group"] == g) for g in ("moat", "shore", "belt")},
@@ -771,6 +996,8 @@ def mainland(data, ctx):
               "low_by_zone": {z: [sum(1 for s in shrubs if s["zone"] == z), sum(1 for c in clumps if c["zone"] == z)] for z in ctx["zones"]}}
     report.update(color_stats(sites))
     report["grouping"] = grouping_stats(sites, shrubs, clumps, layout, keep, lake)
+    report["belt"] = belt_stats(sites, layout)
+    report["cam_min_gap_m"] = round(min(cam_gap(s, low_cams(data["tour"])) for s in sites), 1)
     report.update(coverage(sites, layout, keep))
     return objs, report
 
