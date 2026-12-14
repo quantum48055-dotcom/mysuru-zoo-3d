@@ -4,9 +4,9 @@
   "loop_budget": 50,
   "phase": "P2",
   "lock": {
-    "held": false,
-    "started_at": null,
-    "loop": null
+    "held": true,
+    "started_at": "2026-12-14T06:05:30Z",
+    "loop": 16
   },
   "last_kept": {
     "loop": 15,
