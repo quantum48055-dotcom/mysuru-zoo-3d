@@ -1,24 +1,24 @@
 {
-  "loop": 13,
+  "loop": 14,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-14T02:05:20Z",
-    "loop": 13
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 12,
+    "loop": 13,
     "score": 62,
-    "commit": "86f30ad"
+    "commit": "b81f784"
   },
   "best": {
     "loop": 11,
     "score": 62,
     "commit": "094eb26"
   },
-  "next_hint": "Loop 13 (P2): clear cam3 foreground column tree (keep-out near low camera positions), break perimeter belt into irregular groups, then palms/bamboo; draw calls <= 110, GLB <= 6.2 MB",
+  "next_hint": "Loop 14 (P2): keep palms off cam2's skyline past the wall and clear of broadleaf crowns, fuller bamboo plumes, then fences/benches/kiosks/plain signage; GLB <= 6.3 MB, draw calls <= 110",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -31,7 +31,8 @@
     "loop-09": "f820b80",
     "loop-10": "2f44336",
     "loop-11": "094eb26",
-    "loop-12": "86f30ad"
+    "loop-12": "86f30ad",
+    "loop-13": "b81f784"
   },
   "user_feedback": [
     {
