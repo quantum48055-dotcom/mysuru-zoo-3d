@@ -1,5 +1,5 @@
 {
-  "loop": 17,
+  "loop": 18,
   "gates": {
     "G1": true,
     "G2": true,
@@ -19,37 +19,39 @@
     "no hotspots yet",
     "no panos yet",
     "no lod yet",
-    "+1 layout: the 12 enclosures are no longer identical trays. Floors now differ by species: grass for primates (check_paths x~40-120 y~70-100), mud for the Asian elephants (check_asian_elephants x~0-640 y~60-350, RGB 103/91/80 against 137/114/98 terracotta in loop 16), dry tan for the giraffes, sand for the hippo and pool pads (check_paths x~495-610 y~150-190). The giraffe pad has a taller house with a door (check_giraffe x~462-572 y~22-107) and a raised feeder; both elephant pads have a pool (check_african_elephants x~145-275 y~105-175; check_asian_elephants x~108-272 y~95-180). Loop 16 rank 1 layout point retired",
-    "+1 visual: the sameness is gone in the scored overview. cam1 enclosures read as grass, sand, dry and mud pads (cam1 x~255-320 y~215-240 grass 105/111/89; x~350-420 y~245-268 mud 103/99/93). Mottling is real: Asian-elephant floor std 10.7 against 3.9 in loop 16 (check_asian_elephants x~300-500 y~200-330). Boulders and logs sit on the floor with matching shadows",
-    "1 visual point held for the quality of the new features. The mud wallows are blurry dark stains with a blocky square core rather than wet hollows (check_african_elephants x~400-500 y~195-250; check_asian_elephants x~500-575 y~215-275). The pools are flat painted discs with a white kerb and no bank or depth (check_african_elephants x~145-275 y~105-175). The hay feeder reads as a lamp post (check_giraffe x~200-222 y~92-132). Primate climbing frames are only brown specks at 640x360 (check_paths x~70-80 y~82-92)",
-    "No new floaters, black faces or z-fighting. Floor-to-moat edges are clean (check_giraffe x~0-160 y~50-200; check_african_elephants x~420-620 y~240-330), and near-black pixel counts match loop 16. check_lake, check_west and check_south are pixel-identical to loop 16; cam2 differs in only 57 px",
-    "Unchanged open rows still apply: flat near water, bare aviary, plank bridge, flat palace, context seam, empty cam2 forecourt and ground texture. Grass-floored pads now blend into the lawn (cam1 x~255-320 y~215-240), so they read less as enclosures. That is folded into the new rank 1"
+    "Layout 30 held: all 12 enclosures now hold their listed species (FAUNA_REPORT 27 animals, 10 kinds). Indian rhinos are in the grass pad (check_indian_rhino x~360-470 y~170-245), white rhinos and gaur in their own pads (check_white_rhino_gaur x~210-275 y~260-300; x~395-495 y~90-120), hippos in the hippo pad (check_hippo x~390-470 y~150-180), white tigers (check_tiger x~260-360 y~145-175), gorillas left and chimps right (check_apes x~45-120 y~165-180; x~565-625 y~168-200)",
+    "Visual 21 held: the scored cameras barely changed. cam3 has 0 px over 15 levels against loop 17, cam2 has 8 px (x~244-246 y~193-195), cam1 has 102 px. The new animals are 2-3 px specks in cam1 (Indian rhinos x~291,221 and x~305,222; white rhino x~389,196), so they add no visible quality and no artifact. check_lake and check_west are pixel-identical",
+    "Existing animals: African elephants and giraffes have only small shading shifts (max diff 98 levels, check_african_elephants x~298-351 y~152-234). Shapes are the same",
+    "New-animal defects in the check views (unscored, filed as watch): a gorilla overlaps the climbing-frame corner post (check_apes x~47-57 y~170-180). Both hippos stand on dry land in the house shadow, not in their empty pool. One is navy 23/33/46 against shadow ground 28/39/47, so it is invisible (check_hippo x~450-468 y~160-172). White rhino bodies match the boulders in tone (94/95/95 against 95/93/91; check_white_rhino_gaur x~216-228 y~262-270 against x~43-52 y~282-290). Rhinos and hippos read as plain capsules (tanks), with horns, folds and muzzles not readable. Chimps are black specks in tree shade (check_apes x~565-625 y~168-200)",
+    "No floaters, sinking feet, black faces or z-fighting were seen on the new animals. Shadows meet the feet (check_indian_rhino x~360-380 y~185-195; check_tiger x~255-275 y~150-165). Near-black pixel counts match loop 17 in every shared view",
+    "Rank 1 (crude habitat features) still holds and has more evidence: the tiger and hippo pools are the same flat discs with a white kerb (check_tiger x~188-282 y~197-253; check_hippo x~180-375 y~150-265). The rhino wallows are the same blurry stains (check_indian_rhino x~225-300 y~180-225; check_white_rhino_gaur x~118-172 y~240-275). Ranks 2-8 are unchanged pixel for pixel",
+    "Budget: initial load 9.684 MB (under 9.9) and 119 draw calls (under 120). That leaves 1 draw call and about 0.2 MB of headroom"
   ],
-  "build": {
-    "blender": "5.3.1",
-    "objects": 66,
-    "out": "out/zoo_raw.glb",
-    "build_s": 3.21
-  },
-  "deterministic": true,
-  "preview_s": 23.67,
-  "build_s": 3.95,
+  "build_s": 6.69,
   "viewer": {
     "ok": true,
     "console_errors": [],
     "mode": "static"
   },
   "web": {
-    "glb_mb": 7.121,
-    "initial_mb": 9.486,
-    "total_mb": 9.491,
-    "draw_calls": 118,
-    "tris": 242942,
+    "glb_mb": 7.319,
+    "initial_mb": 9.684,
+    "total_mb": 9.689,
+    "draw_calls": 119,
+    "tris": 247562,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null
   },
   "judged": true,
   "score": 66,
-  "gates_pass": true
+  "gates_pass": true,
+  "deterministic": true,
+  "build": {
+    "blender": "5.3.1",
+    "objects": 67,
+    "out": "out/zoo_raw.glb",
+    "build_s": 5.76
+  },
+  "preview_s": 58.42
 }

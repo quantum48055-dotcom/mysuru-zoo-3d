@@ -14,6 +14,11 @@
     {"id": "check_paths", "name": "Unscored check view: enclosure spurs and viewing aprons, lakeside walk", "position": [60, -330, 230], "target": [90, 20, 0], "fov_deg": 55},
     {"id": "check_asian_elephants", "name": "Unscored check view: Asiatic elephants (z >= 60 m keeps flora sight-line rules unchanged)", "position": [-104, -272, 70], "target": [-104, -172, 2], "fov_deg": 34},
     {"id": "check_african_elephants", "name": "Unscored check view: African elephants", "position": [10, -292, 70], "target": [10, -192, 2], "fov_deg": 34},
-    {"id": "check_giraffe", "name": "Unscored check view: giraffes", "position": [170, 40, 70], "target": [170, 140, 2], "fov_deg": 34}
+    {"id": "check_giraffe", "name": "Unscored check view: giraffes", "position": [170, 40, 70], "target": [170, 140, 2], "fov_deg": 34},
+    {"id": "check_indian_rhino", "name": "Unscored check view: Indian rhinos", "position": [-110, -160, 70], "target": [-110, -60, 2], "fov_deg": 34},
+    {"id": "check_white_rhino_gaur", "name": "Unscored check view: white rhinos and gaur", "position": [25, -190, 80], "target": [25, -60, 2], "fov_deg": 45},
+    {"id": "check_hippo", "name": "Unscored check view: hippos", "position": [190, -220, 70], "target": [190, -120, 2], "fov_deg": 34},
+    {"id": "check_tiger", "name": "Unscored check view: white tigers", "position": [-100, -30, 70], "target": [-100, 70, 2], "fov_deg": 34},
+    {"id": "check_apes", "name": "Unscored check view: gorillas and chimpanzees", "position": [-70, 85, 75], "target": [-70, 185, 2], "fov_deg": 50}
   ]
 }

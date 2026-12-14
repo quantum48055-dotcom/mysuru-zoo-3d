@@ -1,4 +1,4 @@
-"""Stylized low-poly signature animals (P2, loop 15). Functions only, deterministic (seeded per enclosure).
+"""Stylized low-poly signature animals (P2, loops 15 and 18). Functions only, deterministic (seeded per enclosure).
 
 One vertex-coloured object per zone (fauna_zNN, material foliage_vc: white base x "Col"), so animals add at
 most one draw call per zone and no new material. Every animal is built from frustums (create_cone, fixed
@@ -8,6 +8,11 @@ its enclosure's earth pad (enclosures.PAD_TOP). Static standing poses for now; b
   - Asiatic elephant: grey, small ears, arched back, no visible tusks; calves at half scale.
   - African elephant: browner grey, large ear flaps, ivory tusks, a little taller.
   - Giraffe: long legs, sloping body, tall neck, ossicones; tan body mottled with dark brown.
+  - Loop 18: Indian rhino (one horn, dark skin-fold bands), white rhino (paler, shoulder hump, two horns,
+    square muzzle), hippo (barrel on short legs, pink muzzle), gaur (dark coat, white stockings, shoulder
+    ridge, pale curved horns), white tiger (cream body in bands with dark stripes, striped tail), lowland
+    gorilla (knuckle-walking, silver saddle on the adult male, crest) and chimpanzee (two-thirds scale, pale face).
+Frustum sides are smooth-shaded and caps flat (loop 18), which also keeps the GLB small.
 
 HERDS in this file says how many go in which enclosure. place_animals() picks seeded positions and
 headings on each pad, clear of the pad edge, the night house and every habitat feature from enclosures.features() (pools,
@@ -34,18 +39,43 @@ TAN = (0.46, 0.27, 0.09)
 PATCH = (0.17, 0.075, 0.025)
 PALE = (0.58, 0.50, 0.38)
 DARK = (0.07, 0.045, 0.025)
+RHINO_IN = (0.150, 0.130, 0.115)       # Indian rhino: brown-grey armour, darker folds, pink-grey fold edges
+RHINO_FOLD = (0.085, 0.075, 0.068)
+RHINO_W = (0.235, 0.220, 0.200)        # white rhino: paler slate grey
+HORN = (0.11, 0.095, 0.08)
+HIPPO = (0.150, 0.110, 0.115)          # purple-grey back, pink-brown muzzle and belly
+HIPPO_PINK = (0.30, 0.17, 0.15)
+GAUR = (0.055, 0.035, 0.025)           # near-black brown coat, white stockings, pale horns and forehead
+STOCKING = (0.62, 0.58, 0.48)
+GAUR_HORN = (0.42, 0.38, 0.30)
+TIGER_W = (0.78, 0.76, 0.70)           # white tiger: cream white with near-black stripes
+STRIPE = (0.035, 0.035, 0.040)
+APE = (0.030, 0.030, 0.034)            # gorilla black, silverback saddle, chimp dark brown, pale faces
+SILVER = (0.42, 0.42, 0.43)
+CHIMP = (0.050, 0.038, 0.030)
+FACE = (0.30, 0.22, 0.17)
 
 # species id -> list of (kind, scale); kind picks the builder and its footprint radius (metres at scale 1)
 HERDS = {
     "asiatic_elephant": [("asian", 0.88), ("asian", 0.84), ("asian", 0.50)],
     "african_elephant": [("african", 1.05), ("african", 0.98)],
     "giraffe": [("giraffe", 1.04), ("giraffe", 1.00), ("giraffe", 0.97)],
+    "indian_rhino": [("rhino_in", 1.0), ("rhino_in", 0.92)],
+    "white_rhino": [("rhino_w", 1.0), ("rhino_w", 0.93)],
+    "hippo": [("hippo", 1.0), ("hippo", 0.94)],
+    "gaur": [("gaur", 1.0), ("gaur", 0.95), ("gaur", 0.90), ("gaur", 0.60)],
+    "white_tiger": [("tiger", 1.0), ("tiger", 0.92)],
+    "lowland_gorilla": [("gorilla", 1.0), ("gorilla", 0.80), ("gorilla", 0.55)],
+    "chimpanzee": [("chimp", 1.0), ("chimp", 0.95), ("chimp", 0.90), ("chimp", 0.60)],
 }
-RADIUS = {"asian": 2.7, "african": 2.9, "giraffe": 2.3}   # plan-view radius around the animal origin
+RADIUS = {"asian": 2.7, "african": 2.9, "giraffe": 2.3,   # plan-view radius around the animal origin
+          "rhino_in": 2.1, "rhino_w": 2.3, "hippo": 2.3, "gaur": 1.9, "tiger": 1.8, "gorilla": 1.0, "chimp": 0.85}
 PAD_MARGIN = 2.0          # metres between an animal's footprint and its pad edge
 HOUSE_MARGIN = 1.5        # and the night house / habitat features
 SPACING = 1.5             # x body length (2 x radius) between animal centres
-SCALE_CHECK = {"asian": (2.6, 3.0), "african": (3.0, 3.6), "giraffe": (4.6, 5.5)}   # adult heights, metres
+SCALE_CHECK = {"asian": (2.6, 3.0), "african": (3.0, 3.6), "giraffe": (4.6, 5.5),   # adult heights, metres
+               "rhino_in": (1.6, 2.0), "rhino_w": (1.6, 2.0), "hippo": (1.3, 1.7), "gaur": (1.7, 2.2),
+               "tiger": (0.85, 1.2), "gorilla": (1.0, 1.75), "chimp": (0.7, 1.15)}
 ADULT_MIN_SCALE = 0.75
 
 
@@ -77,7 +107,20 @@ def limb(bm, col, W, a, b, r0, r1, color, segments=8, caps=True):
     res = bmesh.ops.create_cone(bm, cap_ends=caps, cap_tris=False, segments=segments,
                                 radius1=r0, radius2=r1, depth=d.length, matrix=m)
     paint(res["verts"], col, color)
+    dn = d.normalized()
+    for f in {f for v in res["verts"] for f in v.link_faces}:   # sides smooth, caps flat (loop 18)
+        f.normal_update()
+        f.smooth = abs(f.normal.dot(dn)) < 0.9
     return res["verts"]
+
+
+def chain(bm, col, W, pts, radii, colors, segments=8):
+    """Tube through local points pts (one frustum per span, radii per point, colour per span)."""
+    out = []
+    for i in range(len(pts) - 1):
+        out += limb(bm, col, W, pts[i], pts[i + 1], radii[i], radii[i + 1], colors[i], segments,
+                    caps=(i == 0 or i == len(pts) - 2))
+    return out
 
 
 def slab(bm, col, W, c, hf, hs, hz, color, tilt=0.0):
@@ -138,6 +181,111 @@ def giraffe(bm, col, W, k, rng):
         out += limb(bm, col, W, (k * 1.42, k * sd, k * 4.70), (k * 1.38, k * sd, k * 4.95), k * 0.035, k * 0.045, DARK, segments=4)
     out += slab(bm, col, W, (k * 1.08, 0, k * 3.55), k * 0.05, k * 0.03, k * 1.0, DARK, tilt=0.36)   # mane
     out += limb(bm, col, W, (k * -1.0, 0, k * 2.3), (k * -1.15, 0, k * 1.2), k * 0.03, k * 0.02, DARK, segments=4)
+    return out
+
+
+def legs4(bm, col, W, k, fw, sd, top, r0, r1, color, rng, segments=6, low=None, knee=0.0):
+    """Four straight legs at (+-fw, +-sd) from the ground to height top; low=(colour, height) paints a stocking."""
+    out = []
+    for f, s_ in ((fw, sd), (fw, -sd), (-fw, sd), (-fw, -sd)):
+        lean = rng.uniform(-0.06, 0.06)
+        if low:
+            out += chain(bm, col, W, [(k * (f + lean), k * s_, 0.0), (k * f, k * s_, k * low[1]), (k * f, k * s_, k * top)],
+                         [k * r0, k * (r0 + r1) / 2, k * r1], [low[0], color], segments)
+        else:
+            out += limb(bm, col, W, (k * (f + lean), k * s_, 0.0), (k * f, k * s_, k * top), k * r0, k * r1, color, segments)
+    return out
+
+
+def rhino(bm, col, W, k, white, rng):
+    """Rhino at scale k: Indian (one horn, skin-fold bands) or white (paler, shoulder hump, two horns, square muzzle)."""
+    skin = RHINO_W if white else RHINO_IN
+    out = legs4(bm, col, W, k, 0.85, 0.42, 0.95, 0.20, 0.19, skin, rng)
+    out += limb(bm, col, W, (k * -1.20, 0, k * 1.05), (k * 1.00, 0, k * 1.12), k * 0.64, k * 0.70, skin, segments=10)
+    if white:
+        out += limb(bm, col, W, (k * 0.25, 0, k * 1.30), (k * 0.80, 0, k * 1.30), k * 0.55, k * 0.50, skin, segments=8)
+        out += limb(bm, col, W, (k * 1.00, 0, k * 1.15), (k * 1.80, 0, k * 0.62), k * 0.40, k * 0.30, skin)
+        out += slab(bm, col, W, (k * 1.85, 0, k * 0.52), k * 0.14, k * 0.30, k * 0.17, skin)        # square muzzle
+        out += limb(bm, col, W, (k * 1.82, 0, k * 0.75), (k * 2.02, 0, k * 1.38), k * 0.11, k * 0.02, HORN, segments=5)
+        out += limb(bm, col, W, (k * 1.55, 0, k * 0.95), (k * 1.62, 0, k * 1.22), k * 0.08, k * 0.02, HORN, segments=5)
+    else:
+        for fw in (0.62, -0.70):   # armour folds behind the shoulder and in front of the hip
+            out += limb(bm, col, W, (k * (fw - 0.05), 0, k * 1.10), (k * (fw + 0.05), 0, k * 1.10), k * 0.73, k * 0.73,
+                        RHINO_FOLD, segments=10)
+        out += limb(bm, col, W, (k * 1.00, 0, k * 1.20), (k * 1.70, 0, k * 0.82), k * 0.36, k * 0.24, skin)
+        out += limb(bm, col, W, (k * 1.60, 0, k * 0.95), (k * 1.70, 0, k * 1.32), k * 0.10, k * 0.02, HORN, segments=5)
+    for sd in (0.22, -0.22):
+        out += limb(bm, col, W, (k * 1.05, k * sd, k * 1.45), (k * 1.00, k * sd * 1.3, k * 1.68), k * 0.07, k * 0.03, skin, segments=4)
+    out += limb(bm, col, W, (k * -1.25, 0, k * 1.20), (k * -1.40, 0, k * 0.65), k * 0.05, k * 0.03, skin, segments=4)
+    return out
+
+
+def hippo(bm, col, W, k, rng):
+    """Hippo at scale k: barrel body on short legs, broad head with a wide pink muzzle, tiny ears."""
+    out = legs4(bm, col, W, k, 0.90, 0.46, 0.55, 0.22, 0.24, HIPPO, rng)
+    out += limb(bm, col, W, (k * -1.35, 0, k * 0.85), (k * 1.00, 0, k * 0.88), k * 0.62, k * 0.66, HIPPO, segments=10)
+    out += limb(bm, col, W, (k * 0.95, 0, k * 0.95), (k * 1.65, 0, k * 0.82), k * 0.45, k * 0.40, HIPPO)
+    out += slab(bm, col, W, (k * 1.85, 0, k * 0.70), k * 0.25, k * 0.44, k * 0.26, HIPPO_PINK)      # muzzle
+    for sd in (0.25, -0.25):
+        out += limb(bm, col, W, (k * 1.20, k * sd, k * 1.25), (k * 1.15, k * sd, k * 1.42), k * 0.06, k * 0.04, HIPPO, segments=4)
+    out += limb(bm, col, W, (k * -1.40, 0, k * 0.95), (k * -1.55, 0, k * 0.60), k * 0.06, k * 0.03, HIPPO, segments=4)
+    return out
+
+
+def gaur(bm, col, W, k, rng):
+    """Gaur at scale k: dark coat, white stockings, high shoulder ridge, pale curved horns and forehead."""
+    out = legs4(bm, col, W, k, 0.78, 0.30, 1.10, 0.10, 0.13, GAUR, rng, low=(STOCKING, 0.50))
+    out += limb(bm, col, W, (k * -1.00, 0, k * 1.30), (k * 0.85, 0, k * 1.35), k * 0.42, k * 0.52, GAUR, segments=10)
+    out += limb(bm, col, W, (k * -0.05, 0, k * 1.62), (k * 0.80, 0, k * 1.68), k * 0.20, k * 0.30, GAUR, segments=8)   # ridge
+    out += limb(bm, col, W, (k * 0.90, 0, k * 1.45), (k * 1.45, 0, k * 1.00), k * 0.26, k * 0.15, GAUR)
+    out += slab(bm, col, W, (k * 1.12, 0, k * 1.42), k * 0.10, k * 0.16, k * 0.12, GAUR_HORN, tilt=0.4)   # forehead
+    for sd in (1, -1):
+        out += chain(bm, col, W, [(k * 1.10, k * sd * 0.14, k * 1.52), (k * 1.08, k * sd * 0.42, k * 1.62),
+                                  (k * 1.15, k * sd * 0.40, k * 1.86)], [k * 0.06, k * 0.045, k * 0.015],
+                     [GAUR_HORN, GAUR_HORN], segments=4)
+    out += limb(bm, col, W, (k * -1.05, 0, k * 1.45), (k * -1.20, 0, k * 0.70), k * 0.04, k * 0.03, GAUR, segments=4)
+    return out
+
+
+def tiger(bm, col, W, k, rng):
+    """White tiger at scale k: cream body in bands with near-black stripes, striped tail, rounded head."""
+    out = legs4(bm, col, W, k, 0.58, 0.17, 0.62, 0.08, 0.10, TIGER_W, rng)
+    xs = [-0.78 + i * 0.155 for i in range(10)]   # body in 9 spans, every other thin span dark
+    pts = [(k * x, 0, k * (0.74 + 0.03 * (x + 0.78))) for x in xs]
+    radii = [k * r for r in (0.22, 0.27, 0.28, 0.28, 0.28, 0.28, 0.29, 0.30, 0.29, 0.26)]
+    out += chain(bm, col, W, pts, radii, [STRIPE if i % 2 else TIGER_W for i in range(9)], segments=8)
+    out += limb(bm, col, W, (k * 0.62, 0, k * 0.86), (k * 1.02, 0, k * 0.80), k * 0.20, k * 0.15, TIGER_W)
+    out += limb(bm, col, W, (k * 0.80, 0, k * 0.97), (k * 0.84, 0, k * 1.00), k * 0.205, k * 0.20, STRIPE)   # forehead band
+    for sd in (0.12, -0.12):
+        out += limb(bm, col, W, (k * 0.72, k * sd, k * 0.98), (k * 0.70, k * sd, k * 1.08), k * 0.05, k * 0.02, TIGER_W, segments=4)
+    tail = [(k * -0.80, 0, k * 0.80), (k * -1.05, 0, k * 0.60), (k * -1.30, 0, k * 0.42), (k * -1.50, 0, k * 0.45),
+            (k * -1.66, 0, k * 0.55)]
+    out += chain(bm, col, W, tail, [k * 0.05, k * 0.045, k * 0.04, k * 0.04, k * 0.035],
+                 [TIGER_W, STRIPE, TIGER_W, STRIPE], segments=5)
+    return out
+
+
+def ape(bm, col, W, k, rng, gorilla, silver):
+    """Knuckle-walking ape at scale k: long arms in front, short legs, sloping back; gorilla or chimpanzee."""
+    fur = APE if gorilla else CHIMP
+    if not gorilla:
+        k *= 0.68   # chimpanzee: about two-thirds of a silverback's size
+    out = []
+    for sd in (0.36, -0.36):
+        lean = rng.uniform(-0.04, 0.04)
+        out += limb(bm, col, W, (k * (0.52 + lean), k * sd * 1.1, 0.0), (k * 0.38, k * sd, k * 1.12), k * 0.12, k * 0.16, fur, segments=6)
+        out += limb(bm, col, W, (k * -0.46, k * sd * 0.8, 0.0), (k * -0.40, k * sd * 0.75, k * 0.62), k * 0.11, k * 0.15, fur, segments=6)
+    body = limb(bm, col, W, (k * -0.48, 0, k * 0.78), (k * 0.32, 0, k * 1.12), k * 0.36, k * 0.42, fur, segments=10)
+    if silver:   # silverback saddle: upper back of the barrel
+        for v in body:
+            lx, ly = v.co.x - W(0, 0, 0).x, v.co.y - W(0, 0, 0).y
+            if v.co.z - W(0, 0, 0).z > k * 1.05 and (W(1, 0, 0) - W(0, 0, 0)).xy.dot((lx, ly)) < k * 0.2:
+                v[col] = (*SILVER, 1.0)
+    out += body
+    out += limb(bm, col, W, (k * 0.35, 0, k * 1.15), (k * 0.66, 0, k * 1.15), k * 0.20, k * 0.17, fur, segments=8)
+    if gorilla:   # sagittal crest
+        out += limb(bm, col, W, (k * 0.40, 0, k * 1.28), (k * 0.48, 0, k * 1.40), k * 0.10, k * 0.05, fur, segments=5)
+    out += slab(bm, col, W, (k * 0.66, 0, k * 1.12), k * 0.04, k * 0.12, k * 0.10, FACE if not gorilla else (0.06, 0.06, 0.065))
     return out
 
 
@@ -224,11 +372,22 @@ def build(data, ctx):
         for a in mine:
             W = frame((a["p"][0], a["p"][1], PAD_TOP), a["heading"])
             rng = random.Random(zlib.crc32(("fauna:pose:%s:%.3f" % (a["en"], a["p"][0])).encode()))
-            if a["kind"] == "giraffe":
-                verts = giraffe(bm, col, W, a["k"], rng)
+            kind, k = a["kind"], a["k"]
+            if kind == "giraffe":
+                verts = giraffe(bm, col, W, k, rng)
+            elif kind in ("asian", "african"):
+                verts = elephant(bm, col, W, k, kind == "african", rng)
+            elif kind in ("rhino_in", "rhino_w"):
+                verts = rhino(bm, col, W, k, kind == "rhino_w", rng)
+            elif kind == "hippo":
+                verts = hippo(bm, col, W, k, rng)
+            elif kind == "gaur":
+                verts = gaur(bm, col, W, k, rng)
+            elif kind == "tiger":
+                verts = tiger(bm, col, W, k, rng)
             else:
-                verts = elephant(bm, col, W, a["k"], a["kind"] == "african", rng)
-            a["height"] = max(v.co.z for v in verts) - PAD_TOP   # elephants: back over the shoulders; giraffes: head
+                verts = ape(bm, col, W, k, rng, kind == "gorilla", kind == "gorilla" and k >= 0.95)
+            a["height"] = max(v.co.z for v in verts) - PAD_TOP   # top of the animal (back, head or horn)
             a["foot"] = max(math.hypot(v.co.x - a["p"][0], v.co.y - a["p"][1]) for v in verts)
         ctx["objects"].append(bmesh_object("fauna_" + zone, bm, [ctx["materials"]["foliage_vc"]], (0.0, 0.0, 0.0), zone))
     heights = [a.get("height", 0.0) for a in animals]
