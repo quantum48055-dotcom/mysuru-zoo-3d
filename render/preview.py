@@ -60,6 +60,11 @@ def setup_light(scene, lighting, preset_name):
     elev, azim = math.radians(preset["sun_elevation_deg"]), math.radians(preset["sun_azimuth_deg"])
     if hasattr(sky, "sun_elevation"):
         sky.sun_elevation, sky.sun_rotation = elev, azim
+    for key, prop in (("sky_air_density", "air_density"), ("sky_aerosol_density", "aerosol_density"), ("sky_ozone_density", "ozone_density")):
+        if key in preset and hasattr(sky, prop):   # loop 16: clearer sky (less aerosol haze)
+            setattr(sky, prop, preset[key])
+    if hasattr(sky, "sun_disc"):
+        sky.sun_disc = False   # loop 16: the sun lamp is the only direct sun (a sky disc cast a second shadow)
     bg = nodes["Background"]
     bg.inputs["Strength"].default_value = preset["sky_strength"]
     links.new(sky.outputs["Color"], bg.inputs["Color"])

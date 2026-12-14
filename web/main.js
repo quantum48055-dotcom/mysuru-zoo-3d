@@ -32,8 +32,11 @@ function addLights(scene, lighting) {
   const azim = THREE.MathUtils.degToRad(p.sun_azimuth_deg);
   const sun = new THREE.DirectionalLight(new THREE.Color(...p.sun_color), p.sun_strength);
   sun.position.copy(toThree([Math.cos(elev) * Math.sin(azim), Math.cos(elev) * Math.cos(azim), Math.sin(elev)]).multiplyScalar(1000));
-  scene.add(sun, new THREE.HemisphereLight(0xbfd6ff, 0x3a3a2a, p.sky_strength * 5));
-  scene.background = new THREE.Color(0x8fa9c4);
+  const skyCol = new THREE.Color(...(p.web_sky_color || [0.75, 0.84, 1.0]));
+  const groundCol = new THREE.Color(...(p.web_ground_color || [0.23, 0.23, 0.16]));
+  scene.add(sun, new THREE.HemisphereLight(skyCol, groundCol, p.sky_strength * 5));
+  scene.background = new THREE.Color(...(p.web_background || [0.56, 0.66, 0.77]));
+  return p;
 }
 
 function setCamera(camera, controls, cam) {
@@ -54,7 +57,8 @@ async function main() {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 40000);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  addLights(scene, lighting);
+  const preset = addLights(scene, lighting);
+  renderer.toneMappingExposure = Math.pow(2, preset.exposure || 0);  // same exposure as Blender's view transform
   setCamera(camera, controls, tour.eval_cameras[0]);
 
   const gltf = await new GLTFLoader().loadAsync(config.scene.glb);
