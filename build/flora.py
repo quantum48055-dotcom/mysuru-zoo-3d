@@ -12,6 +12,10 @@ wide rain tree, columnar ashoka), each tree with its own vertex-coloured green (
 adds shrub clusters (moat rings, dry lake shore, inner belt edge; some bougainvillea in bloom) and low
 ground-cover clumps conforming to the terrain, all in the zone's flora object; check_low() keeps them
 clear of footprints, paths, water, islands, the gate and sight corridors (radius-aware).
+Loop 12 groups the low vegetation and loosens the rows: ground cover grows in clusters under a seeded
+value-noise mask as low 3D tufts tinted close to the lawn; shore shrubs stand in loose groups of 2-5
+spread across the dry shore band; mainland row candidates get along-row and across-row jitter, random
+gaps and occasional pairs (loosen_row, loosen_ring), still filtered by the same clearance rules.
 """
 import math
 import random
@@ -48,6 +52,7 @@ PROFILES = {
     "column": ((0.70, 0.00), (1.00, 0.24), (0.72, 0.60), (0.34, 0.86)),
     "shrub": ((0.90, 0.00), (1.00, 0.38), (0.55, 0.85)),
     "clump": ((1.00, 0.00), (0.55, 0.65)),
+    "tuft": ((1.00, 0.00), (0.82, 0.32), (0.42, 0.78)),
 }
 
 # (dark end, light end) linear RGB greens per plant kind; a plant lerps between them and jitters value
@@ -58,6 +63,8 @@ GREENS = {
     "shrub": ((0.035, 0.100, 0.028), (0.090, 0.180, 0.040)),
     "clump": ((0.130, 0.215, 0.070), (0.300, 0.300, 0.120)),
 }
+LAWN = (0.24, 0.31, 0.14)              # materials.PRESETS["ground"] base colour (the mainland lawn)
+TUFT_TINT = ((0.78, 0.95), (0.88, 1.02), (0.70, 0.90))   # per-channel lawn multipliers for a tuft
 BLOOM = (0.33, 0.035, 0.11)           # bougainvillea magenta, flowers through the Mysuru winter
 BLOOM_SHARE = 0.10                    # share of shrub clusters in flower
 
@@ -70,6 +77,11 @@ def leaf_color(rng, kind):
     (a, b) = GREENS[kind]
     t, v = rng.random(), rng.uniform(0.85, 1.15)
     return tuple(min(1.0, (a[i] + (b[i] - a[i]) * t) * v) for i in range(3))
+
+
+def tuft_color(rng):
+    """Ground-cover green: the lawn colour, slightly darker and greener, so tufts read as lawn texture."""
+    return tuple(c * rng.uniform(*m) for c, m in zip(LAWN, TUFT_TINT))
 
 
 def lathe(bm, col, rng, x, y, z, h, r, profile, color, segments=CROWN_SEG, mat_index=1, noise=0.12,
@@ -218,6 +230,12 @@ PATH_CLEAR = 2.0          # metres outside any kerb
 GATE_CLEAR = 45.0         # no trees this close to the gateway (keeps the user-approved gate view)
 SIGHT_HALF = 18.0         # half-width of a low camera's sight corridor
 SIGHT_CAM_Z = 60.0        # cameras below this height keep a corridor to their target
+ROW_ALONG_J = 0.38        # loop 12: along-row jitter as a fraction of the row step
+ROW_ACROSS_J = (-1.0, 3.5)  # metres added to the row offset (mostly away from the path)
+ROW_SKIP = 0.16           # share of row candidates dropped (gaps)
+ROW_PAIR = 0.22           # share of row candidates that get a second tree further out
+ROW_PAIR_OFF = (5.0, 8.0)  # metres further out for that second tree
+RING_ACROSS_J = (-0.5, 3.0)
 
 
 def rect_gap(p, rect):
@@ -293,6 +311,38 @@ def row_candidates(line, step, off, closed=False):
     return out
 
 
+def loosen_row(line, step, off, rng, closed=False, sides=(-1, 1)):
+    """Loop 12: row candidates with along-row and across-row jitter, random gaps and occasional pairs,
+    so path and walk rows read as planted groups rather than an evenly spaced avenue."""
+    out = []
+    for (x, y), (tx, ty) in along(line, step, closed):
+        for side in sides:
+            if rng.random() < ROW_SKIP:
+                continue
+            s = rng.uniform(-ROW_ALONG_J, ROW_ALONG_J) * step
+            o = off + rng.uniform(*ROW_ACROSS_J)
+            nx, ny = -ty * side, tx * side
+            out.append((x + tx * s + nx * o, y + ty * s + ny * o))
+            if rng.random() < ROW_PAIR:
+                o2 = o + rng.uniform(*ROW_PAIR_OFF)
+                s2 = s + rng.uniform(-0.3, 0.3) * step
+                out.append((x + tx * s2 + nx * o2, y + ty * s2 + ny * o2))
+    return out
+
+
+def loosen_ring(ring, step, rng):
+    """Loop 12: moat ring candidates with along jitter, outward jitter and gaps (ring is drawn
+    counter-clockwise, so the outward normal is (ty, -tx))."""
+    out = []
+    for (x, y), (tx, ty) in along(ring, step, closed=True):
+        if rng.random() < ROW_SKIP:
+            continue
+        s = rng.uniform(-ROW_ALONG_J, ROW_ALONG_J) * step
+        o = rng.uniform(*RING_ACROSS_J)
+        out.append((x + tx * s + ty * o, y + ty * s - tx * o))
+    return out
+
+
 def outer_edges(zones):
     """Segments of the zone rects' outer boundary (pieces not shared with another zone), with the
     outward normal: [(a, b, n)]."""
@@ -346,15 +396,16 @@ def mainland_sites(layout, tour, keep, lake):
     groups = {"path": [], "moat": [], "walk": [], "belt": []}
     main_lm = next(lm for lm in layout["landmarks"] if lm.get("kind") == "path")
     main_line = keep["main_line"]
-    groups["path"] = row_candidates(main_line, PATH_ROW_STEP, main_lm["width"] / 2 + 0.3 + PATH_ROW_OFF)
+    row_rng = random.Random(zlib.crc32(b"flora:rows:%d" % layout.get("seed", 0)))
+    groups["path"] = loosen_row(main_line, PATH_ROW_STEP, main_lm["width"] / 2 + 0.3 + PATH_ROW_OFF, row_rng)
     for en in layout.get("enclosures", []):
         x, y = en["pos"]
         w, d = en["size"]
         hx, hy = w / 2 + MOAT_OFF, d / 2 + MOAT_OFF
         ring = [(x - hx, y - hy), (x + hx, y - hy), (x + hx, y + hy), (x - hx, y + hy)]
-        groups["moat"] += [p for p, _ in along(ring, MOAT_STEP, closed=True)]
+        groups["moat"] += loosen_ring(ring, MOAT_STEP, row_rng)
     for wl in keep["walk_lines"]:
-        groups["walk"] += row_candidates(wl, WALK_STEP, 2.0 + 0.3 + PATH_ROW_OFF)
+        groups["walk"] += loosen_row(wl, WALK_STEP, 2.0 + 0.3 + PATH_ROW_OFF, row_rng)
     groups["belt"] = belt_candidates(zones)
     sites, rejected = [], {}
     for g in ("path", "moat", "walk", "belt"):
@@ -421,8 +472,18 @@ SHORE_STEP = 9.0
 BELT_SHRUB_OFF = -13.0    # inside the zones, along the inner edge of the tree belt
 BELT_SHRUB_STEP = 9.0
 BELT_SHRUB_SKIP = 0.3
-CLUMP_PER_M2 = 1 / 420.0  # ground-cover candidates per m^2 of zone area
+CLUMP_PER_M2 = 1 / 420.0  # loop 11 ground-cover density (kept for reference; loop 12 clusters below)
 CLUMP_SPACING = 9.0
+SHORE_GROUP_GAP = (13.0, 30.0)   # loop 12: metres along the shore between shrub group centres
+SHORE_GROUP_N = (2, 5)
+SHORE_ACROSS = (-1.5, 6.0)       # metres outward from the band line (water side is rejected anyway)
+SHORE_ALONG_SD = 2.6
+CLUSTER_PER_M2 = 1 / 1150.0      # loop 12: cluster-centre candidates per m^2 of zone area
+NOISE_CELL = 70.0                # metres per value-noise cell (mask wavelength)
+NOISE_CUT = 0.42                 # clusters only where the mask exceeds this
+CLUSTER_N = (3, 9)
+CLUSTER_R = (3.5, 8.0)           # cluster radius, metres
+TUFT_OVERLAP = 0.75              # tufts may overlap: centres >= this x (r1 + r2) apart
 TRUNK_CLEAR = 1.0         # metres between a trunk and a shrub's or clump's rim
 
 
@@ -466,6 +527,20 @@ def shore_line(lake, rr, step):
     return out
 
 
+def shore_groups(line, rng):
+    """Loop 12: group centres every 13-30 m along the shore band line, each with 2-5 shrub positions
+    scattered along it and outward across the dry band: [(centre, tangent, [offsets])]. """
+    pts = along(line, 1.0, closed=True)
+    out, i = [], int(rng.uniform(0, SHORE_GROUP_GAP[1]))
+    while i < len(pts):
+        (x, y), (tx, ty) = pts[i]
+        offs = [(rng.gauss(0.0, SHORE_ALONG_SD), rng.uniform(*SHORE_ACROSS))
+                for _ in range(rng.randint(*SHORE_GROUP_N))]
+        out.append(((x, y), (tx, ty), offs))
+        i += int(rng.uniform(*SHORE_GROUP_GAP))
+    return out
+
+
 def shrub_centres(layout, lake, rng):
     """Cluster centres by group (moat, shore, belt)."""
     groups = {"moat": [], "shore": [], "belt": []}
@@ -476,8 +551,8 @@ def shrub_centres(layout, lake, rng):
         ring = [(x - hx, y - hy), (x + hx, y - hy), (x + hx, y + hy), (x - hx, y + hy)]
         groups["moat"] += [(p, t) for p, t in along(ring, SHRUB_STEP, closed=True)]
     if lake:
-        line = shore_line(lake, rng.uniform(*SHORE_RR), SHORE_STEP)
-        groups["shore"] = [(p, t) for p, t in along(line, SHORE_STEP, closed=True)]
+        line = shore_line(lake, sum(SHORE_RR) / 2, 2.0)
+        groups["shore"] = shore_groups(line, rng)
     for a, b, n in outer_edges(layout["zones"]):
         for (x, y), t in along([a, b], BELT_SHRUB_STEP):
             groups["belt"].append(((x + n[0] * BELT_SHRUB_OFF, y + n[1] * BELT_SHRUB_OFF), t))
@@ -492,14 +567,23 @@ def shrub_sites(layout, tour, keep, lake, trees):
     zones = layout["zones"]
     shrubs, rejected = [], {}
     for g, cands in shrub_centres(layout, lake, rng).items():
-        for (cx, cy), (tx, ty) in cands:
+        for gi, cand in enumerate(cands):
+            if g == "shore":
+                (cx, cy), (tx, ty), offs = cand
+            else:
+                (cx, cy), (tx, ty) = cand
+                offs = None
             if g == "belt" and rng.random() < BELT_SHRUB_SKIP:
                 continue
             bloom = rng.random() < BLOOM_SHARE
-            for k in range(rng.randint(1, 2)):
-                along_ = (k - 0.5) * rng.uniform(1.4, 2.0) + rng.uniform(-1.0, 1.0)
-                p = (cx + tx * along_ + rng.uniform(-0.6, 0.6), cy + ty * along_ + rng.uniform(-0.6, 0.6))
-                r = rng.uniform(0.9, 1.8)
+            for k in range(len(offs) if offs else rng.randint(1, 2)):
+                if offs:                                     # shore: along the line and outward (ty, -tx)
+                    a_, o_ = offs[k]
+                    p = (cx + tx * a_ + ty * o_, cy + ty * a_ - tx * o_)
+                else:
+                    along_ = (k - 0.5) * rng.uniform(1.4, 2.0) + rng.uniform(-1.0, 1.0)
+                    p = (cx + tx * along_ + rng.uniform(-0.6, 0.6), cy + ty * along_ + rng.uniform(-0.6, 0.6))
+                r = rng.uniform(0.9, 1.8) if not offs else rng.uniform(0.7, 2.0)
                 h = r * rng.uniform(1.0, 1.35)
                 why = blocked_r(p, r, layout, keep, lake, sights, gate, islands)
                 if not why and any(math.dist(p, t["p"]) < r + TRUNK_CLEAR for t in trees):
@@ -509,29 +593,59 @@ def shrub_sites(layout, tour, keep, lake, trees):
                 if why:
                     rejected[why.split(" ")[0]] = rejected.get(why.split(" ")[0], 0) + 1
                     continue
-                shrubs.append({"p": p, "r": r, "h": h, "bloom": bloom, "group": g, "zone": zone_of(p, zones)})
+                shrubs.append({"p": p, "r": r, "h": h, "bloom": bloom, "group": g, "grp": (g, gi),
+                               "zone": zone_of(p, zones)})
     return shrubs, rejected
 
 
+def vnoise(x, y, seed, cell=NOISE_CELL):
+    """Seeded 2-octave value noise in [0, 1] (hashed lattice, smoothstep blend). Deterministic."""
+    def lat(i, j, o):
+        return zlib.crc32(b"%d:%d:%d:%d" % (seed, o, i, j)) / 0xFFFFFFFF
+
+    def octave(u, v, o):
+        i, j = math.floor(u), math.floor(v)
+        fu, fv = terrain.smooth(u - i), terrain.smooth(v - j)
+        a = lat(i, j, o) + (lat(i + 1, j, o) - lat(i, j, o)) * fu
+        b = lat(i, j + 1, o) + (lat(i + 1, j + 1, o) - lat(i, j + 1, o)) * fu
+        return a + (b - a) * fv
+    return (2 * octave(x / cell, y / cell, 0) + octave(2.3 * x / cell, 2.3 * y / cell, 1)) / 3
+
+
 def clump_sites(layout, keep, lake, trees, shrubs):
+    """Loop 12: ground-cover tufts in clusters. Cluster centres are seeded candidates kept only where
+    the value-noise mask exceeds NOISE_CUT; each cluster scatters 3-9 tufts of varied size around its
+    centre (smaller towards the rim). Same clearance rules as loop 11's clumps."""
     gate = next(lm["pos"] for lm in layout["landmarks"] if lm.get("kind") == "gate")
     islands = [lm for lm in layout["landmarks"] if lm.get("kind") == "island"]
-    clumps = []
+    seed = layout.get("seed", 0)
+    clumps, n_clusters = [], 0
     for z in layout["zones"]:
-        rng = random.Random(zlib.crc32(("flora:clumps:" + z["id"]).encode()))
+        rng = random.Random(zlib.crc32(("flora:tufts:" + z["id"]).encode()))
         x0, y0, x1, y1 = z["rect"]
-        for _ in range(int((x1 - x0) * (y1 - y0) * CLUMP_PER_M2)):
-            p = (rng.uniform(x0, x1), rng.uniform(y0, y1))
-            r, h = rng.uniform(1.6, 3.8), rng.uniform(0.3, 0.6)
-            if blocked_r(p, r, layout, keep, lake, [], gate, islands, low=True):
+        for _ in range(int((x1 - x0) * (y1 - y0) * CLUSTER_PER_M2)):
+            c = (rng.uniform(x0, x1), rng.uniform(y0, y1))
+            n, cr = rng.randint(*CLUSTER_N), rng.uniform(*CLUSTER_R)
+            if vnoise(c[0], c[1], seed) < NOISE_CUT:
                 continue
-            if any(math.dist(p, t["p"]) < r + TRUNK_CLEAR for t in trees):
-                continue
-            if any(math.dist(p, c["p"]) < CLUMP_SPACING for c in clumps):
-                continue
-            if any(math.dist(p, s["p"]) < r + s["r"] for s in shrubs):
-                continue
-            clumps.append({"p": p, "r": r, "h": h, "zone": z["id"]})
+            got = 0
+            for _ in range(n):
+                d = min(1.0, abs(rng.gauss(0.0, 0.5))) * cr
+                a = rng.uniform(0.0, 2 * math.pi)
+                p = (c[0] + d * math.cos(a), c[1] + d * math.sin(a))
+                r = rng.uniform(0.9, 2.6) * (1.0 - 0.45 * d / cr)
+                h = rng.uniform(0.35, 0.8)
+                if blocked_r(p, r, layout, keep, lake, [], gate, islands, low=True):
+                    continue
+                if any(math.dist(p, t["p"]) < r + TRUNK_CLEAR for t in trees):
+                    continue
+                if any(math.dist(p, s["p"]) < r + s["r"] for s in shrubs):
+                    continue
+                if any(math.dist(p, o["p"]) < TUFT_OVERLAP * (r + o["r"]) for o in clumps[-40:]):
+                    continue
+                clumps.append({"p": p, "r": r, "h": h, "zone": z["id"], "cluster": n_clusters})
+                got += 1
+            n_clusters += got > 0
     return clumps
 
 
@@ -569,6 +683,45 @@ def color_stats(trees):
     return {"value_span": round(max(vals) - min(vals), 3), "same_as_nearest": same}
 
 
+def nn_dists(pts):
+    return [min(math.dist(p, q) for j, q in enumerate(pts) if j != i) for i, p in enumerate(pts)]
+
+
+def grouping_stats(trees, shrubs, clumps, layout, keep, lake):
+    """Loop 12 acceptance numbers: clump clustering (Clark-Evans R over the zone area) and tint, shore
+    shrub groups and their spread off the shoreline, path-row looseness."""
+    def sd(v):
+        m = sum(v) / len(v)
+        return (sum((x - m) ** 2 for x in v) / len(v)) ** 0.5
+    area = sum((z["rect"][2] - z["rect"][0]) * (z["rect"][3] - z["rect"][1]) for z in layout["zones"])
+    pts = [c["p"] for c in clumps]
+    ce = (sum(nn_dists(pts)) / len(pts)) / (0.5 * math.sqrt(area / len(pts)))
+    mean_c = [sum(c["color"][i] for c in clumps) / len(clumps) for i in range(3)]
+    out = {"clumps": len(clumps), "clusters": len({c["cluster"] for c in clumps}),
+           "clark_evans_R": round(ce, 3), "clump_tint_dist": round(math.dist(mean_c, LAWN), 3)}
+    shore = [s for s in shrubs if s["group"] == "shore"]
+    grp = {}
+    for s in shore:
+        grp[s["grp"]] = grp.get(s["grp"], 0) + 1
+    if lake and shore:
+        r_m = sum(lake["radii"]) / 2
+        off = []
+        for s in shore:
+            rho, th = terrain.lake_polar(s["p"][0], s["p"][1], lake)
+            off.append((rho / terrain.shore_scale(th, lake["shore"]) - 1.0) * r_m)
+        out.update(shore_shrubs=len(shore), shore_groups_2plus=sum(1 for n in grp.values() if n >= 2),
+                   shore_off_sd_m=round(sd(off), 2))
+    main_lm = next(lm for lm in layout["landmarks"] if lm.get("kind") == "path")
+    kerb = main_lm["width"] / 2 + 0.3
+    line = keep["main_line"]
+    path = [t["p"] for t in trees if t["group"] == "path"]
+    dk = [min(seg_dist(p, a, b) for a, b in zip(line, line[1:])) - kerb for p in path]
+    nn = nn_dists(path)
+    out.update(path_trees=len(path), path_kerb_sd_m=round(sd(dk), 2),
+               path_nn_cv=round(sd(nn) / (sum(nn) / len(nn)), 3))
+    return out
+
+
 def mainland(data, ctx):
     layout, mats, lake = data["layout"], ctx["materials"], ctx.get("lake")
     keep = dict(ctx["path_keepout"], main_line=ctx.get("main_path_line") or [], walk_lines=ctx.get("walk_lines", []))
@@ -577,6 +730,8 @@ def mainland(data, ctx):
     distinct_colors(sites)
     shrubs, shrub_rej = shrub_sites(layout, data["tour"], keep, lake, sites)
     clumps = clump_sites(layout, keep, lake, sites, shrubs)
+    for cl in clumps:
+        cl["color"] = tuft_color(plant_rng("tuft", cl["p"]))
     check_low(shrubs, clumps, layout, keep, lake, data["tour"])
 
     def ground(x, y):
@@ -603,8 +758,8 @@ def mainland(data, ctx):
                   segments=LOBE_SEG, noise=0.15, ground=ground)
         for cl in low_c:
             rng = plant_rng("clump", cl["p"])
-            lathe(bm, col, rng, cl["p"][0], cl["p"][1], 0.0, cl["h"], cl["r"], PROFILES["clump"],
-                  leaf_color(rng, "clump"), segments=6, noise=0.25, ground=ground, shade_low=0.9)
+            lathe(bm, col, rng, cl["p"][0], cl["p"][1], 0.0, cl["h"], cl["r"], PROFILES["tuft"],
+                  cl["color"], segments=5, noise=0.25, ground=ground, shade_low=0.85)
         objs.append(bmesh_object("flora_trees_" + zone, bm, [mats["bark"], mats["foliage_vc"]], (0.0, 0.0, 0.0), zone))
     by_zone = {z: sum(1 for s in sites if s["zone"] == z) for z in ctx["zones"]}
     by_group = {g: sum(1 for s in sites if s["group"] == g) for g in ("path", "moat", "walk", "belt")}
@@ -615,6 +770,7 @@ def mainland(data, ctx):
               "clumps": len(clumps),
               "low_by_zone": {z: [sum(1 for s in shrubs if s["zone"] == z), sum(1 for c in clumps if c["zone"] == z)] for z in ctx["zones"]}}
     report.update(color_stats(sites))
+    report["grouping"] = grouping_stats(sites, shrubs, clumps, layout, keep, lake)
     report.update(coverage(sites, layout, keep))
     return objs, report
 
