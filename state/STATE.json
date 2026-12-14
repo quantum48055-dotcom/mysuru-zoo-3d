@@ -1,24 +1,24 @@
 {
-  "loop": 17,
+  "loop": 18,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-14T11:05:13Z",
-    "loop": 17
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 16,
-    "score": 64,
-    "commit": "f6e976a"
+    "loop": 17,
+    "score": 66,
+    "commit": "001afb3"
   },
   "best": {
-    "loop": 16,
-    "score": 64,
-    "commit": "f6e976a"
+    "loop": 17,
+    "score": 66,
+    "commit": "001afb3"
   },
-  "next_hint": "Loop 17 (P2): per-species enclosure floors and features from species.json (top penalty, 3 points): mud and a pool on the elephant pads, a tall giraffe house first, then other pads; remaining signature animals in loop 18. GLB <= 7.2 MB, draw calls <= 115.",
+  "next_hint": "Loop 18 (P2): remaining signature animals (rhinos, hippo, white tiger, gorilla, chimpanzee, gaur), sized to read at 640x360. GLB <= 7.5 MB and initial load <= 10 MB (now 9.49): coarsen the floor grid (enclosures.CELL 2 -> 3 m) first if tight. Rank-1 penalty: crude habitat features (wallow core, pool bank, feeder).",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -35,7 +35,8 @@
     "loop-13": "b81f784",
     "loop-14": "3bac337",
     "loop-15": "cc9d247",
-    "loop-16": "f6e976a"
+    "loop-16": "f6e976a",
+    "loop-17": "001afb3"
   },
   "user_feedback": [
     {
