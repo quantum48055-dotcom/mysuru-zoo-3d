@@ -2,7 +2,7 @@
 
 Run:  python render/preview.py [--glb out/zoo_raw.glb] [--outdir state/previews/latest]
 Imports the built GLB into an empty scene, lights it from data/lighting.json, renders
-cam1..cam3 from data/tour.json "eval_cameras".
+cam1..cam3 from data/tour.json "eval_cameras" (plus unscored check_cameras).
 """
 import argparse
 import json

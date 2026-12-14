@@ -28,3 +28,31 @@ earth pad, clear of the moat, night house and pond.
 
 Student scope: ≤ 25 min, build/flora.py (palm cone rule), build/fauna.py, an unscored check camera on
 the elephants in data/tour.json.
+
+## Results
+1. Palms: 30 palms (was 49); none inside any low camera's (z < 60 m) view cone within 400 m; crown-room
+   rule unchanged; check_palms enforces both. **Pass**
+2. Animals: 3 Asiatic elephants (shoulder 2.86 and 2.72 m, calf 1.62 m), 2 African elephants (3.40, 3.18 m),
+   3 giraffes (head 5.16, 4.96, 4.81 m), all on their own pads clear of edge, house and pond, spaced;
+   check_fauna enforces it. Three unscored check views (z 70 m, so flora sight-line rules are unchanged):
+   check_asian_elephants, check_african_elephants, check_giraffe. **Pass**
+3. 109 draw calls (≤ 115), web GLB 6.50 MB (≤ 6.8; spec G3 10 MB initial), two builds byte-identical. **Pass**
+4. G1, G2 (static), G3 pass; score 63 ≥ 57. **Pass**
+
+## Evaluator
+Separate Evaluator agent (artifacts + rubric only): layout 29 (=), visual 19 (+1). +1: no palms among
+cam3's cypresses any more (rank 3 retired). Animals stand on their pads with contact shadows and no
+artifacts, but are 3–6 px specks in the scored cameras, so no visual credit; in the check views the
+elephants read as grey boxes (trunk and ears too small) and giraffe legs are flat white (0-point watch).
+The evaluator judges that a light and water pass would raise visual quality more than more animal work,
+since it touches every scored pixel. Score 63 / 100 (Δ +1): gates pass · layout 29 · visual 19 · web 0 ·
+code health 15.
+
+## Decision
+KEEP: gates pass, 63 > 62 and acceptance passes. New best (63): previews/best refreshed.
+
+## Next
+Loop 16 (P2): finish the remaining signature animals as one batch (tiger, rhinos, hippo, gaur, gorilla,
+chimp, orangutan, pelicans/spoonbills), with bolder silhouettes (larger ears and trunk on elephants, darker
+giraffe legs). Light and water (top penalty) stay queued for P3 at loop 23 unless the Teacher pulls a P3
+look-dev item forward to break the flat score.

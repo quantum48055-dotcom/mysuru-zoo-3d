@@ -1,5 +1,5 @@
 {
-  "loop": 14,
+  "loop": 15,
   "gates": {
     "G1": true,
     "G2": true,
@@ -7,7 +7,7 @@
   },
   "scores": {
     "layout_fidelity": 29,
-    "visual_quality": 18,
+    "visual_quality": 19,
     "web_experience": 0,
     "code_health": 15
   },
@@ -19,39 +19,38 @@
     "no hotspots yet",
     "no panos yet",
     "no lod yet",
-    "Light, water, enclosures, gate, aviary, bridge, palace unchanged; check_south and check_west pixel-identical to loop 13; cam1 mean luma 161.8 vs 161.7",
-    "Fixed: lone spindly palm on cam2 skyline above the boundary wall (cam2 x~540-590 y~113-185) and the thin palm trunk through the gate opening (cam2 x~205 y~150-200) are gone",
-    "Not fixed, moved: cam3 palms now sit in the midground among the cypresses; palm trunks cross in front of cypress crowns and fronds overlap round crowns (cam3 x~85-115 y~187-205, x~150-175 y~185-275); left-edge crowns still cut by the frame (cam3 x~0-15 y~190-230)",
-    "New small path furniture: red-roofed kiosk at the main-path edge (cam1 x~178-186 y~258-267), bench and bin near the path (cam3 x~110-118 y~240-246, x~145-152 y~270-276); too small at 640x360 to earn points, no artifacts",
-    "Tree shuffles only elsewhere (cam1 belts, check_paths, check_lake x~0-133 y~106-160); lake-shore belt still one tree deep, east-edge shrub bead row still there (cam1 x~460-495 y~255-270)",
-    "Layout unchanged: all 28 landmarks/enclosures placed; enclosures still identical (1 layout point)",
-    "Net: +1 for cam2 skyline fix, -1 for more prominent palm/cypress clutter in cam3 midground; visual stays 18"
+    "+1 visual: cam3 midground palms gone; cypress row reads clean (cam3 x~85-230 y~185-290 vs prev14), loop-14 rank 3 retired",
+    "Animals placed: Asiatic herd with calf (cam1 x~380-391 y~250-262), African pair (cam1 x~473-487 y~219-228), giraffes (cam1 x~333-337 y~121-125); only 3-6 px specks at 640x360, so no visual credit",
+    "Animals grounded with contact shadows, no floaters or black faces (check_asian_elephants x~240-400 y~145-205; check_african_elephants x~290-360 y~150-235; check_giraffe x~320-440 y~135-220)",
+    "Layout held at 29: species present, but all 12 enclosures are still the same terracotta tray (check_paths x~0-640 y~60-360; cam1 x~110-525 y~115-290)",
+    "Light unchanged: cam1 mean luma 161.8 (same as loop 14), cam2 182.7; sky washed (cam2 x~0-640 y~0-180), water matte (check_lake x~0-640 y~100-360)",
+    "Elephants read as grey boxes, no trunk or ears at check-view distance, Asian and African look the same (check_asian_elephants x~300-400 y~145-200); giraffe legs flat white, no coat pattern (check_giraffe x~330-390 y~160-215)"
   ],
   "build": {
     "blender": "5.3.1",
-    "objects": 52,
+    "objects": 54,
     "out": "out/zoo_raw.glb",
-    "build_s": 3.42
+    "build_s": 3.38
   },
   "deterministic": true,
-  "preview_s": 12.28,
-  "build_s": 3.94,
+  "preview_s": 18.32,
+  "build_s": 4.13,
   "viewer": {
     "ok": true,
     "console_errors": [],
     "mode": "static"
   },
   "web": {
-    "glb_mb": 6.373,
-    "initial_mb": 8.736,
-    "total_mb": 8.738,
-    "draw_calls": 107,
-    "tris": 224951,
+    "glb_mb": 6.495,
+    "initial_mb": 8.858,
+    "total_mb": 8.86,
+    "draw_calls": 109,
+    "tris": 225148,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null
   },
   "judged": true,
-  "score": 62,
+  "score": 63,
   "gates_pass": true
 }

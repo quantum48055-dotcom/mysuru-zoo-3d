@@ -11,6 +11,9 @@
     {"id": "check_south", "name": "Unscored check view: Chamundi Hills backdrop", "position": [-60, -260, 30], "target": [470, -3190, 120], "fov_deg": 60},
     {"id": "check_west", "name": "Unscored check view: Mysore Palace silhouette", "position": [-330, 150, 25], "target": [-1414, 343, 22], "fov_deg": 40},
     {"id": "check_lake", "name": "Unscored check view: Karanji shoreline, banks, islands, watch tower", "position": [640, -330, 260], "target": [660, 230, 0], "fov_deg": 60},
-    {"id": "check_paths", "name": "Unscored check view: enclosure spurs and viewing aprons, lakeside walk", "position": [60, -330, 230], "target": [90, 20, 0], "fov_deg": 55}
+    {"id": "check_paths", "name": "Unscored check view: enclosure spurs and viewing aprons, lakeside walk", "position": [60, -330, 230], "target": [90, 20, 0], "fov_deg": 55},
+    {"id": "check_asian_elephants", "name": "Unscored check view: Asiatic elephants (z >= 60 m keeps flora sight-line rules unchanged)", "position": [-104, -272, 70], "target": [-104, -172, 2], "fov_deg": 34},
+    {"id": "check_african_elephants", "name": "Unscored check view: African elephants", "position": [10, -292, 70], "target": [10, -192, 2], "fov_deg": 34},
+    {"id": "check_giraffe", "name": "Unscored check view: giraffes", "position": [170, 40, 70], "target": [170, 140, 2], "fov_deg": 34}
   ]
 }

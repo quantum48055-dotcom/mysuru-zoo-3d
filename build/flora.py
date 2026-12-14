@@ -24,6 +24,8 @@ trunk, drooping folded fronds) in small groups along the lakeside walk and main 
 Loop 14 keeps palms out of eye-level cameras' view cones within PALM_EYE_R (no palm on cam2's skyline
 over the gate wall) and gives every palm crown room (trunk >= PALM_CROWN_ROOM x (r + r_other) from every
 other tree); check_palms() fails the build otherwise. Palms get thicker trunks and darker frond tips;
+Loop 15 widens that view-cone rule from eye-level cameras to every low camera (z < SIGHT_CAM_Z), so no palm
+crown stands among cam3's cypresses;
 bamboo clumps get BAMBOO_CULMS culms and a centre plume plus BAMBOO_SIDE side plumes. The final tree
 sites go to ctx["tree_sites"] so props.py keeps street furniture clear of trunks.
 """
@@ -351,8 +353,8 @@ PALM_MAIN_GAP = (34.0, 64.0)  # and along the main loop
 PALM_N = (4, 6)
 PALM_SPACING = 3.5        # palms stand close in a group, further from other trees
 BAMBOO_PER_ENCLOSURE = 4
-PALM_EYE_Z = 5.0          # loop 14: cameras below this are eye level; no palm in their view cone ...
-PALM_EYE_R = 400.0        # ... within this range (keeps palms off cam2's skyline above the gate wall)
+PALM_EYE_Z = SIGHT_CAM_Z  # loop 15: every low camera (was eye level only, 5 m); no palm in its view cone ...
+PALM_EYE_R = 400.0        # ... within this range (palms off cam2's skyline and out of cam3's cypress midground)
 PALM_CROWN_ROOM = 0.75    # palm trunk >= this x (r_palm + r_other) from every other trunk
 BAMBOO_OFF = (2.5, 7.0)   # metres outside an enclosure's moat ring offset
 
@@ -550,7 +552,7 @@ def in_cone(s, cones):
 
 
 def eye_cones(tour):
-    """Loop 14: (position, bearing, half angle) of eye-level cameras (z < PALM_EYE_Z)."""
+    """Loop 14: (position, bearing, half angle) of eye-level cameras (z < PALM_EYE_Z; loop 15: all low cameras)."""
     out = []
     for c in tour["eval_cameras"] + tour.get("check_cameras", []):
         if c["position"][2] < PALM_EYE_Z:
