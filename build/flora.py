@@ -21,6 +21,11 @@ from each low eval/check camera and out of its foreground view cone (CAM_CONE_R)
 across the edge band) with open gaps between them (belt_groups); and adds coconut palms (leaning ringed
 trunk, drooping folded fronds) in small groups along the lakeside walk and main loop, and bamboo clumps
 (plumes over a few culms) beside the moats, all in the zone's flora object (palm_bamboo_sites).
+Loop 14 keeps palms out of eye-level cameras' view cones within PALM_EYE_R (no palm on cam2's skyline
+over the gate wall) and gives every palm crown room (trunk >= PALM_CROWN_ROOM x (r + r_other) from every
+other tree); check_palms() fails the build otherwise. Palms get thicker trunks and darker frond tips;
+bamboo clumps get BAMBOO_CULMS culms and a centre plume plus BAMBOO_SIDE side plumes. The final tree
+sites go to ctx["tree_sites"] so props.py keeps street furniture clear of trunks.
 """
 import math
 import random
@@ -185,7 +190,7 @@ def tree_palm(bm, col, rng, x, y, z, h, r, color, bark=0, leaf=1):
     rings = []
     for k, t in enumerate((0.0, 0.35, 0.7, 1.0)):
         cx, cy, cz = axis(t)
-        rr = 0.20 - 0.07 * t
+        rr = 0.30 - 0.10 * t      # loop 14: thicker trunk (was 0.20 - 0.07 t)
         rings.append([bm.verts.new((cx + rr * math.cos(2 * math.pi * i / 5), cy + rr * math.sin(2 * math.pi * i / 5), cz))
                       for i in range(5)])
     for a, b in zip(rings, rings[1:]):
@@ -206,13 +211,13 @@ def tree_palm(bm, col, rng, x, y, z, h, r, color, bark=0, leaf=1):
             d, dz = L * u, L * (rise * u - droop * u * u)
             px, py, pz = tx + ca * d, ty + sa * d, tz + dz
             rv = bm.verts.new((px, py, pz))
-            rv[col] = (*(min(1.0, v * (0.7 + 0.4 * u)) for v in c), 1.0)
+            rv[col] = (*(min(1.0, v * (1.05 - 0.35 * u)) for v in c), 1.0)   # loop 14: darker tips
             ridge.append(rv)
             if k < 3:
                 w = L * (0.05, 0.17, 0.13)[k]
                 for side, lst in ((1, left), (-1, right)):
                     ev = bm.verts.new((px - sa * w * side, py + ca * w * side, pz - 0.45 * w))
-                    ev[col] = (*(min(1.0, v * (0.6 + 0.4 * u)) for v in c), 1.0)
+                    ev[col] = (*(min(1.0, v * (0.9 - 0.3 * u)) for v in c), 1.0)
                     lst.append(ev)
         faces = []
         for k in range(2):
@@ -231,22 +236,29 @@ BAMBOO_PLUME = ((0.45, 0.00), (1.00, 0.30), (0.85, 0.62), (0.40, 0.88))
 
 
 def tree_bamboo(bm, col, rng, x, y, z, h, r, color, bark=0, leaf=1):
-    """Loop 13 bamboo clump: four green culms under a fan of narrow feathery plumes of mixed height
-    (a tall centre plume and three around it), so the clump reads as many stems, not one blob."""
+    """Loop 13 bamboo clump, fuller in loop 14: BAMBOO_CULMS green culms of mixed height under a tall
+    centre plume and BAMBOO_SIDE plumes around it at two heights, so the clump reads as a dense fan of
+    stems, not one blob on sticks."""
     culm = tuple(v * 0.75 for v in (0.20, 0.25, 0.07))
-    for _ in range(4):
-        a, d = rng.uniform(0.0, 2 * math.pi), rng.uniform(0.1, 0.4) * r
-        paint(cone(bm, x + d * math.cos(a), y + d * math.sin(a), z - 0.3, z + 0.55 * h, 0.08, 0.05,
-                   segments=3, mat_index=leaf, caps=False), col, culm)
-    lathe(bm, col, rng, x, y, z + 0.35 * h, 0.65 * h, 0.5 * r, BAMBOO_PLUME, color, segments=LOBE_SEG,
+    for _ in range(BAMBOO_CULMS):
+        a, d = rng.uniform(0.0, 2 * math.pi), rng.uniform(0.1, 0.55) * r
+        paint(cone(bm, x + d * math.cos(a), y + d * math.sin(a), z - 0.3, z + rng.uniform(0.45, 0.7) * h,
+                   0.09, 0.05, segments=3, mat_index=leaf, caps=False), col, culm)
+    lathe(bm, col, rng, x, y, z + 0.32 * h, 0.68 * h, 0.55 * r, BAMBOO_PLUME, color, segments=LOBE_SEG,
           mat_index=leaf, noise=0.2)
     turn = rng.uniform(0.0, 2 * math.pi)
-    for k in range(3):
-        a = turn + 2 * math.pi / 3 * k + rng.uniform(-0.4, 0.4)
-        f = rng.uniform(0.6, 0.85)
-        tint = tuple(v * rng.uniform(0.85, 1.1) for v in color)
-        lathe(bm, col, rng, x + 0.55 * r * math.cos(a), y + 0.55 * r * math.sin(a), z + 0.28 * h,
-              f * 0.72 * h, 0.42 * r, BAMBOO_PLUME, tint, segments=LOBE_SEG, mat_index=leaf, noise=0.22)
+    for k in range(BAMBOO_SIDE):
+        a = turn + 2 * math.pi / BAMBOO_SIDE * k + rng.uniform(-0.3, 0.3)
+        f = rng.uniform(0.5, 0.9)
+        d = rng.uniform(0.45, 0.75) * r
+        tint = tuple(v * rng.uniform(0.82, 1.12) for v in color)
+        lathe(bm, col, rng, x + d * math.cos(a), y + d * math.sin(a), z + rng.uniform(0.18, 0.32) * h,
+              f * 0.72 * h, rng.uniform(0.34, 0.46) * r, BAMBOO_PLUME, tint, segments=LOBE_SEG,
+              mat_index=leaf, noise=0.22)
+
+
+BAMBOO_CULMS = 7
+BAMBOO_SIDE = 5
 
 
 TREE_KIT = {"round": tree_round, "wide": tree_wide, "column": tree_column, "palm": tree_palm, "bamboo": tree_bamboo}
@@ -334,11 +346,14 @@ BELT_ALONG_SD = 7.5       # spread of a group along the edge
 BELT_ACROSS = (-18.0, 6.0)  # spread across the edge (negative = inside the zones)
 BELT_GROUP_JITTER = 1.0
 BELT_GROUP_SKIP = 0.06
-PALM_WALK_GAP = (16.0, 30.0)   # metres along the lakeside walk between palm group centres
+PALM_WALK_GAP = (12.0, 24.0)   # metres along the lakeside walk between palm group centres
 PALM_MAIN_GAP = (34.0, 64.0)  # and along the main loop
-PALM_N = (3, 5)
+PALM_N = (4, 6)
 PALM_SPACING = 3.5        # palms stand close in a group, further from other trees
 BAMBOO_PER_ENCLOSURE = 4
+PALM_EYE_Z = 5.0          # loop 14: cameras below this are eye level; no palm in their view cone ...
+PALM_EYE_R = 400.0        # ... within this range (keeps palms off cam2's skyline above the gate wall)
+PALM_CROWN_ROOM = 0.75    # palm trunk >= this x (r_palm + r_other) from every other trunk
 BAMBOO_OFF = (2.5, 7.0)   # metres outside an enclosure's moat ring offset
 
 
@@ -534,6 +549,41 @@ def in_cone(s, cones):
     return False
 
 
+def eye_cones(tour):
+    """Loop 14: (position, bearing, half angle) of eye-level cameras (z < PALM_EYE_Z)."""
+    out = []
+    for c in tour["eval_cameras"] + tour.get("check_cameras", []):
+        if c["position"][2] < PALM_EYE_Z:
+            (x, y), (tx, ty) = c["position"][:2], c["target"][:2]
+            out.append(((x, y), math.atan2(ty - y, tx - x), c.get("fov_deg", 50) / 2 + CAM_CONE_MARGIN))
+    return out
+
+
+def in_eye_cone(s, cones):
+    """True when a palm crown stands inside an eye-level camera's view cone within PALM_EYE_R."""
+    for (x, y), bearing, half in cones:
+        d = math.dist(s["p"], (x, y))
+        if d - s["r"] >= PALM_EYE_R:
+            continue
+        off = math.degrees(math.atan2(s["p"][1] - y, s["p"][0] - x) - bearing)
+        off = (off + 180.0) % 360.0 - 180.0
+        if abs(off) - math.degrees(math.asin(min(1.0, s["r"] / max(d, s["r"])))) < half:
+            return True
+    return False
+
+
+def check_palms(sites, tour):
+    """Loop 14 build check (ValueError -> G1): palms off eye-level skylines, with crown room."""
+    eyes = eye_cones(tour)
+    palms = [s for s in sites if s["shape"] == "palm"]
+    for s in palms:
+        if in_eye_cone(s, eyes):
+            raise ValueError(f"palm at ({s['p'][0]:.0f}, {s['p'][1]:.0f}) in an eye-level camera's view cone")
+        for o in sites:
+            if o is not s and math.dist(s["p"], o["p"]) < PALM_CROWN_ROOM * (s["r"] + o["r"]) - 1e-6:
+                raise ValueError(f"palm at ({s['p'][0]:.0f}, {s['p'][1]:.0f}) crowds a crown at ({o['p'][0]:.0f}, {o['p'][1]:.0f})")
+
+
 def palm_bamboo_sites(layout, tour, keep, lake, sites):
     """Loop 13: palm groups along the lakeside walk and main loop, bamboo clumps beside the moats, on
     their own seeded stream (the other trees stay put), filtered by the same clearance rules."""
@@ -543,6 +593,7 @@ def palm_bamboo_sites(layout, tour, keep, lake, sites):
     islands = [lm for lm in layout["landmarks"] if lm.get("kind") == "island"]
     sights = sight_lines(tour)
     main_lm = next(lm for lm in layout["landmarks"] if lm.get("kind") == "path")
+    eyes = eye_cones(tour)
     cands = []
     for line, gap, hw in [(wl, PALM_WALK_GAP, 2.3) for wl in keep["walk_lines"]] + \
             [(keep["main_line"], PALM_MAIN_GAP, main_lm["width"] / 2 + 0.3)]:
@@ -553,7 +604,7 @@ def palm_bamboo_sites(layout, tour, keep, lake, sites):
             i += rng.randint(int(gap[0]), int(gap[1]))
             side = rng.choice((-1, 1))
             for _ in range(rng.randint(*PALM_N)):
-                s_, o = rng.uniform(-6.5, 6.5), hw + rng.uniform(2.3, 6.0)
+                s_, o = rng.uniform(-8.0, 8.0), hw + rng.uniform(2.3, 8.0)
                 cands.append(("palm", (x + tx * s_ - ty * o * side, y + ty * s_ + tx * o * side)))
     for en in layout.get("enclosures", []):
         x, y = en["pos"]
@@ -571,10 +622,15 @@ def palm_bamboo_sites(layout, tour, keep, lake, sites):
         else:
             h, r = rng.uniform(7.0, 11.0), rng.uniform(2.4, 3.6)
         why = blocked(p, layout, keep, lake, sights, gate, islands)
+        if not why and shape == "palm" and in_eye_cone({"p": p, "r": r}, eyes):
+            why = "skyline"
         if not why:
             near = PALM_SPACING if shape == "palm" else 5.0
             if any(math.dist(p, o["p"]) < near for o in out) or any(math.dist(p, t["p"]) < (4.0 if shape == "palm" else 4.5) for t in sites):
                 why = "spacing"
+            elif any(math.dist(p, o["p"]) < PALM_CROWN_ROOM * (r + o["r"]) for o in out + sites
+                     if shape == "palm" or o["shape"] == "palm"):
+                why = "crown_room"
         if why:
             rejected[why.split(" ")[0]] = rejected.get(why.split(" ")[0], 0) + 1
             continue
@@ -952,6 +1008,8 @@ def mainland(data, ctx):
     keep = dict(ctx["path_keepout"], main_line=ctx.get("main_path_line") or [], walk_lines=ctx.get("walk_lines", []))
     sites, rejected = mainland_sites(layout, data["tour"], keep, lake)
     check_sites(sites, layout, keep, lake, data["tour"])
+    check_palms(sites, data["tour"])
+    ctx["tree_sites"] = sites
     distinct_colors(sites)
     shrubs, shrub_rej = shrub_sites(layout, data["tour"], keep, lake, sites)
     clumps = clump_sites(layout, keep, lake, sites, shrubs)
@@ -997,6 +1055,9 @@ def mainland(data, ctx):
     report.update(color_stats(sites))
     report["grouping"] = grouping_stats(sites, shrubs, clumps, layout, keep, lake)
     report["belt"] = belt_stats(sites, layout)
+    report["bamboo_parts"] = {"culms": BAMBOO_CULMS, "plumes": 1 + BAMBOO_SIDE}
+    palms = [t for t in sites if t["shape"] == "palm"]
+    report["palm_min_room"] = round(min((math.dist(a["p"], b["p"]) / (a["r"] + b["r"]) for a in palms for b in sites if b is not a), default=9), 3)
     report["cam_min_gap_m"] = round(min(cam_gap(s, low_cams(data["tour"])) for s in sites), 1)
     report.update(coverage(sites, layout, keep))
     return objs, report
