@@ -206,17 +206,36 @@ def context_ground(zones, mat):
     return link_object("ground_context", mesh, (0.0, 0.0, 0.0), None)
 
 
+# Loop 16: water colour by fake depth, from a lighter shallow rim to a deep centre (radial fraction, colour)
+WATER_RINGS = ((1.0, (0.140, 0.190, 0.150)), (0.90, (0.065, 0.120, 0.110)), (0.74, (0.026, 0.068, 0.074)),
+               (0.50, (0.016, 0.048, 0.060)), (0.0, (0.012, 0.038, 0.052)))
+
+
 def lake_water(lake, mat, segments=360):
     """Water surface following the shoreline at WATER_RR, where the bank is still above the water,
-    so its rim hides under the bank."""
+    so its rim hides under the bank. Concentric rings carry a per-vertex "Col" from a lighter
+    shallow rim to a deep centre (shore-depth darkening, COLOR_0 in the GLB)."""
     rx, ry = lake["radii"]
-    verts = []
-    for k in range(segments):
-        th = -math.pi + 2 * math.pi * k / segments
-        s = shore_scale(th, lake["shore"]) * WATER_RR
-        verts.append((rx * s * math.cos(th), ry * s * math.sin(th), 0.0))
+    rim = [shore_scale(-math.pi + 2 * math.pi * k / segments, lake["shore"]) * WATER_RR for k in range(segments)]
+    verts, faces, cols = [], [], []
+    for r, (f, col) in enumerate(WATER_RINGS[:-1]):
+        for k in range(segments):
+            th = -math.pi + 2 * math.pi * k / segments
+            verts.append((rx * rim[k] * f * math.cos(th), ry * rim[k] * f * math.sin(th), 0.0))
+            cols.append(col)
+        if r:
+            a, b = (r - 1) * segments, r * segments
+            faces += [(a + k, a + (k + 1) % segments, b + (k + 1) % segments, b + k) for k in range(segments)]
+    c = len(verts)
+    verts.append((0.0, 0.0, 0.0))
+    cols.append(WATER_RINGS[-1][1])
+    last = (len(WATER_RINGS) - 2) * segments
+    faces += [(last + k, last + (k + 1) % segments, c) for k in range(segments)]
     mesh = bpy.data.meshes.new(lake["id"])
-    mesh.from_pydata(verts, [], [tuple(range(segments))])
+    mesh.from_pydata(verts, [], faces)
+    attr = mesh.color_attributes.new(TERRAIN_ATTR, "FLOAT_COLOR", "POINT")
+    for i, col in enumerate(cols):
+        attr.data[i].color = (*col, 1.0)
     mesh.materials.append(mat)
     return link_object(lake["id"], mesh, (lake["pos"][0], lake["pos"][1], WATER_Z), lake["zone"], lake["id"])
 
@@ -233,5 +252,5 @@ def build(data, ctx):
     ctx["objects"] += [zone_ground(z, lake, ctx["materials"]) for z in zones]
     ctx["objects"].append(context_ground(layout["zones"], ctx["materials"]["context"]))
     if lake and lake["zone"] in ctx["zones"]:
-        ctx["objects"].append(lake_water(lake, ctx["materials"]["water"]))
+        ctx["objects"].append(lake_water(lake, ctx["materials"]["water_vc"]))
     return ctx

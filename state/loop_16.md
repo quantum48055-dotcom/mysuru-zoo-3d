@@ -25,3 +25,31 @@ a lighter shallow rim to a deep centre, kept glossy.
 
 Student scope: ≤ 25 min, data/lighting.json, build/materials.py, build/terrain.py (water mesh), render
 check of web/main.js light setup.
+
+## Results
+1. Contrast: luma std dev 30.5 / 35.1 / 39.6 in cam1 / cam2 / cam3 (loop 15: 29.2 / 31.9 / 35.2); cam1 mean
+   luma 120.6 (166.8, −46). The sky texture's own sun disc is now off, so the sun lamp is the only direct
+   sun (a first try left the disc on and cast a second soft shadow; the evaluator caught it). **Pass**
+2. Sky: cam2 top-150-row saturation 0.213 (0.097), from lower aerosol and higher ozone density in the
+   sky texture. **Pass**
+3. Water: check_lake rim band 75.1 vs centre 57.5 luma (+17.6; loop 15 +6.6); water_vc roughness 0.05;
+   web/main.js now takes hemisphere colours, background and exposure from data/lighting.json. **Pass**
+4. 109 draw calls (≤ 115), web GLB 6.55 MB (≤ 7.0), two builds byte-identical; G1, G2 (static), G3 pass;
+   score 64 ≥ 58. **Pass**
+
+## Evaluator
+Separate Evaluator agent (artifacts + rubric only), run on the final previews: layout 29 (=), visual
+20 (+1). +1: one lower, stronger sun with consistent long shadows, lower exposure, deeper blue sky, gate
+shadow in cam2. One point stays on the water: the near half of the overhead lake still reads as one flat
+navy tone. The darker exposure makes the context ground grey-olive, and the seam to the zoo ground still
+shows (folded into the seam row). Score 64 / 100 (Δ +1): gates pass · layout 29 · visual 20 · web 0 ·
+code health 15.
+
+## Decision
+KEEP: gates pass, 64 > 63 and acceptance passes. New best (64): previews/best refreshed.
+
+## Next
+Loop 17: top penalty is now the 12 identical terracotta enclosure trays (3 points, effort M). Take
+per-species floors and features from species.json, starting with mud and a pool on the elephant pads
+and a tall house for the giraffes, since those pads carry animals. The remaining signature animals
+follow in loop 18 (P2 runs to loop 22).

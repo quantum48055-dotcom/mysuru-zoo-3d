@@ -1,7 +1,7 @@
 """Procedural material factory (archetypes + presets). P3 grows this into the full factory;
 the blockout needs flat archetypes only: ground, context, water, stone, bronze, earth, plaster,
 roof, steel, paving, hill, gilt, bank (lake shore mud), timber (footbridge deck), meadow and sand
-(island top and beach), bark, foliage and foliage_dark (legacy crown tones), foliage_vc (flora: per-plant "Col" colours), and terrain: white base colour times the
+(island top and beach), bark, foliage and foliage_dark (legacy crown tones), foliage_vc (flora: per-plant "Col" colours), water_vc (lake: shallow rim to deep centre), and terrain: white base colour times the
 "Col" colour attribute, so lake-zone grounds blend grass to mud per vertex (COLOR_0 in the GLB)."""
 import bpy
 
@@ -27,6 +27,7 @@ PRESETS = {
     "foliage_dark": {"base_color": (0.035, 0.10, 0.03), "roughness": 0.85},
 }
 TERRAIN_ATTR = "Col"
+WATER_ROUGHNESS = 0.05   # loop 16: glossy lake surface, depth colour from the "Col" attribute (terrain.WATER_RINGS)
 
 
 def make_principled(name, base_color, roughness=0.8, metallic=0.0):
@@ -57,4 +58,5 @@ def build(data, ctx):
         ctx["materials"][key] = make_principled("mat_" + key, p["base_color"], p["roughness"], p.get("metallic", 0.0))
     ctx["materials"]["terrain"] = make_vertex_colored("mat_terrain", TERRAIN_ATTR)
     ctx["materials"]["foliage_vc"] = make_vertex_colored("mat_foliage_vc", TERRAIN_ATTR, roughness=0.85)
+    ctx["materials"]["water_vc"] = make_vertex_colored("mat_water_vc", TERRAIN_ATTR, roughness=WATER_ROUGHNESS)
     return ctx
