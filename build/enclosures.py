@@ -17,6 +17,7 @@ import bmesh
 from mathutils import Matrix
 
 from meshkit import bmesh_object, box, cone, ring
+from terrain import WATER_RINGS
 
 KERB_W, KERB_H = 0.5, 1.1
 WATER_TOP = 0.15
@@ -37,8 +38,21 @@ WORN = (0.30, 0.22, 0.14)
 WALLOW = (0.09, 0.065, 0.04)
 ROCK = (0.17, 0.155, 0.135)
 TIMBER = (0.24, 0.15, 0.075)
+BARK = (0.11, 0.08, 0.055)          # loop 19: fallen logs in a dark bark brown (was the orange frame timber)
 HAY = (0.34, 0.29, 0.11)
-WALLOW_DEPTH = 0.3
+WALLOW_DEPTH = 0.25        # loop 19: depth of the wallow fan at its centre (below PAD_TOP)
+WET = (0.045, 0.034, 0.022)        # wet mud at a wallow's heart and a pool's waterline
+MOAT = (0.03, 0.075, 0.08)         # moat water colour (as the old flat water preset)
+PUDDLE = (0.05, 0.04, 0.026)       # muddy water in a wallow's puddle
+SINK = -0.8                # floor-grid height (below PAD_TOP) under a wallow's or pool's middle
+TUCK = -0.12               # floor-grid height under the rest of a fan, so the fan always lies on top
+WALLOW_RINGS = ((0.0, 1.0), (0.25, 1.0), (0.4, 0.92), (0.55, 0.7), (0.7, 0.45), (0.85, 0.2), (1.0, 0.0),
+                (1.15, -0.4), (1.35, -1.0))   # (fraction of radius, dip weight; < 0 = splashed rim fading out)
+POOL_BANK = ((-0.8, -0.40), (-0.2, -0.25), (0.3, -0.12), (0.8, -0.045), (1.4, 0.0), (2.2, 0.015))   # (r + dr, z)
+WALLOW_TUCK = 1.1          # x wallow radius: grid tucked below the pad top out to here
+POOL_TUCK = 1.6            # + pool radius (m): likewise for pools
+SKIRT = 2.9                # m: a fan's flat outer skirt reaches this far past its tucked grid
+POOL_WATER_Z = -0.10       # pool water surface below PAD_TOP; its edge (r + 0.6) tucks under the bank
 
 
 def habitat_of(en, species):
@@ -112,12 +126,33 @@ def features(en, hab):
     return out
 
 
+def pools_world(en, hab):
+    px, py = en["pos"]
+    return [(px + c[0], py + c[1], c[2]) for c in features(en, hab)["pools"]]
+
+
+def house_shadow_world(en, hab, lighting):
+    """Loop 19: rects (world) swept by the night house's shadow under the default light preset's sun,
+    so fauna can stay out of it (a dark hippo vanished in the house shadow in loop 18)."""
+    pre = lighting["presets"][lighting.get("default", "morning")]
+    el, az = math.radians(pre["sun_elevation_deg"]), math.radians(pre["sun_azimuth_deg"])
+    dx, dy = -math.sin(az), math.cos(az)      # horizontal direction the sunlight travels (preview.py sun)
+    px, py = en["pos"]
+    hx0, hy0, hx1, hy1, h = house_local(en, hab)
+    length = (h + ROOF_T) / max(0.05, math.tan(el))
+    steps = max(1, int(length / 1.0))
+    return [(px + hx0 - ROOF_OVER + dx * length * k / steps, py + hy0 - ROOF_OVER + dy * length * k / steps,
+             px + hx1 + ROOF_OVER + dx * length * k / steps, py + hy1 + ROOF_OVER + dy * length * k / steps)
+            for k in range(steps + 1)]
+
+
 def obstacles_world(en, hab):
     """Plan-view keep-outs for fauna, world coords: circles (x, y, r) and the house rect (with roof)."""
     px, py = en["pos"]
     f = features(en, hab)
-    circles = [(px + c[0], py + c[1], c[2]) for k in ("pools", "wallows", "frames", "feeders", "rocks")
-               for c in f[k]]
+    circles = [(px + c[0], py + c[1], c[2]) for k in ("pools", "wallows", "feeders", "rocks") for c in f[k]]
+    # loop 19: climbing frames keep a wider berth (decks overhang the posts; a gorilla read as clipping a post)
+    circles += [(px + c[0], py + c[1], c[2] * 1.15 + 1.0) for c in f["frames"]]
     circles += [(px + lg[0], py + lg[1], lg[2]) for lg in f["logs"]]
     hx0, hy0, hx1, hy1, _ = house_local(en, hab)
     house = (px + hx0 - ROOF_OVER, py + hy0 - ROOF_OVER, px + hx1 + ROOF_OVER, py + hy1 + ROOF_OVER)
@@ -136,9 +171,40 @@ def night_house(bm, en, hab):
         box(bm, cx - dw / 2, hy0 - 0.12, PAD_TOP, cx + dw / 2, hy0 + 0.05, PAD_TOP + h * 0.78, M_ROOF)
 
 
-def pool(bm, cx, cy, r):
-    cone(bm, cx, cy, PAD_TOP - 0.05, PAD_TOP + 0.12, r + 0.6, r + 0.6, segments=20, mat_index=M_STONE)   # rim
-    cone(bm, cx, cy, PAD_TOP - 0.05, PAD_TOP + 0.16, r, r, segments=20, mat_index=M_WATER)              # water
+def disc(bm, col, cx, cy, z, radius, rings, segments, mat_index, wobble=None):
+    """Flat water disc in concentric rings: rings = ((fraction of radius, colour), ...) from the rim
+    inwards, then the centre colour. wobble(theta) -> radius factor for an irregular rim."""
+    rows = []
+    for f, c in rings[:-1]:
+        row = []
+        for k in range(segments):
+            th = 2 * math.pi * k / segments
+            rr = radius * f * (wobble(th) if wobble else 1.0)
+            v = bm.verts.new((cx + rr * math.cos(th), cy + rr * math.sin(th), z))
+            v[col] = (*c, 1.0)
+            row.append(v)
+        rows.append(row)
+    mid = bm.verts.new((cx, cy, z))
+    mid[col] = (*rings[-1][1], 1.0)
+    faces = []
+    for a, b in zip(rows, rows[1:]):
+        faces += [bm.faces.new((a[k], a[(k + 1) % segments], b[(k + 1) % segments], b[k])) for k in range(segments)]
+    faces += [bm.faces.new((rows[-1][k], rows[-1][(k + 1) % segments], mid)) for k in range(segments)]
+    for fc in faces:
+        fc.material_index = mat_index
+    return faces
+
+
+def pool_water(bm, col, cx, cy, r):
+    """Pool water (loop 19): a disc with the lake's shallow-rim-to-deep-centre ramp, below the pad, its
+    rim tucked under the muddy bank that floor() lays around it (no stone kerb)."""
+    disc(bm, col, cx, cy, PAD_TOP + POOL_WATER_Z, r + 0.6, WATER_RINGS, 24, M_WATER)
+
+
+def wobble_of(cx, cy, amp=1.0):
+    """Seeded irregular rim for a wallow (radius factor by angle), shared by its fan and its puddle."""
+    ph = (cx * 1.7 + cy * 0.9) % 6.283
+    return lambda th: 1.0 + amp * (0.08 * math.sin(3 * th + ph) + 0.05 * math.sin(5 * th + 2.1 * ph))
 
 
 def enclosure(en, hab, mats):
@@ -146,15 +212,23 @@ def enclosure(en, hab, mats):
     moat = en.get("moat_width", 6)
     hx, hy = w / 2, d / 2
     bm = bmesh.new()
+    col = bm.verts.layers.float_color.new(COL_ATTR)   # loop 19: water takes the vertex-coloured material
     ring(bm, -hx, -hy, hx, hy, KERB_W, -0.5, KERB_H, M_STONE)
     ix, iy = hx - KERB_W, hy - KERB_W
     ring(bm, -ix, -iy, ix, iy, moat, -0.5, WATER_TOP, M_WATER)
     pad = pad_local(en)
     box(bm, pad[0], pad[1], -0.5, pad[2], pad[3], PAD_TOP - SOIL, M_STONE)
     night_house(bm, en, hab)
-    for p in features(en, hab)["pools"]:
-        pool(bm, *p)
-    names = ("stone", "water", "plaster", "roof")
+    for v in bm.verts:   # stone, plaster, roof: white (no tint); moat: the old flat water colour
+        is_water = any(f.material_index == M_WATER for f in v.link_faces)
+        v[col] = (*(MOAT if is_water else (1.0, 1.0, 1.0)), 1.0)
+    f = features(en, hab)
+    for p in f["pools"]:
+        pool_water(bm, col, *p)
+    for wx, wy, wr in f["wallows"]:   # a small muddy puddle in each wallow's heart (glossy, wet look)
+        disc(bm, col, wx, wy, PAD_TOP - 0.20, wr * 0.6, ((1.0, PUDDLE), (0.0, PUDDLE)), 20, M_WATER,
+             wobble_of(wx, wy))
+    names = ("stone", "water_vc", "plaster", "roof")
     return bmesh_object(en["id"], bm, [mats[n] for n in names], en["pos"], en["zone"], en["id"])
 
 
@@ -171,30 +245,126 @@ def mottle(x, y, phase):
     return max(0.0, min(1.0, 0.5 + v / 3.2))
 
 
-def floor_grid(bm, col, en, hab, f, rng):
-    x0, y0, x1, y1 = pad_local(en)
+def tone_fn(en, hab, rng):
+    """Floor colour at (x, y): mottled species tone, worn at the house door. Draws the phases from rng."""
     hx0, hy0, hx1, hy1, _ = house_local(en, hab)
     door = ((hx0 + hx1) / 2, hy0 - 1.0)
     base, alt = FLOORS[hab.get("floor", "dry")]
     phase = [rng.uniform(0.0, 6.283) for _ in range(4)]
+
+    def tone(x, y, jit=0.0):
+        c = mix(base, alt, max(0.0, min(1.0, mottle(x, y, phase) + jit)))
+        dd = math.hypot(x - door[0], y - door[1])
+        if dd < 7.0:   # worn track at the house door
+            c = mix(c, WORN, 0.55 * (1.0 - dd / 7.0))
+        return c
+    return tone
+
+
+def fan_keepouts(f):
+    """(cx, cy, sunk radius, tucked radius) for each wallow and pool fan. The grid sinks inside the first
+    radius and tucks just below the pad top out to the second; each fan's flat skirt reaches SKIRT past it."""
+    out = [(wx, wy, wr * 0.8, wr * WALLOW_TUCK) for wx, wy, wr in f["wallows"]]
+    out += [(px, py, pr + 0.6, pr + POOL_TUCK) for px, py, pr in f["pools"]]
+    return out
+
+
+def skirt_radius(cx, cy, tuck, reach, limit):
+    """Outer radius of a fan's flat skirt: SKIRT past the tucked grid (one cell diagonal, so every grid
+    face that dips is covered), at least reach, and inside the pad (limit = pad rect)."""
+    x0, y0, x1, y1 = limit
+    return min(max(reach, tuck + SKIRT), cx - x0 - 0.3, x1 - cx - 0.3, cy - y0 - 0.3, y1 - cy - 0.3)
+
+
+def fan(bm, col, cx, cy, rings, segments, wobble):
+    """Radial fan mesh on the floor: rings = ((radius, z, colour, wobble weight), ...) from the centre
+    outwards (first ring radius 0 -> a centre vertex). Smooth radial colour, no grid cells."""
+    rows = []
+    for r, z, c, w in rings:
+        if r == 0.0:
+            v = bm.verts.new((cx, cy, z))
+            v[col] = (*(c(cx, cy) if callable(c) else c), 1.0)
+            rows.append([v])
+            continue
+        row = []
+        for k in range(segments):
+            th = 2 * math.pi * k / segments
+            rr = r * (1.0 + (wobble(th) - 1.0) * w)
+            x, y = cx + rr * math.cos(th), cy + rr * math.sin(th)
+            v = bm.verts.new((x, y, z))
+            v[col] = (*(c(x, y) if callable(c) else c), 1.0)
+            row.append(v)
+        rows.append(row)
+    faces = []
+    for a, b in zip(rows, rows[1:]):
+        if len(a) == 1:
+            faces += [bm.faces.new((a[0], b[k], b[(k + 1) % segments])) for k in range(segments)]
+        else:
+            faces += [bm.faces.new((a[k], b[k], b[(k + 1) % segments], a[(k + 1) % segments])) for k in range(segments)]
+    for fc in faces:   # smooth: a soft hollow, and the exporter shares each vertex (flat would split them per face)
+        fc.smooth = True
+
+
+def wallow_fan(bm, col, tone, wx, wy, wr, limit):
+    """Loop 19 wallow: a smooth radial dip (no grid cells), wet dark heart, mud ring, splashed rim fading
+    into the floor tone and a flat skirt in the floor's own tone; the rim wobbles a little so it reads as
+    trodden mud, not a stamped disc."""
+    rings = []
+    for f, s in WALLOW_RINGS:
+        if s >= 0.0:
+            if s > 0.7:
+                c = mix(WALLOW, WET, (s - 0.7) / 0.3)
+            else:
+                c = (lambda k: lambda x, y: mix(mix(tone(x, y), WALLOW, 0.35), WALLOW, k))(min(1.0, s / 0.7 + 0.35))
+            z = PAD_TOP + 0.015 - WALLOW_DEPTH * (s * s * (3 - 2 * s))
+        else:
+            c = (lambda k: lambda x, y: mix(mix(tone(x, y), WALLOW, 0.35), tone(x, y), k))(-s)
+            z = PAD_TOP + 0.015
+        w = 1.0 if f <= 1.0 else max(0.0, 1.0 - (f - 1.0) / 0.35)
+        rings.append((wr * f, z, c, w))
+    rings.append((skirt_radius(wx, wy, wr * WALLOW_TUCK, wr * WALLOW_RINGS[-1][0] + 0.5, limit),
+                  PAD_TOP + 0.006, tone, 0.0))
+    fan(bm, col, wx, wy, rings, 24, wobble_of(wx, wy))
+
+
+def pool_bank(bm, col, tone, px, py, pr, limit):
+    """Loop 19 pool edge: a muddy bank sloping from the floor tone down under the waterline (no kerb),
+    then a flat skirt in the floor's own tone."""
+    rings = []
+    n = len(POOL_BANK)
+    for i, (dr, z) in enumerate(POOL_BANK):
+        t = i / (n - 1)   # 0 at the inner edge, 1 at the outer rim
+        if t < 0.5:
+            c = mix(WET, WALLOW, t * 2.0)
+        else:
+            c = (lambda k: lambda x, y: mix(WALLOW, tone(x, y), k))((t - 0.5) * 2.0)
+        rings.append((pr + dr, PAD_TOP + z, c, 0.0))
+    rings.append((skirt_radius(px, py, pr + POOL_TUCK, pr + POOL_BANK[-1][0] + 0.5, limit), PAD_TOP + 0.006, tone, 0.0))
+    fan(bm, col, px, py, rings, 24, lambda th: 1.0)
+
+
+def floor_grid(bm, col, en, hab, f, rng):
+    x0, y0, x1, y1 = pad_local(en)
+    floor_tone = tone_fn(en, hab, rng)
+    fans = fan_keepouts(f)
+    base = FLOORS[hab.get("floor", "dry")][0]
     nx, ny = max(2, round((x1 - x0) / CELL)), max(2, round((y1 - y0) / CELL))
     grid = []
     for j in range(ny + 1):
         row = []
         for i in range(nx + 1):
             x, y = x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny
-            z, c = PAD_TOP, mix(base, alt, max(0.0, min(1.0, mottle(x, y, phase) + rng.uniform(-0.12, 0.12))))
-            dd = math.hypot(x - door[0], y - door[1])
-            if dd < 7.0:   # worn track at the house door
-                c = mix(c, WORN, 0.55 * (1.0 - dd / 7.0))
-            for wx, wy, wr in f["wallows"]:
-                t = 1.0 - math.hypot(x - wx, y - wy) / wr
-                if t > 0.0:
-                    s = t * t * (3 - 2 * t)
-                    z -= WALLOW_DEPTH * s
-                    c = mix(c, WALLOW, min(1.0, s * 1.6))
-                elif t > -0.6:   # splashed rim
-                    c = mix(c, WALLOW, 0.35 * (1.0 + t / 0.6))
+            jit = rng.uniform(-0.12, 0.12)
+            z = PAD_TOP
+            for cx, cy, inner, outer in fans:   # wallow and pool fans lie on top of the grid (loop 19)
+                d = math.hypot(x - cx, y - cy)
+                if d < inner:
+                    z = min(z, PAD_TOP + SINK)
+                elif d < outer:
+                    z = min(z, PAD_TOP + TUCK)
+                if d < outer + SKIRT + 1.0:
+                    jit = 0.0   # fan rims match the grid tone exactly
+            c = floor_tone(x, y, jit)
             on_edge = i in (0, nx) or j in (0, ny)
             v = bm.verts.new((x, y, PAD_TOP if on_edge else z))
             v[col] = (*c, 1.0)
@@ -214,6 +384,10 @@ def floor_grid(bm, col, en, hab, f, rng):
     n = len(edges)
     for k in range(n):
         bm.faces.new((low[k], low[(k + 1) % n], edges[(k + 1) % n], edges[k]))
+    for wx, wy, wr in f["wallows"]:
+        wallow_fan(bm, col, floor_tone, wx, wy, wr, (x0, y0, x1, y1))
+    for px, py, pr in f["pools"]:
+        pool_bank(bm, col, floor_tone, px, py, pr, (x0, y0, x1, y1))
 
 
 def paint(verts, col, c):
@@ -240,7 +414,7 @@ def log(bm, col, cx, cy, hl, r, a):
     vs = part_verts(cone(bm, 0.0, 0.0, -hl, hl, r, r * 0.85, segments=8, mat_index=0))
     m = Matrix.Translation((cx, cy, PAD_TOP + r * 0.8)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "Y")
     bmesh.ops.transform(bm, matrix=m, verts=list(vs))
-    paint(vs, col, TIMBER)
+    paint(vs, col, BARK)
 
 
 def climbing_frame(bm, col, cx, cy, r):
@@ -258,11 +432,33 @@ def climbing_frame(bm, col, cx, cy, r):
 
 
 def feeder(bm, col, cx, cy, r):
-    """Raised hay feeder at giraffe browse height (basket 4.0-4.8 m above the pad)."""
-    pole = part_verts(cone(bm, cx, cy, PAD_TOP - 0.1, PAD_TOP + 4.0, 0.18, 0.15, segments=8))
-    paint(pole, col, TIMBER)
-    basket = part_verts(cone(bm, cx, cy, PAD_TOP + 4.0, PAD_TOP + 4.8, r * 0.55, r, segments=8))
-    paint(basket, col, HAY)
+    """Raised hay feeder at giraffe browse height (loop 19): a slatted timber hay rack, 4.0-4.9 m above
+    the pad, on four posts, with hay heaped above the slats and a small pitched cap."""
+    a, b = r * 0.75, r * 0.5            # half-extents of the rack (x, y)
+    z0, z1 = PAD_TOP + 4.0, PAD_TOP + 4.9
+    wood = set()
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            wood |= part_verts(box(bm, cx + sx * a - 0.09, cy + sy * b - 0.09, PAD_TOP - 0.1,
+                                   cx + sx * a + 0.09, cy + sy * b + 0.09, z1 + 0.35))
+    wood |= part_verts(box(bm, cx - a, cy - b, z0 - 0.12, cx + a, cy + b, z0))          # rack floor
+    for k in range(4):                                                                  # long-side slats
+        x = cx - a + 2 * a * (k + 0.5) / 4
+        for sy in (-1, 1):
+            wood |= part_verts(box(bm, x - 0.05, cy + sy * b - 0.04, z0, x + 0.05, cy + sy * b + 0.04, z1))
+    for k in range(2):                                                                  # short-side slats
+        y = cy - b + 2 * b * (k + 0.5) / 2
+        for sx in (-1, 1):
+            wood |= part_verts(box(bm, cx + sx * a - 0.04, y - 0.05, z0, cx + sx * a + 0.04, y + 0.05, z1))
+    for sy in (-1, 1):                                                                  # top rails
+        wood |= part_verts(box(bm, cx - a - 0.05, cy + sy * b - 0.06, z1, cx + a + 0.05, cy + sy * b + 0.06, z1 + 0.1))
+    paint(wood, col, TIMBER)
+    hay = part_verts(cone(bm, cx, cy, z0, z1 + 0.25, a * 0.95, a * 0.55, segments=8))
+    for v in hay:
+        v.co.y = cy + (v.co.y - cy) * (b / a)
+    paint(hay, col, HAY)
+    cap = part_verts(box(bm, cx - a - 0.25, cy - b - 0.25, z1 + 0.35, cx + a + 0.25, cy + b + 0.25, z1 + 0.45))
+    paint(cap, col, ROCK)
 
 
 def floor(en, hab, mats):

@@ -27,7 +27,7 @@ import zlib
 import bmesh
 from mathutils import Matrix, Vector
 
-from enclosures import KERB_W, PAD_TOP, habitat_of, obstacles_world
+from enclosures import KERB_W, PAD_TOP, POOL_WATER_Z, habitat_of, house_shadow_world, obstacles_world, pools_world
 from flora import COL_ATTR
 from meshkit import bmesh_object
 
@@ -77,6 +77,8 @@ SCALE_CHECK = {"asian": (2.6, 3.0), "african": (3.0, 3.6), "giraffe": (4.6, 5.5)
                "rhino_in": (1.6, 2.0), "rhino_w": (1.6, 2.0), "hippo": (1.3, 1.7), "gaur": (1.7, 2.2),
                "tiger": (0.85, 1.2), "gorilla": (1.0, 1.75), "chimp": (0.7, 1.15)}
 ADULT_MIN_SCALE = 0.75
+WADERS = {"hippo"}        # loop 19: the first of these stands in its enclosure's pool
+WADE = 0.75               # x scale: how far a wading animal stands below the pool's water surface
 
 
 def color_layer(bm):
@@ -304,9 +306,11 @@ def rect_dist(p, r):
     return math.hypot(dx, dy)
 
 
-def fits(p, rad, en, others, obst):
+def fits(p, rad, en, others, obst, shade=None, pool=None):
     """obst: enclosures.obstacles_world(en, habitat): keep-out circles (pools, wallows, rocks, logs,
-    frames, feeder) and the night house rect, roof overhang included."""
+    frames, feeder) and the night house rect, roof overhang included. shade: rects swept by the house
+    shadow (loop 19), kept clear when given. pool: (x, y, r) of the pool an animal stands in (hippo),
+    which it must stay inside instead of outside."""
     x0, y0, x1, y1 = pad_rect(en)
     m = rad + PAD_MARGIN
     if not (x0 + m <= p[0] <= x1 - m and y0 + m <= p[1] <= y1 - m):
@@ -315,44 +319,65 @@ def fits(p, rad, en, others, obst):
     if rect_dist(p, house) < rad + HOUSE_MARGIN:
         return "house"
     for cx, cy, r in circles:
+        if pool and (cx, cy, r) == tuple(pool):
+            if math.dist(p, (cx, cy)) > r - rad - 1.0:
+                return "pool edge"
+            continue
         if math.dist(p, (cx, cy)) < r + rad + HOUSE_MARGIN:
             return "feature"
+    if shade and any(rect_dist(p, sr) < rad * 0.8 for sr in shade):
+        return "shade"
     for o in others:
         if math.dist(p, o["p"]) < SPACING * (rad + o["rad"]):
             return "spacing"
     return ""
 
 
-def place_animals(layout, species):
+def place_animals(layout, species, lighting):
     animals = []
     for en in layout.get("enclosures", []):
         herd = [h for sp in en.get("species", []) for h in HERDS.get(sp, [])]
         rng = random.Random(zlib.crc32(("fauna:%s:%d" % (en["id"], layout.get("seed", 0))).encode()))
         mine = []
-        obst = obstacles_world(en, habitat_of(en, species))
-        for kind, k in herd:
+        hab = habitat_of(en, species)
+        obst = obstacles_world(en, hab)
+        shade = house_shadow_world(en, hab, lighting)
+        pools = pools_world(en, hab)
+        for i, (kind, k) in enumerate(herd):
             rad = RADIUS[kind] * k
             x0, y0, x1, y1 = pad_rect(en)
-            near = mine[0]["p"] if mine else ((x0 + x1) / 2, (y0 + y1) / 2 - (y1 - y0) * 0.12)
-            for _ in range(400):   # herds stay loosely together, first animal near the pad centre
-                p = (near[0] + rng.uniform(-14.0, 14.0), near[1] + rng.uniform(-11.0, 11.0))
-                if not fits(p, rad, en, mine, obst):
-                    break
+            pool = pools[0] if kind in WADERS and i == 0 and pools else None
+            if pool:   # loop 19: the first hippo wallows in its pool, on the side away from the house
+                near = (pool[0] - pool[2] * 0.35, pool[1] - pool[2] * 0.25)
+            else:
+                near = mine[0]["p"] if mine else ((x0 + x1) / 2, (y0 + y1) / 2 - (y1 - y0) * 0.12)
+            spread = (4.0, 4.0) if pool else (14.0, 11.0)
+            for sh in (shade, None):   # out of the house shadow when there is room, else anywhere
+                for _ in range(400):   # herds stay loosely together, first animal near the pad centre
+                    p = (near[0] + rng.uniform(-spread[0], spread[0]), near[1] + rng.uniform(-spread[1], spread[1]))
+                    if not fits(p, rad, en, mine, obst, sh, pool):
+                        break
+                else:
+                    continue
+                break
             else:
                 raise ValueError(f"no room for a {kind} in {en['id']}")
             mine.append({"p": p, "rad": rad, "kind": kind, "k": k, "heading": rng.uniform(0.0, 2 * math.pi),
-                         "en": en["id"], "zone": en["zone"]})
+                         "en": en["id"], "zone": en["zone"], "shade_ok": sh is None, "pool": pool,
+                         "base": PAD_TOP + POOL_WATER_Z - WADE * k if pool else PAD_TOP})
         animals += mine
     return animals
 
 
-def check_fauna(animals, layout, species, heights):
+def check_fauna(animals, layout, species, heights, lighting):
     """Loop 15 build check (ValueError -> G1): on own pad, off house and features, spaced, to scale."""
     ens = {e["id"]: e for e in layout.get("enclosures", [])}
     for i, a in enumerate(animals):
         en = ens[a["en"]]
+        hab = habitat_of(en, species)
         why = fits(a["p"], a["rad"], en, [o for o in animals if o is not a and o["en"] == a["en"]],
-                   obstacles_world(en, habitat_of(en, species)))
+                   obstacles_world(en, hab), None if a.get("shade_ok") else house_shadow_world(en, hab, lighting),
+                   a.get("pool"))
         if why:
             raise ValueError(f"{a['kind']} in {a['en']} fails placement: {why}")
         lo, hi = SCALE_CHECK[a["kind"]]
@@ -362,7 +387,7 @@ def check_fauna(animals, layout, species, heights):
 
 def build(data, ctx):
     layout = data["layout"]
-    animals = [a for a in place_animals(layout, data.get("species", {})) if a["zone"] in ctx["zones"]]
+    animals = [a for a in place_animals(layout, data.get("species", {}), data["lighting"]) if a["zone"] in ctx["zones"]]
     for zone in ctx["zones"]:
         mine = [a for a in animals if a["zone"] == zone]
         if not mine:
@@ -370,7 +395,7 @@ def build(data, ctx):
         bm = bmesh.new()
         col = color_layer(bm)
         for a in mine:
-            W = frame((a["p"][0], a["p"][1], PAD_TOP), a["heading"])
+            W = frame((a["p"][0], a["p"][1], a["base"]), a["heading"])
             rng = random.Random(zlib.crc32(("fauna:pose:%s:%.3f" % (a["en"], a["p"][0])).encode()))
             kind, k = a["kind"], a["k"]
             if kind == "giraffe":
@@ -387,17 +412,19 @@ def build(data, ctx):
                 verts = tiger(bm, col, W, k, rng)
             else:
                 verts = ape(bm, col, W, k, rng, kind == "gorilla", kind == "gorilla" and k >= 0.95)
-            a["height"] = max(v.co.z for v in verts) - PAD_TOP   # top of the animal (back, head or horn)
+            a["height"] = max(v.co.z for v in verts) - a["base"]   # top of the animal (back, head or horn)
             a["foot"] = max(math.hypot(v.co.x - a["p"][0], v.co.y - a["p"][1]) for v in verts)
         ctx["objects"].append(bmesh_object("fauna_" + zone, bm, [ctx["materials"]["foliage_vc"]], (0.0, 0.0, 0.0), zone))
     heights = [a.get("height", 0.0) for a in animals]
-    check_fauna(animals, layout, data.get("species", {}), heights)
+    check_fauna(animals, layout, data.get("species", {}), heights, data["lighting"])
     for a in animals:
         if a["foot"] > a["rad"] + 1e-6:
             raise ValueError(f"{a['kind']} in {a['en']} reaches {a['foot']:.2f} m, past its {a['rad']:.2f} m radius")
     report = {"animals": len(animals),
               "by_kind": {k: sum(1 for a in animals if a["kind"] == k) for k in RADIUS},
-              "heights": [[a["en"], a["kind"], round(a["height"], 2)] for a in animals]}
+              "heights": [[a["en"], a["kind"], round(a["height"], 2)] for a in animals],
+              "in_pool": [[a["en"], a["kind"]] for a in animals if a.get("pool")],
+              "in_house_shade": [[a["en"], a["kind"]] for a in animals if a.get("shade_ok")]}
     ctx["fauna"] = report
     print("FAUNA_REPORT " + str(report))
     return ctx
