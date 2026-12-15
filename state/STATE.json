@@ -1,24 +1,24 @@
 {
-  "loop": 19,
+  "loop": 20,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-15T01:57:21Z",
-    "loop": 19
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 18,
-    "score": 66,
-    "commit": "3c0df62"
+    "loop": 19,
+    "score": 67,
+    "commit": "9a23e98"
   },
   "best": {
-    "loop": 17,
-    "score": 66,
-    "commit": "001afb3"
+    "loop": 19,
+    "score": 67,
+    "commit": "9a23e98"
   },
-  "next_hint": "Loop 19 (P2): rank-1 penalty, crude habitat features (smooth wallows, pools with a muddy bank and water ramp instead of a white kerb, slatted hay feeder); also move the gorilla off the climbing-frame post and the hippos out of the house shadow. Budget left: about 0.2 MB initial load and 1 draw call (target <= 120).",
+  "next_hint": "Loop 20 (P2): rank-1 penalty, near lake water flat navy: reuse the pool water ramp and mud bank on the Karanji shore; also soften the wallow puddle edge (fade or bank it) and warm the log tone. Budget left: about 0.07 MB initial load and 1 draw call (target <= 120).",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -37,7 +37,8 @@
     "loop-15": "cc9d247",
     "loop-16": "f6e976a",
     "loop-17": "001afb3",
-    "loop-18": "3c0df62"
+    "loop-18": "3c0df62",
+    "loop-19": "9a23e98"
   },
   "user_feedback": [
     {
