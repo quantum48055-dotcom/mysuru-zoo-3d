@@ -97,7 +97,8 @@ def amphitheatre(lm, mats):
 
 def aviary(lm, mats):
     """Walk-through aviary frame: steel posts every ~10 m, perimeter beams at mid and top height,
-    and roof ribs across the short span. Netting comes with look-dev (P3)."""
+    and roof ribs across the short span; a semi-transparent net shell (4 walls + roof, loop 21) just inside
+    the frame, and a ring footing so the ground shows inside."""
     w, d = lm["size"]
     h = lm["height"]
     hx, hy = w / 2, d / 2
@@ -116,8 +117,20 @@ def aviary(lm, mats):
     for i in range(1, nx):
         x = -hx + w * i / nx
         box(bm, x - t / 2, -hy, h - t, x + t / 2, hy, h)
-    box(bm, -hx - 0.5, -hy - 0.5, 0.0, hx + 0.5, hy + 0.5, 0.25, mat_index=1)          # footing kerb
-    return bmesh_object(lm["id"], bm, [mats["steel"], mats["stone"]], lm["pos"], lm["zone"], lm["id"])
+    k = 1.2                                                                              # ring footing kerb
+    box(bm, -hx - 0.5, -hy - 0.5, 0.0, hx + 0.5, -hy + k, 0.25, mat_index=1)
+    box(bm, -hx - 0.5, hy - k, 0.0, hx + 0.5, hy + 0.5, 0.25, mat_index=1)
+    box(bm, -hx - 0.5, -hy + k, 0.0, -hx + k, hy - k, 0.25, mat_index=1)
+    box(bm, hx - k, -hy + k, 0.0, hx + 0.5, hy - k, 0.25, mat_index=1)
+    e, z0, z1 = 0.12, 0.25, h - 0.05                                                     # net shell, inset
+    corners = [(-hx + e, -hy + e), (hx - e, -hy + e), (hx - e, hy - e), (-hx + e, hy - e)]
+    low = [bm.verts.new((x, y, z0)) for x, y in corners]
+    top = [bm.verts.new((x, y, z1)) for x, y in corners]
+    for i in range(4):
+        f = bm.faces.new((low[i], low[(i + 1) % 4], top[(i + 1) % 4], top[i]))
+        f.material_index = 2
+    bm.faces.new(top).material_index = 2
+    return bmesh_object(lm["id"], bm, [mats["steel"], mats["stone"], mats["netting"]], lm["pos"], lm["zone"], lm["id"])
 
 
 def tower(lm, mats):
