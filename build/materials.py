@@ -1,7 +1,7 @@
 """Procedural material factory (archetypes + presets). P3 grows this into the full factory;
 the blockout needs flat archetypes only: ground, context, water, stone, bronze, earth, plaster,
 roof, steel, paving, hill, gilt, bank (lake shore mud), timber (footbridge deck), meadow and sand
-(island top and beach), bark, foliage and foliage_dark (legacy crown tones), foliage_vc (flora: per-plant "Col" colours), water_vc (lake: shallow rim to deep centre), and terrain: white base colour times the
+(island top and beach), bark, foliage and foliage_dark (legacy crown tones), foliage_vc (flora: per-plant "Col" colours), water_vc (lake: shallow rim to deep centre), netting (aviary: semi-transparent), and terrain: white base colour times the
 "Col" colour attribute, so lake-zone grounds blend grass to mud per vertex (COLOR_0 in the GLB)."""
 import bpy
 
@@ -53,10 +53,30 @@ def make_vertex_colored(name, attr, roughness=0.95):
     return mat
 
 
+NETTING = {"base_color": (0.05, 0.055, 0.055), "roughness": 0.8, "alpha": 0.28}   # loop 21: aviary net
+
+
+def make_netting(name, base_color, roughness, alpha):
+    """Semi-transparent dark mesh netting (glTF alphaMode BLEND, double-sided)."""
+    mat = make_principled(name, base_color, roughness)
+    mat.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = alpha
+    if hasattr(mat, "surface_render_method"):
+        mat.surface_render_method = "BLENDED"
+    if hasattr(mat, "blend_method"):
+        try:
+            mat.blend_method = "BLEND"
+        except (TypeError, AttributeError):
+            pass
+    mat.use_backface_culling = False
+    mat.diffuse_color = (*base_color, alpha)
+    return mat
+
+
 def build(data, ctx):
     for key, p in PRESETS.items():
         ctx["materials"][key] = make_principled("mat_" + key, p["base_color"], p["roughness"], p.get("metallic", 0.0))
     ctx["materials"]["terrain"] = make_vertex_colored("mat_terrain", TERRAIN_ATTR)
     ctx["materials"]["foliage_vc"] = make_vertex_colored("mat_foliage_vc", TERRAIN_ATTR, roughness=0.85)
     ctx["materials"]["water_vc"] = make_vertex_colored("mat_water_vc", TERRAIN_ATTR, roughness=WATER_ROUGHNESS)
+    ctx["materials"]["netting"] = make_netting("mat_netting", **NETTING)
     return ctx
