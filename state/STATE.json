@@ -1,24 +1,24 @@
 {
-  "loop": 24,
+  "loop": 25,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P3",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-18T06:05:32Z",
-    "loop": 24
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 23,
-    "score": 72,
-    "commit": "7ef3b81"
+    "loop": 24,
+    "score": 73,
+    "commit": "01e7bc8"
   },
   "best": {
-    "loop": 23,
-    "score": 72,
-    "commit": "7ef3b81"
+    "loop": 24,
+    "score": 73,
+    "commit": "01e7bc8"
   },
-  "next_hint": "Loop 24 (P3): gateway forecourt (rank 1): paving, bollards, signage plinths merged into existing objects, keep gateway scale and look (user feedback); ~0.22 MB size headroom, 0 draw calls spare. Loop 25 is the NEEDS-YOU midpoint check-in.",
+  "next_hint": "Loop 25 (P3): NEEDS-YOU midpoint check-in (score curve, cam2 before/after); Teacher may re-plan loops 26-50 (<=10 min). Byte headroom ~0.08 MB: next content needs a size saving first. Candidate: warmer jointed forecourt paving + flat ground (ranks 1-2).",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -42,7 +42,8 @@
     "loop-20": "03a2d2f",
     "loop-21": "0d4423c",
     "loop-22": "b3dd538",
-    "loop-23": "7ef3b81"
+    "loop-23": "7ef3b81",
+    "loop-24": "01e7bc8"
   },
   "user_feedback": [
     {
