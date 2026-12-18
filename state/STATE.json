@@ -1,24 +1,24 @@
 {
-  "loop": 20,
+  "loop": 21,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-17T19:30:50Z",
-    "loop": 20
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 19,
+    "loop": 20,
     "score": 67,
-    "commit": "9a23e98"
+    "commit": "03a2d2f"
   },
   "best": {
     "loop": 19,
     "score": 67,
     "commit": "9a23e98"
   },
-  "next_hint": "Loop 20 (P2): rank-1 penalty, near lake water flat navy: reuse the pool water ramp and mud bank on the Karanji shore; also soften the wallow puddle edge (fade or bank it) and warm the log tone. Budget left: about 0.07 MB initial load and 1 draw call (target <= 120).",
+  "next_hint": "Loop 21 (P2): lake rank 1 again: smooth the waterline mud band (drive it from a shore-distance field or a denser shoreline ring, not the 5 m grid) and make the near-shore teal strong enough to show in cam1 x~310-635 y~45-110, faint sky highlight; then aviary netting. Budget: about 0.07 MB initial load and 1 draw call (target <= 120).",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -38,7 +38,8 @@
     "loop-16": "f6e976a",
     "loop-17": "001afb3",
     "loop-18": "3c0df62",
-    "loop-19": "9a23e98"
+    "loop-19": "9a23e98",
+    "loop-20": "03a2d2f"
   },
   "user_feedback": [
     {
