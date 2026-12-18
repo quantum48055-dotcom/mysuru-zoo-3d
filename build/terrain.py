@@ -33,6 +33,13 @@ WET_D = (0.5, -10.5)   # loop 21: bank darkens to wet mud from this distance to 
                         # down to full wet mud; 11 m ramp, wider than a 5 m grid cell (loop 20's z band made teeth)
 WET_MUD = (0.075, 0.058, 0.038)   # loop 20: dark wet mud along the lake waterline (shoreline edge)
 NOTCH_K = 0.06        # soft-min width (normalised radius) where a dry notch meets the shoreline
+# Loop 23: zone/context seam. Every zone ground is vertex-coloured: the lawn colour gets a faint seeded
+# mottle and, within a noise-varied band along the outer edge of the zone union, blends to the context
+# colour, so it matches the context ground exactly where they meet (no colour step, no straight band).
+EDGE_BAND = 70.0      # metres from the outer zone edge where the lawn starts to turn into the context ground
+EDGE_JITTER = 0.55    # band width varies by +-55 % along the edge (seeded noise), so the blend line is ragged
+MOTTLE = 0.07         # +-7 % lawn brightness, plus a slight dry-grass hue drift in the same patches
+GRID_FLAT_M = 10.0    # zones with no lake dip use a 10 m grid (flat; pays for the colour attribute)
 
 
 def lake_of(layout):
@@ -161,11 +168,40 @@ def wet_blend(x, y, lake):
     return smooth((shore_dist(x, y, lake) - WET_D[0]) / (WET_D[1] - WET_D[0]))
 
 
-def grid_mesh(name, rect, lake, mat, terrain=None, grass=None, mud=None):
-    """Zone ground on a GRID_M grid. If it dips below 0 and a terrain material is given, it gets that
-    material and a per-vertex "Col" attribute blending grass to mud by height (smooth bank edge)."""
+def noise2(x, y, seed):
+    """Smooth deterministic value around 0 (about -1..1) from a few sine products."""
+    return (0.5 * math.sin(x / 47.0 + seed) * math.cos(y / 61.0 + 0.7 * seed)
+            + 0.3 * math.sin((x - y) / 29.0 + 1.9 * seed) + 0.2 * math.cos((x + 0.6 * y) / 17.0 + 2.3 * seed))
+
+
+def rect_dist(x, y, r):
+    dx = max(r[0] - x, 0.0, x - r[2])
+    dy = max(r[1] - y, 0.0, y - r[3])
+    return math.hypot(dx, dy)
+
+
+def lawn_colour(x, y, outside):
+    """Loop 23: mottled lawn that blends to the context colour near the outer zone edge."""
+    lawn, ctx = PRESETS["ground"]["base_color"], PRESETS["context"]["base_color"]
+    m = noise2(x, y, 3.1)
+    dry = 0.5 + 0.5 * noise2(x, y, 7.7)
+    c = [v * (1.0 + MOTTLE * m) for v in lawn]
+    c = [a + (b - a) * 0.25 * dry for a, b in zip(c, ctx)]       # faint dry-grass drift in patches
+    d = min(rect_dist(x, y, r) for r in outside) if outside else 1e9
+    w = EDGE_BAND * (1.0 + EDGE_JITTER * noise2(x, y, 5.3))
+    t = smooth(1.0 - d / w)
+    return [a + (b - a) * t for a, b in zip(c, ctx)]
+
+
+def grid_mesh(name, rect, lake, mat, terrain=None, grass=None, mud=None, outside=None):
+    """Zone ground on a GRID_M grid (GRID_FLAT_M where it stays flat). With a terrain material it gets a
+    per-vertex "Col" attribute: mottled lawn blending to the context colour at the outer zone edge
+    (loop 23), then to mud by height and to wet mud by shoreline distance (smooth bank edge)."""
     x0, y0, x1, y1 = rect
     nx, ny = max(1, round((x1 - x0) / GRID_M)), max(1, round((y1 - y0) / GRID_M))
+    if not any(ground_z(x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, lake) < 0.0
+               for j in range(ny + 1) for i in range(nx + 1)):
+        nx, ny = max(1, round((x1 - x0) / GRID_FLAT_M)), max(1, round((y1 - y0) / GRID_FLAT_M))
     verts = []
     for j in range(ny + 1):
         y = y0 + (y1 - y0) * j / ny
@@ -176,21 +212,22 @@ def grid_mesh(name, rect, lake, mat, terrain=None, grass=None, mud=None):
              for j in range(ny) for i in range(nx)]
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
-    if terrain is not None and any(v[2] < 0.0 for v in verts):
+    if terrain is not None:
         mesh.materials.append(terrain)
         attr = mesh.color_attributes.new(TERRAIN_ATTR, "FLOAT_COLOR", "POINT")
         for k, v in enumerate(verts):
             t, w = mud_blend(v[2]), wet_blend(v[0], v[1], lake)
-            c = [g + (m - g) * t for g, m in zip(grass, mud)]
+            g0 = lawn_colour(v[0], v[1], outside)
+            c = [g + (m - g) * t for g, m in zip(g0, mud)]
             attr.data[k].color = tuple(a + (b - a) * w for a, b in zip(c, WET_MUD)) + (1.0,)
     else:
         mesh.materials.append(mat)
     return mesh
 
 
-def zone_ground(zone, lake, mats):
+def zone_ground(zone, lake, mats, outside):
     mesh = grid_mesh("ground_" + zone["id"], zone["rect"], lake, mats["ground"], mats["terrain"],
-                     PRESETS["ground"]["base_color"], PRESETS["bank"]["base_color"])
+                     PRESETS["ground"]["base_color"], PRESETS["bank"]["base_color"], outside)
     return link_object("ground_" + zone["id"], mesh, (0.0, 0.0, 0.0), zone["id"], smooth=True)
 
 
@@ -287,7 +324,8 @@ def build(data, ctx):
         ctx["lake"] = lake                                    # paths check walks stay on dry ground
         print("LAKE_SHORE " + str(ctx["lake_shore"]))
     zones = [z for z in layout["zones"] if z["id"] in ctx["zones"]]
-    ctx["objects"] += [zone_ground(z, lake, ctx["materials"]) for z in zones]
+    outside = context_rects(layout["zones"], CONTEXT_RECT)
+    ctx["objects"] += [zone_ground(z, lake, ctx["materials"], outside) for z in zones]
     ctx["objects"].append(context_ground(layout["zones"], ctx["materials"]["context"]))
     if lake and lake["zone"] in ctx["zones"]:
         ctx["objects"].append(lake_water(lake, ctx["materials"]["water_vc"]))
