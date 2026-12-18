@@ -4,8 +4,12 @@
   fillet arcs (FILLET_R), 5 m paving at +0.06 m between stone kerbs at +0.14 m, bottom 5 cm below
   the ground so no gap shows. The loop is clipped where it enters the plaza, and its two ends tuck
   under the plaza slab.
-- plaza_entrance: a paved forecourt from just outside the gateway to past the founder's bust
-  (top +0.16 m), with corner planters and two benches flanking the bust.
+- plaza_entrance: a paved forecourt from 24 m outside the gateway to past the founder's bust
+  (top +0.16 m), with corner planters and two benches flanking the bust; loop 24 adds, in the same
+  object and materials (no new draw call): a paved approach walk as wide as the gateway running
+  west from the forecourt, dark red inlay bands (a centre band on the gate axis, cross bands
+  every 6 m) and light stone edge strips as thin raised strips, stone bollards along the approach and the forecourt's outer
+  edge, and two plain sign plinths (blank plaster boards, no text or logo) before the gate piers.
 - spurs (loop 8): for every enclosure, a viewing apron on the edge nearest the main loop, touching
   the enclosure's outer kerb, and a 3 m paved spur from inside the main ribbon's kerb to the apron
   (no spur when the apron already sits next to the ribbon). One object per zone (paths_spurs_zNN).
@@ -36,7 +40,11 @@ FILLET_R = 12.0
 ARC_STEP = math.radians(10.0)
 KERB_W = 0.3
 Z_BOTTOM, Z_PAVE, Z_KERB, Z_PLAZA = -0.05, 0.06, 0.14, 0.16
-PLAZA_WEST_PAD, PLAZA_EAST, PLAZA_HALF_D = 8.0, 24.0, 18.0   # metres around the gate/bust axis
+PLAZA_WEST_PAD, PLAZA_EAST, PLAZA_HALF_D = 24.0, 24.0, 18.0  # metres around the gate/bust axis (loop 24: west 8 -> 24)
+APPROACH_LEN = 92.0                                          # loop 24: paved approach west of the forecourt
+BAND_W, BAND_STEP, Z_BAND = 0.8, 6.0, 0.175                   # dark red inlay strips (earth), top 1.5 cm above the paving
+EDGE_STRIP = 0.4                                             # light stone edge strip along the approach
+BOLLARD_STEP, BOLLARD_INSET, BOLLARD_H = 6.0, 0.6, 0.9
 TUCK = 3.0                                                   # ribbon ends this far inside the plaza
 SPUR_HW, Z_SPUR_PAVE, Z_SPUR_KERB = 1.5, 0.03, 0.07           # spurs and walks tuck under ribbon/apron
 APRON_W, APRON_D, Z_APRON = 12.0, 3.0, 0.08                   # viewing apron at each enclosure kerb
@@ -207,6 +215,68 @@ def plaza_rect(layout):
     return (x0, gy - PLAZA_HALF_D, x1, gy + PLAZA_HALF_D), gate, bust
 
 
+def approach_rect(rect, gate):
+    """Loop 24: paved approach walk west of the forecourt, as wide as the gateway's span."""
+    hs = gate["size"][0] / 2
+    gy = gate["pos"][1]
+    return (rect[0] - APPROACH_LEN, gy - hs, rect[0], gy + hs)
+
+
+def bollard(bm, x, y, z0, mat_index):
+    cone(bm, x, y, z0 - 0.02, z0 + BOLLARD_H - 0.1, 0.17, 0.14, segments=8, mat_index=mat_index)
+    cone(bm, x, y, z0 + BOLLARD_H - 0.1, z0 + BOLLARD_H, 0.14, 0.05, segments=8, mat_index=mat_index)
+
+
+def inlay_and_bollards(bm, rect, app, gate, bx, by):
+    """Loop 24: dark red inlay bands (earth material), stone edge strips and bollards on the approach and the forecourt's west part (local to the bust).
+    Cross bands are laid first; the centre band is cut into pieces between them, so no strips overlap."""
+    gy = gate["pos"][1] - by
+    gate_x0 = gate["pos"][0] - gate["size"][1] / 2 - bx                   # outer face of the gate
+    ax0, ay0, ax1, ay1 = app[0] - bx, app[1] - by, app[2] - bx, app[3] - by
+    py0, py1 = rect[1] - by, rect[3] - by
+    hb = BAND_W / 2
+    xs = []
+    x = ax0 + BAND_STEP / 2
+    while x < gate_x0 - 1.5:
+        ya, yb = (ay0, ay1) if x < ax1 else (py0 + 1.0, py1 - 1.0)
+        box(bm, x - hb, ya + EDGE_STRIP, Z_PLAZA - 0.02, x + hb, yb - EDGE_STRIP, Z_BAND, 2)
+        xs.append(x)
+        x += BAND_STEP
+    edges = [ax0 + 0.4] + xs + [gate_x0 - 0.6]
+    for xa, xb in zip(edges, edges[1:]):
+        lo = xa + hb if xa in xs else xa
+        hi = xb - hb if xb in xs else xb
+        if hi - lo > 0.05:
+            box(bm, lo, gy - hb, Z_PLAZA - 0.02, hi, gy + hb, Z_BAND, 2)
+    for ya, yb in ((ay0, ay0 + EDGE_STRIP), (ay1 - EDGE_STRIP, ay1)):      # stone edge strips on the approach
+        box(bm, ax0, ya, Z_PLAZA - 0.02, ax1, yb, Z_BAND, 1)
+    count = 0
+    x = ax0 + BOLLARD_STEP
+    while x < ax1 - 1.0:
+        for yy in (ay0 + BOLLARD_INSET, ay1 - BOLLARD_INSET):
+            bollard(bm, x, yy, Z_PLAZA, 1)
+            count += 1
+        x += BOLLARD_STEP
+    xe = ax1 + 1.8                                                         # clear of the first cross band
+    for yy in (py0 + 1.5, (py0 + ay0) / 2, ay0 - 0.2, ay1 + 0.2, (py1 + ay1) / 2, py1 - 1.5):
+        bollard(bm, xe, yy, Z_PLAZA, 1)
+        count += 1
+    return count
+
+
+def sign_plinths(bm, gate, bx, by):
+    """Loop 24: two plain sign boards (blank plaster, no text or logo) on stone bases before the gate piers."""
+    gx, gy = gate["pos"][0] - bx, gate["pos"][1] - by
+    hs = gate["size"][0] / 2
+    x = gx - gate["size"][1] / 2 - 6.0
+    for sy in (-1, 1):
+        yc = gy + sy * (hs - 2.5)
+        box(bm, x - 0.45, yc - 1.25, Z_PLAZA - 0.02, x + 0.45, yc + 1.25, Z_PLAZA + 0.5, 1)
+        for py in (yc - 1.05, yc + 0.9):
+            box(bm, x - 0.08, py, Z_PLAZA + 0.5, x + 0.08, py + 0.15, Z_PLAZA + 1.9, 1)
+        box(bm, x - 0.06, yc - 0.9, Z_PLAZA + 0.7, x + 0.06, yc + 0.9, Z_PLAZA + 1.8, 3)
+
+
 def main_path(lm, layout, mats, plaza):
     hw = lm["width"] / 2
     loop = fillet_closed([tuple(p) for p in lm["points"]], FILLET_R)
@@ -223,12 +293,15 @@ def main_path(lm, layout, mats, plaza):
     return obj, line
 
 
-def plaza(layout, mats, rect, gate, bust):
+def plaza(layout, mats, rect, gate, bust, app):
     """Paved forecourt; origin at the bust's ground point so the props sit in bust coordinates."""
     bx, by = bust["pos"]
     x0, y0, x1, y1 = rect[0] - bx, rect[1] - by, rect[2] - bx, rect[3] - by
     bm = bmesh.new()
     box_top(bm, x0, y0, Z_BOTTOM, x1, y1, Z_PLAZA, 1, 0)                 # stone edge, paved top
+    box_top(bm, app[0] - bx, app[1] - by, Z_BOTTOM, x0, app[3] - by, Z_PLAZA, 1, 0)   # loop 24: approach walk
+    inlay_and_bollards(bm, rect, app, gate, bx, by)
+    sign_plinths(bm, gate, bx, by)
     inset = 2.5
     gate_x1 = gate["pos"][0] + gate["size"][1] / 2 - bx                   # inner face of the gate
     for px in (gate_x1 + inset, x1 - inset - 2.4):
@@ -451,10 +524,11 @@ def build(data, ctx):
     paved or decked surface, so flora never plants a trunk on a path."""
     layout = data["layout"]
     rect, gate, bust = plaza_rect(layout)
-    keep = {"segments": [], "rects": [rect]}
+    app = approach_rect(rect, gate)
+    keep = {"segments": [], "rects": [rect, app]}
     ctx["path_keepout"] = keep
     if bust["zone"] in ctx["zones"]:
-        ctx["objects"].append(plaza(layout, ctx["materials"], rect, gate, bust))
+        ctx["objects"].append(plaza(layout, ctx["materials"], rect, gate, bust, app))
     for lm in layout["landmarks"]:
         if lm.get("kind") == "path" and lm.get("zone") in ctx["zones"]:
             obj, line = main_path(lm, layout, ctx["materials"], rect)
