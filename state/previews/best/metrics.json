@@ -1,5 +1,5 @@
 {
-  "loop": 22,
+  "loop": 23,
   "gates": {
     "G1": true,
     "G2": true,
@@ -7,7 +7,7 @@
   },
   "scores": {
     "layout_fidelity": 30,
-    "visual_quality": 26,
+    "visual_quality": 27,
     "web_experience": 0,
     "code_health": 15
   },
@@ -19,33 +19,36 @@
     "no hotspots yet",
     "no panos yet",
     "no lod yet",
-    "Evaluator: layout 30 (unchanged); visual 26 (+2): palace now warm stone with arch insets and cornices (check_west x~290-358 y~170-198 mean 189/188/181 -> 173/166/153), butterfly bridge now a darker timber deck with a shaded side face and a regular row of posts every ~8 px (check_lake x~395-485 y~160-195, deck 107/104/95 -> 96/91/81). Both old ranks 1-2 retired.",
-    "Evaluator: no new artifacts; near-black counts match loop 21 in every view; only check_lake (580 px), check_west (1334 px), cam1 (29 px) and cam3 (21 px) changed. New rank 1 is the zone/context ground seam. Initial load 9.88 of 9.9 MB, draw calls 120/120."
+    "Seam fixed in cam1: the abrupt context-to-zoo colour step (best: G-R 2 to 8 within one 4 px cell at cam1 x~220 y75, and 8 to 2 at x~484 y280) is now a 30-40 px ramp (x~228-268 y75; x~412-460 y280). The same holds in check_paths x330 y~50-90 and check_lake x300 y~96-104. +1 visual.",
+    "Context ground is warmer: R-B rose by 7.0 in check_west and 6.8 in check_south (x~0-640 y~200-360). It is still a featureless field, though (luminance std 1.3, same as before), and the lawn mottle cannot be seen (cam1 x~20-200 y~300-350, luminance std 1.83 vs 2.01).",
+    "All changes are hue only: 2 px in cam1 shift luminance by more than 8, and none by more than 20. cam2 and cam3 differ by 1 px each, and 10 check views are unchanged. Near-black pixel counts match loop 22. No new z-fighting, floaters, black faces, faceting from the 10 m grid, or banding.",
+    "Side effect: the outer zoo lawn lost its green (cam1 x~20-200 y~300-350 G-R 9.7 to 2.9; check_apes y~38-111 10.8 to 0.3). It reads as dry grass, not as a fault. Layout unchanged at 30/30 (all 28 layout ids placed)."
   ],
   "build": {
     "blender": "5.3.1",
     "objects": 67,
     "out": "out/zoo_raw.glb",
-    "build_s": 4.45
+    "build_s": 4.34
   },
   "deterministic": true,
-  "build_s": 5.42,
+  "preview_s": 58.22,
+  "build_s": 5.15,
   "viewer": {
     "ok": true,
     "console_errors": [],
     "mode": "static"
   },
   "web": {
-    "glb_mb": 7.515,
-    "initial_mb": 9.88,
-    "total_mb": 9.885,
+    "glb_mb": 7.311,
+    "initial_mb": 9.677,
+    "total_mb": 9.681,
     "draw_calls": 120,
-    "tris": 252430,
+    "tris": 239830,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null
   },
   "judged": true,
-  "score": 71,
+  "score": 72,
   "gates_pass": true
 }
