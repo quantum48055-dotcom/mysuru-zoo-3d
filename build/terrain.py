@@ -29,6 +29,8 @@ BANK_Z = 1.0
 FLOOR_RR = 0.7        # normalised radius where the basin floor starts
 WATER_RR = 0.985      # water rim, just inside the shoreline, below the bank surface
 MUD_Z = -0.3          # vertex colour: grass at z >= 0, mud at z <= MUD_Z, smooth blend between
+WET_Z = (-0.12, -0.34)  # loop 20: bank darkens to wet mud from the first z down to the waterline
+WET_MUD = (0.075, 0.058, 0.038)   # loop 20: dark wet mud along the lake waterline (shoreline edge)
 NOTCH_K = 0.06        # soft-min width (normalised radius) where a dry notch meets the shoreline
 
 
@@ -145,6 +147,10 @@ def mud_blend(z):
     return smooth(z / MUD_Z)
 
 
+def wet_blend(z):
+    return smooth((z - WET_Z[0]) / (WET_Z[1] - WET_Z[0]))
+
+
 def grid_mesh(name, rect, lake, mat, terrain=None, grass=None, mud=None):
     """Zone ground on a GRID_M grid. If it dips below 0 and a terrain material is given, it gets that
     material and a per-vertex "Col" attribute blending grass to mud by height (smooth bank edge)."""
@@ -164,8 +170,9 @@ def grid_mesh(name, rect, lake, mat, terrain=None, grass=None, mud=None):
         mesh.materials.append(terrain)
         attr = mesh.color_attributes.new(TERRAIN_ATTR, "FLOAT_COLOR", "POINT")
         for k, v in enumerate(verts):
-            t = mud_blend(v[2])
-            attr.data[k].color = tuple(g + (m - g) * t for g, m in zip(grass, mud)) + (1.0,)
+            t, w = mud_blend(v[2]), wet_blend(v[2])
+            c = [g + (m - g) * t for g, m in zip(grass, mud)]
+            attr.data[k].color = tuple(a + (b - a) * w for a, b in zip(c, WET_MUD)) + (1.0,)
     else:
         mesh.materials.append(mat)
     return mesh
@@ -206,30 +213,48 @@ def context_ground(zones, mat):
     return link_object("ground_context", mesh, (0.0, 0.0, 0.0), None)
 
 
-# Loop 16: water colour by fake depth, from a lighter shallow rim to a deep centre (radial fraction, colour)
+# Loop 16: water colour by fake depth, from a lighter shallow rim to a deep centre (radial fraction, colour).
+# Enclosure pools still use these fractions; the lake uses LAKE_SHELF (loop 20).
 WATER_RINGS = ((1.0, (0.140, 0.190, 0.150)), (0.90, (0.065, 0.120, 0.110)), (0.74, (0.026, 0.068, 0.074)),
                (0.50, (0.016, 0.048, 0.060)), (0.0, (0.012, 0.038, 0.052)))
+# Loop 20: lake colour by distance from the water rim in metres (shallow mud shelf to deep centre), then the centre
+LAKE_SHELF = ((0.0, (0.190, 0.180, 0.115)), (6.0, (0.140, 0.165, 0.110)), (15.0, (0.085, 0.150, 0.125)),
+              (32.0, (0.055, 0.120, 0.115)), (60.0, (0.036, 0.092, 0.098)), (110.0, (0.024, 0.068, 0.080)))
+LAKE_CENTRE = (0.016, 0.050, 0.064)
+LAKE_SEGMENTS = 240       # loop 20: 6 rings x 240 keeps the vertex count of the old 4 x 360
+DRIFT = 0.22              # loop 20: low-frequency colour drift (sediment / sky patches) past the shallow band
 
 
-def lake_water(lake, mat, segments=360):
+def drift(x, y):
+    """Seeded smooth colour factor around 1, so open water is not one flat tone (deterministic)."""
+    return 1.0 + DRIFT * (0.6 * math.sin(x / 41.0 + 1.3) * math.cos(y / 57.0 + 0.4)
+                          + 0.4 * math.sin((x + y) / 23.0 + 2.2))
+
+
+def lake_water(lake, mat, segments=LAKE_SEGMENTS):
     """Water surface following the shoreline at WATER_RR, where the bank is still above the water,
-    so its rim hides under the bank. Concentric rings carry a per-vertex "Col" from a lighter
-    shallow rim to a deep centre (shore-depth darkening, COLOR_0 in the GLB)."""
+    so its rim hides under the bank. Rings are set by distance from the rim in metres (LAKE_SHELF):
+    a warm shallow band over mud, a teal shelf, then deeper blue-green water, each vertex with a
+    gentle seeded drift past the shallow band (COLOR_0 in the GLB)."""
     rx, ry = lake["radii"]
-    rim = [shore_scale(-math.pi + 2 * math.pi * k / segments, lake["shore"]) * WATER_RR for k in range(segments)]
     verts, faces, cols = [], [], []
-    for r, (f, col) in enumerate(WATER_RINGS[:-1]):
+    for r, (d, col) in enumerate(LAKE_SHELF):
         for k in range(segments):
             th = -math.pi + 2 * math.pi * k / segments
-            verts.append((rx * rim[k] * f * math.cos(th), ry * rim[k] * f * math.sin(th), 0.0))
-            cols.append(col)
+            ex, ey = rx * math.cos(th), ry * math.sin(th)
+            rim = shore_scale(th, lake["shore"]) * WATER_RR
+            f = max(0.05, 1.0 - d / (rim * math.hypot(ex, ey)))
+            x, y = ex * rim * f, ey * rim * f
+            verts.append((x, y, 0.0))
+            k_drift = drift(x, y) if d > 5.0 else 1.0
+            cols.append(tuple(min(1.0, c * k_drift) for c in col))
         if r:
             a, b = (r - 1) * segments, r * segments
             faces += [(a + k, a + (k + 1) % segments, b + (k + 1) % segments, b + k) for k in range(segments)]
     c = len(verts)
     verts.append((0.0, 0.0, 0.0))
-    cols.append(WATER_RINGS[-1][1])
-    last = (len(WATER_RINGS) - 2) * segments
+    cols.append(LAKE_CENTRE)
+    last = (len(LAKE_SHELF) - 1) * segments
     faces += [(last + k, last + (k + 1) % segments, c) for k in range(segments)]
     mesh = bpy.data.meshes.new(lake["id"])
     mesh.from_pydata(verts, [], faces)

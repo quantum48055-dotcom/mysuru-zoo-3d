@@ -38,12 +38,13 @@ WORN = (0.30, 0.22, 0.14)
 WALLOW = (0.09, 0.065, 0.04)
 ROCK = (0.17, 0.155, 0.135)
 TIMBER = (0.24, 0.15, 0.075)
-BARK = (0.11, 0.08, 0.055)          # loop 19: fallen logs in a dark bark brown (was the orange frame timber)
+BARK = (0.25, 0.16, 0.09)           # loop 20: warm mid-brown bark (loop 19's dark tone read navy-grey under the sky)
 HAY = (0.34, 0.29, 0.11)
 WALLOW_DEPTH = 0.25        # loop 19: depth of the wallow fan at its centre (below PAD_TOP)
 WET = (0.045, 0.034, 0.022)        # wet mud at a wallow's heart and a pool's waterline
 MOAT = (0.03, 0.075, 0.08)         # moat water colour (as the old flat water preset)
 PUDDLE = (0.05, 0.04, 0.026)       # muddy water in a wallow's puddle
+PUDDLE_RIM = (0.085, 0.064, 0.042)  # loop 20: puddle rim in the wet mud's brightness, so its edge fades in
 SINK = -0.8                # floor-grid height (below PAD_TOP) under a wallow's or pool's middle
 TUCK = -0.12               # floor-grid height under the rest of a fan, so the fan always lies on top
 WALLOW_RINGS = ((0.0, 1.0), (0.25, 1.0), (0.4, 0.92), (0.55, 0.7), (0.7, 0.45), (0.85, 0.2), (1.0, 0.0),
@@ -226,7 +227,7 @@ def enclosure(en, hab, mats):
     for p in f["pools"]:
         pool_water(bm, col, *p)
     for wx, wy, wr in f["wallows"]:   # a small muddy puddle in each wallow's heart (glossy, wet look)
-        disc(bm, col, wx, wy, PAD_TOP - 0.20, wr * 0.6, ((1.0, PUDDLE), (0.0, PUDDLE)), 20, M_WATER,
+        disc(bm, col, wx, wy, PAD_TOP - 0.20, wr * 0.6, ((1.0, PUDDLE_RIM), (0.55, mix(PUDDLE_RIM, PUDDLE, 0.7)), (0.0, PUDDLE)), 20, M_WATER,
              wobble_of(wx, wy))
     names = ("stone", "water_vc", "plaster", "roof")
     return bmesh_object(en["id"], bm, [mats[n] for n in names], en["pos"], en["zone"], en["id"])

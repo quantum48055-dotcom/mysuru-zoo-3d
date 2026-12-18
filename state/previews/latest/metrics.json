@@ -1,5 +1,5 @@
 {
-  "loop": 19,
+  "loop": 20,
   "gates": {
     "G1": true,
     "G2": true,
@@ -19,34 +19,34 @@
     "no hotspots yet",
     "no panos yet",
     "no lod yet",
-    "Layout unchanged: all 28 layout.json ids placed, no landmark moved; 30/30.",
-    "Credited rank 1 (+1): the white stone pool kerbs are gone and visible in the scored cams (cam1 x~350-380 y~250-265, x~455-470 y~220-230, x~200-210 y~185-192; cam3 x~335-430 y~238-250). Pools now have a muddy bank and a lighter rim to darker centre (check_african_elephants x~145-275 y~105-175; check_hippo x~180-375 y~150-265; check_tiger x~190-280 y~200-252).",
-    "Wallows are smooth radial now, no grid core (check_african_elephants x~400-500 y~195-250). New defect: the puddle is a hard-edged, perfectly flat disc (46/46/50, std 0.4) with a 25-35 level step at its edge, so it reads as a hole or decal, not water (x~435-480 y~215-248; also check_white_rhino_gaur x~115-150 y~245-265). Watch only; it is a 2-4 px dot in cam1 (x~411-418 y~252-256).",
-    "Giraffe feeder is now a roofed hay box on four posts (check_giraffe x~200-222 y~90-132). Gorillas are clear of the frame post (check_apes x~70-132 y~222-240). One hippo is at the waterline in the pool and one is in sun (check_hippo x~258-288 y~193-210, x~385-412 y~226-245).",
-    "Logs not fixed: the Asian-elephant and tiger logs read as dark navy-grey beams, colder than loop 18 (check_asian_elephants x~255-285 y~201-206 mean 40/40/41, was 58/53/46; check_tiger x~355-370 y~195-232).",
-    "Ranks 2-8 held: check_lake, check_west and check_south are pixel-identical to loop 18, and cam2 changed 12 px.",
-    "Budget: draw calls 119/120, initial 9.827/9.9 MB, so about 0.07 MB is left."
+    "Layout unchanged: all 28 layout.json ids placed (metrics.json), no landmark moved; cam2, check_west, check_south pixel-identical to loop 19; 30/30.",
+    "Rank 1 (lake) not credited. New: a dark muddy band now replaces the hard pale-sand step at the shore (check_lake row 300: was 123->91 step at x~42, now a 113->83 ramp over x~34-42; check_paths x~470-560 y~0-130). But the band has a sawtooth/comb pattern of dark teeth at mesh resolution (check_lake x~20-80 y~285-330), and the water itself is still flat dark navy-teal (check_lake centre x~150-300 y~220-260 RGB 27/62/79, std 1.6; near x~100-540 y~260-330 37/71/84, was 36/66/77).",
+    "In the scored cams the lake change is a 1-2 px darker rim only (cam1 x~631 y~75: 133 vs 150; cam1 x~560 y~100: 132 vs 138). The lake body in cam1 is unchanged (x~330-600 y~60-95 mean 84/117/141, was 83/116/139). So the point is not earned; unsure -> lower.",
+    "Puddles feathered partly: edge step down from ~25 to ~16 levels with a soft radial ramp inside (check_african_elephants row 231 x~430-480: 72->56->47->58; check_asian_elephants row 250 x~500-560: 73->56->47->55). Still matte, no sky highlight, core 50/49/51. Watch only (2-4 px in cam1 x~411-418 y~252-256).",
+    "Logs warmer: Asian-elephant log 60/55/51 (was 40/40/41) at check_asian_elephants x~255-285 y~201-206, with a lighter top face/cut end (x~440-475 y~240-268); tiger logs show a lighter tan top face (check_tiger x~355-370 y~195-232, x~403-425 y~172-203). Still square beams, not round bark. Watch only.",
+    "No regressions: near-black pixel counts match loop 19 in every view; no new z-fighting, floaters or seams around the lake band or pools. cam3 changed 31 px (log in pool pad x~430-445 y~234-238).",
+    "Budget: draw calls 119/120, initial 9.831/9.9 MB (about 0.07 MB left)."
   ],
   "build": {
     "blender": "5.3.1",
     "objects": 67,
     "out": "out/zoo_raw.glb",
-    "build_s": 3.63
+    "build_s": 4.88
   },
   "deterministic": true,
-  "preview_s": 39.06,
-  "build_s": 4.51,
+  "preview_s": 67.64,
+  "build_s": 5.61,
   "viewer": {
     "ok": true,
     "console_errors": [],
     "mode": "static"
   },
   "web": {
-    "glb_mb": 7.462,
-    "initial_mb": 9.827,
-    "total_mb": 9.832,
+    "glb_mb": 7.465,
+    "initial_mb": 9.831,
+    "total_mb": 9.835,
     "draw_calls": 119,
-    "tris": 250970,
+    "tris": 251210,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null
