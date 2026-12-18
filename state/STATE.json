@@ -1,24 +1,24 @@
 {
-  "loop": 21,
+  "loop": 22,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-18T03:05:27Z",
-    "loop": 21
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 20,
-    "score": 67,
-    "commit": "03a2d2f"
+    "loop": 21,
+    "score": 69,
+    "commit": "0d4423c"
   },
   "best": {
-    "loop": 19,
-    "score": 67,
-    "commit": "9a23e98"
+    "loop": 21,
+    "score": 69,
+    "commit": "0d4423c"
   },
-  "next_hint": "Loop 21 (P2): lake rank 1 again: smooth the waterline mud band (drive it from a shore-distance field or a denser shoreline ring, not the 5 m grid) and make the near-shore teal strong enough to show in cam1 x~310-635 y~45-110, faint sky highlight; then aviary netting. Budget: about 0.07 MB initial load and 1 draw call (target <= 120).",
+  "next_hint": "Loop 22 (P2): butterfly bridge rank 1: wider darker deck, rails and piers merged into the existing bridge object (no draw calls left: 120 of 120 target, ~0.05 MB). Then palace warm stone tint and arch insets (rank 2), context-ground seam.",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -39,7 +39,8 @@
     "loop-17": "001afb3",
     "loop-18": "3c0df62",
     "loop-19": "9a23e98",
-    "loop-20": "03a2d2f"
+    "loop-20": "03a2d2f",
+    "loop-21": "0d4423c"
   },
   "user_feedback": [
     {
