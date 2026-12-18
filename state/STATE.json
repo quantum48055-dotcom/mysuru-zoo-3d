@@ -1,24 +1,24 @@
 {
-  "loop": 22,
+  "loop": 23,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-18T04:05:33Z",
-    "loop": 22
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 21,
-    "score": 69,
-    "commit": "0d4423c"
+    "loop": 22,
+    "score": 71,
+    "commit": "b3dd538"
   },
   "best": {
-    "loop": 21,
-    "score": 69,
-    "commit": "0d4423c"
+    "loop": 22,
+    "score": 71,
+    "commit": "b3dd538"
   },
-  "next_hint": "Loop 22 (P2): butterfly bridge rank 1: wider darker deck, rails and piers merged into the existing bridge object (no draw calls left: 120 of 120 target, ~0.05 MB). Then palace warm stone tint and arch insets (rank 2), context-ground seam.",
+  "next_hint": "Loop 23 (P3): zone/context ground seam (rank 1): noise-masked blend band at the zoo boundary and a warmer context ground; size headroom ~0.02 MB, so save size before adding geometry. Then gateway forecourt (rank 2).",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -40,7 +40,8 @@
     "loop-18": "3c0df62",
     "loop-19": "9a23e98",
     "loop-20": "03a2d2f",
-    "loop-21": "0d4423c"
+    "loop-21": "0d4423c",
+    "loop-22": "b3dd538"
   },
   "user_feedback": [
     {
