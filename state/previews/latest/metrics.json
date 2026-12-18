@@ -1,5 +1,5 @@
 {
-  "loop": 21,
+  "loop": 22,
   "gates": {
     "G1": true,
     "G2": true,
@@ -7,7 +7,7 @@
   },
   "scores": {
     "layout_fidelity": 30,
-    "visual_quality": 24,
+    "visual_quality": 26,
     "web_experience": 0,
     "code_health": 15
   },
@@ -19,33 +19,33 @@
     "no hotspots yet",
     "no panos yet",
     "no lod yet",
-    "Evaluator agent: layout 30 (unchanged); visual 24 (+2): lake shore teeth gone and near-shore ramp now reads in cam1 (edge 89->102 R), aviary grey pad replaced by netting (cam1 x~265-300 y~62-72 134/139/126 -> 98/107/93); no new artifacts; new rank 1 is the butterfly bridge."
+    "Evaluator: layout 30 (unchanged); visual 26 (+2): palace now warm stone with arch insets and cornices (check_west x~290-358 y~170-198 mean 189/188/181 -> 173/166/153), butterfly bridge now a darker timber deck with a shaded side face and a regular row of posts every ~8 px (check_lake x~395-485 y~160-195, deck 107/104/95 -> 96/91/81). Both old ranks 1-2 retired.",
+    "Evaluator: no new artifacts; near-black counts match loop 21 in every view; only check_lake (580 px), check_west (1334 px), cam1 (29 px) and cam3 (21 px) changed. New rank 1 is the zone/context ground seam. Initial load 9.88 of 9.9 MB, draw calls 120/120."
   ],
   "build": {
     "blender": "5.3.1",
     "objects": 67,
     "out": "out/zoo_raw.glb",
-    "build_s": 4.37
+    "build_s": 4.45
   },
   "deterministic": true,
-  "preview_s": 62.48,
-  "build_s": 5.0,
+  "build_s": 5.42,
   "viewer": {
     "ok": true,
     "console_errors": [],
     "mode": "static"
   },
   "web": {
-    "glb_mb": 7.48,
-    "initial_mb": 9.845,
-    "total_mb": 9.85,
+    "glb_mb": 7.515,
+    "initial_mb": 9.88,
+    "total_mb": 9.885,
     "draw_calls": 120,
-    "tris": 251736,
+    "tris": 252430,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null
   },
   "judged": true,
-  "score": 69,
+  "score": 71,
   "gates_pass": true
 }

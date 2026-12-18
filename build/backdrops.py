@@ -66,17 +66,45 @@ def onion(bm, x, y, z, r, h, mat_index):
     cone(bm, x, y, z + h * 0.9, z + h, r * 0.06, r * 0.02, segments=6, mat_index=mat_index)  # finial
 
 
+ARCH_OUT = 0.06          # loop 22: arch insets sit this far proud of the wall (single dark faces)
+
+
+def arch(bm, axis, face, sign, c, z0, z1, w, mat_index):
+    """One pointed-arch panel (pentagon) on a wall facing +/-X (axis "x") or +/-Y (axis "y"):
+    centre c along the wall, sill z0, apex z1, width w; one face, normal pointing out of the wall."""
+    zs = z0 + (z1 - z0) * 0.78
+    pts = [(c - w / 2, z0), (c + w / 2, z0), (c + w / 2, zs), (c, z1), (c - w / 2, zs)]
+    f0 = face + sign * ARCH_OUT
+    vs = [bm.verts.new((f0, u, z) if axis == "x" else (u, f0, z)) for u, z in pts]
+    if (axis == "x") != (sign > 0):                           # keep the normal pointing outwards
+        vs.reverse()
+    bm.faces.new(vs).material_index = mat_index
+
+
+def arcade(bm, axis, face, sign, half, z0, z1, w, pitch, skip, mat_index):
+    """A row of arches along a wall of half-length `half`, skipping centres inside any (lo, hi) in skip."""
+    n = int((2 * half) // pitch)
+    for k in range(n):
+        c = -half + pitch * (k + 0.5) + (2 * half - n * pitch) / 2
+        if not any(lo <= c <= hi for lo, hi in skip):
+            arch(bm, axis, face, sign, c, z0, z1, w, mat_index)
+
+
 def palace(lm, mats):
     """Indo-Saracenic block read from 1.5 km: plinth, two storeys (long axis north-south), a central
-    tower with a gilded onion dome on the east facade, and four corner towers with small domes."""
+    tower with a gilded onion dome on the east facade, and four corner towers with small domes.
+    Loop 22: warm sandstone walls and towers (sand preset), pale plaster plinth, cornices and parapet, and dark arched
+    arcades on every facade, the porch and the tower (materials: plaster, sand, gilt, bark)."""
     h = lm["height"]
     W, D = 48.0, 76.0                      # east-west, north-south
     bm = bmesh.new()
     box(bm, -W / 2 - 6, -D / 2 - 6, -0.5, W / 2 + 6, D / 2 + 6, 1.5)                           # plinth
     box(bm, -W / 2, -D / 2, 1.5, W / 2, D / 2, 12.0, mat_index=1)                               # ground floor
+    box(bm, -W / 2 - 0.4, -D / 2 - 0.4, 11.4, W / 2 + 0.4, D / 2 + 0.4, 12.2)                   # cornice
     box(bm, -W / 2 + 3, -D / 2 + 3, 12.0, W / 2 - 3, D / 2 - 3, 19.0, mat_index=1)              # first floor
     box(bm, -W / 2 + 2.5, -D / 2 + 2.5, 19.0, W / 2 - 2.5, D / 2 - 2.5, 20.2)                   # parapet slab
     box(bm, W / 2 - 2, -12.0, 1.5, W / 2 + 8, 12.0, 15.0, mat_index=1)                          # east porch
+    box(bm, W / 2 - 2.4, -12.4, 15.0, W / 2 + 8.4, 12.4, 15.8)                                  # porch cornice
     tx = W / 2 - 4
     box(bm, tx - 7, -7.0, 1.5, tx + 7, 7.0, 27.0, mat_index=1)                                  # central tower
     box(bm, tx - 7.6, -7.6, 27.0, tx + 7.6, 7.6, 28.0)
@@ -86,7 +114,18 @@ def palace(lm, mats):
             cx, cy = sx * (W / 2 - 3), sy * (D / 2 - 3)
             cone(bm, cx, cy, 1.5, 24.0, 4.2, 4.2, segments=8, mat_index=1)                      # corner tower
             onion(bm, cx, cy, 24.0, 3.6, 8.0, 2)
-    return bmesh_object(lm["id"], bm, [mats["stone"], mats["plaster"], mats["gilt"]], lm["pos"], "bg", lm["id"])
+    corners = lambda half: [(-half, -half + 7.5), (half - 7.5, half)]                          # noqa: E731
+    for sign in (-1, 1):                                                                        # arcades
+        skip = corners(D / 2) + ([(-12.5, 12.5)] if sign > 0 else [])
+        arcade(bm, "x", sign * W / 2, sign, D / 2, 3.0, 10.0, 3.0, 5.0, skip, 3)
+        skip = corners(D / 2 - 3) + ([(-8.0, 8.0)] if sign > 0 else [])
+        arcade(bm, "x", sign * (W / 2 - 3), sign, D / 2 - 3, 13.2, 17.6, 2.4, 4.6, skip, 3)
+        arcade(bm, "y", sign * D / 2, sign, W / 2, 3.0, 10.0, 3.0, 5.0, corners(W / 2), 3)
+        arcade(bm, "y", sign * (D / 2 - 3), sign, W / 2 - 3, 13.2, 17.6, 2.4, 4.6, corners(W / 2 - 3), 3)
+    arcade(bm, "x", W / 2 + 8, 1, 12.0, 3.0, 12.0, 4.4, 8.0, [], 3)                             # porch
+    arcade(bm, "x", tx + 7, 1, 7.0, 17.0, 24.5, 2.6, 4.6, [], 3)                                # tower
+    return bmesh_object(lm["id"], bm, [mats["plaster"], mats["sand"], mats["gilt"], mats["bark"]],
+                        lm["pos"], "bg", lm["id"])
 
 
 def build(data, ctx):

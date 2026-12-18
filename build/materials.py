@@ -19,7 +19,7 @@ PRESETS = {
     "hill": {"base_color": (0.13, 0.17, 0.08), "roughness": 1.0},
     "gilt": {"base_color": (0.62, 0.43, 0.14), "roughness": 0.35, "metallic": 0.9},
     "paving": {"base_color": (0.46, 0.43, 0.38), "roughness": 0.92},
-    "timber": {"base_color": (0.33, 0.21, 0.12), "roughness": 0.8},
+    "timber": {"base_color": (0.22, 0.13, 0.07), "roughness": 0.8},    # loop 22: darker deck
     "meadow": {"base_color": (0.13, 0.25, 0.06), "roughness": 0.95},
     "sand": {"base_color": (0.42, 0.35, 0.22), "roughness": 0.95},
     "bark": {"base_color": (0.16, 0.11, 0.07), "roughness": 0.9},
