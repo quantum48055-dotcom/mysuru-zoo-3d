@@ -12,7 +12,9 @@
 - open paths (kind "walk", e.g. lm_lakeside_walk): a ribbon along layout points, started inside the
   main ribbon ("from": "lm_main_path"), checked to stay on dry ground across its full width.
 - bridges (kind "bridge", e.g. lm_butterfly_bridge): a timber deck on stone piers from a dry shore
-  point to an island, ramping up to DECK_MID above the ground mid-span, with posts and rails.
+  point to an island, ramping up to DECK_MID above the ground mid-span, with timber posts and rails;
+  over water a pair of stone columns under a stone cap beam every PIER_STEP (loop 22: two
+  materials, timber and stone, so the bridge is two draw calls).
 Spurs, walks and their ends sit lower (paving +0.03 m) than the ribbon and aprons they tuck under,
 so overlapping tops are never coplanar.
 
@@ -26,7 +28,9 @@ import bmesh
 
 import terrain
 from landmarks import island_surface_z
-from meshkit import bmesh_object, box, box_top, cone
+from mathutils import Matrix
+
+from meshkit import bmesh_object, box, box_top, cone, tag_faces
 
 FILLET_R = 12.0
 ARC_STEP = math.radians(10.0)
@@ -37,9 +41,10 @@ TUCK = 3.0                                                   # ribbon ends this 
 SPUR_HW, Z_SPUR_PAVE, Z_SPUR_KERB = 1.5, 0.03, 0.07           # spurs and walks tuck under ribbon/apron
 APRON_W, APRON_D, Z_APRON = 12.0, 3.0, 0.08                   # viewing apron at each enclosure kerb
 WALK_FILLET_R = 8.0
-DECK_T, DECK_END, DECK_MID, DECK_RAMP = 0.25, 0.15, 1.6, 15.0 # bridge deck thickness and top heights
-DECK_STEP, PIER_STEP, PIER_Z = 3.0, 18.0, -3.8
-RAIL_H, POST_W = 1.0, 0.1
+DECK_T, DECK_END, DECK_MID, DECK_RAMP = 0.45, 0.15, 1.6, 15.0 # bridge deck thickness and top heights
+DECK_STEP, PIER_STEP, PIER_Z = 3.0, 12.0, -3.8
+RAIL_H, RAIL_W, POST_W = 1.0, 0.14, 0.16                     # loop 22: timber rails and posts
+PIER_R0, PIER_R1, CAP_H = 0.45, 0.36, 0.3                    # stone pier columns and the cap beam under the deck
 
 
 def sub(a, b):
@@ -410,25 +415,30 @@ def bridge(lm, layout, mats, lake):
     hw = lm["width"] / 2
     bm = bmesh.new()
     sweep(bm, line, [(-hw, -DECK_T), (hw, -DECK_T), (hw, 0.0), (-hw, 0.0)], [0, 0, 0, 0], 0, zs)
-    for side in (-1, 1):
-        u = side * (hw - POST_W)
-        sweep(bm, line, [(u - 0.04, RAIL_H - 0.08), (u + 0.04, RAIL_H - 0.08), (u + 0.04, RAIL_H), (u - 0.04, RAIL_H)],
-              [1, 1, 1, 1], 1, zs)
+    for side in (-1, 1):                                      # top rails (timber), on the posts
+        u = side * (hw - POST_W / 2)
+        sweep(bm, line, [(u - RAIL_W / 2, RAIL_H - RAIL_W), (u + RAIL_W / 2, RAIL_H - RAIL_W),
+                         (u + RAIL_W / 2, RAIL_H), (u - RAIL_W / 2, RAIL_H)], [0, 0, 0, 0], 0, zs)
     d = norm(sub(b, a))
     nrm = (-d[1], d[0])
+    ang = math.atan2(d[1], d[0])
     piers = 0
+    step = max(1, int(PIER_STEP // (total / n)))
     for k, ((x, y), z) in enumerate(zip(line, zs)):
-        for side in (-1, 1):                                  # posts (steel), local box rotated by placement
-            px, py = x + nrm[0] * side * (hw - POST_W), y + nrm[1] * side * (hw - POST_W)
-            box(bm, px - POST_W / 2, py - POST_W / 2, z - 0.02, px + POST_W / 2, py + POST_W / 2, z + RAIL_H - 0.04, 1)
-        step = max(1, int(PIER_STEP // (total / n)))
+        for side in (-1, 1):                                  # timber posts
+            px, py = x + nrm[0] * side * (hw - POST_W / 2), y + nrm[1] * side * (hw - POST_W / 2)
+            box(bm, px - POST_W / 2, py - POST_W / 2, z - 0.02, px + POST_W / 2, py + POST_W / 2, z + RAIL_H - RAIL_W, 0)
         wet = lake is not None and terrain.ground_z(x, y, lake) < -0.3
-        if k % step == 0 and wet:                             # a pair of stone columns under the deck
+        if k % step == 0 and wet:                             # two stone columns under a stone cap beam
+            zc = z - DECK_T + 0.02
             for side in (-1, 1):
-                px, py = x + nrm[0] * side * (hw - 0.3), y + nrm[1] * side * (hw - 0.3)
-                cone(bm, px, py, PIER_Z, z - DECK_T + 0.02, 0.28, 0.22, segments=8, mat_index=2)
+                px, py = x + nrm[0] * side * (hw - 0.5), y + nrm[1] * side * (hw - 0.5)
+                cone(bm, px, py, PIER_Z, zc - CAP_H, PIER_R0, PIER_R1, segments=8, mat_index=1)
+            cap = (Matrix.Translation((x, y, zc - CAP_H / 2)) @ Matrix.Rotation(ang, 4, "Z")
+                   @ Matrix.Diagonal((0.7, 2 * hw + 0.4, CAP_H, 1.0)))
+            tag_faces(bmesh.ops.create_cube(bm, size=1.0, matrix=cap)["verts"], 1)
             piers += 1
-    obj = bmesh_object(lm["id"], bm, [mats["timber"], mats["steel"], mats["stone"]], (0.0, 0.0, 0.0), lm["zone"], lm["id"])
+    obj = bmesh_object(lm["id"], bm, [mats["timber"], mats["stone"]], (0.0, 0.0, 0.0), lm["zone"], lm["id"])
     return obj, {"length_m": round(total, 1), "deck_mid_above_water": round(DECK_MID - terrain.WATER_Z, 2), "piers": piers}
 
 

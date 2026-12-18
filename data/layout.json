@@ -402,7 +402,7 @@
    "zone": "z06",
    "kind": "bridge",
    "to": "lm_butterfly_island",
-   "width": 3,
+   "width": 4.2,
    "points": [
     [
      900,
