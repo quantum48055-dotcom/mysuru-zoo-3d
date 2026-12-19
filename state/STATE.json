@@ -1,24 +1,24 @@
 {
-  "loop": 25,
+  "loop": 26,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P3",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-19T02:05:47Z",
-    "loop": 25
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 24,
-    "score": 73,
-    "commit": "01e7bc8"
+    "loop": 25,
+    "score": 74,
+    "commit": "8dcf997"
   },
   "best": {
-    "loop": 24,
-    "score": 73,
-    "commit": "01e7bc8"
+    "loop": 25,
+    "score": 74,
+    "commit": "8dcf997"
   },
-  "next_hint": "Loop 25 (P3): NEEDS-YOU midpoint check-in (score curve, cam2 before/after); Teacher may re-plan loops 26-50 (<=10 min). Byte headroom ~0.08 MB: next content needs a size saving first. Candidate: warmer jointed forecourt paving + flat ground (ranks 1-2).",
+  "next_hint": "Loop 26 (P4 moved up): guided tour from a spline in data/tour.json, followed in the viewer (play/pause). See state/loop_25.md re-plan.",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -43,7 +43,8 @@
     "loop-21": "0d4423c",
     "loop-22": "b3dd538",
     "loop-23": "7ef3b81",
-    "loop-24": "01e7bc8"
+    "loop-24": "01e7bc8",
+    "loop-25": "8dcf997"
   },
   "user_feedback": [
     {

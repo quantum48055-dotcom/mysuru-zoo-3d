@@ -1,5 +1,5 @@
 {
-  "loop": 24,
+  "loop": 25,
   "gates": {
     "G1": true,
     "G2": true,
@@ -7,7 +7,7 @@
   },
   "scores": {
     "layout_fidelity": 30,
-    "visual_quality": 28,
+    "visual_quality": 29,
     "web_experience": 0,
     "code_health": 15
   },
@@ -19,41 +19,38 @@
     "no hotspots yet",
     "no panos yet",
     "no lod yet",
-    "Only cam2 changed materially (82,472 px >8 levels); cam1 3 px, check_west 244 px (approach end in corner), others 0-2 px; near-black counts unchanged",
-    "cam2 foreground now paved approach with converging centre band (x~0-230 y~228-270), cross bands, right bollard row (x~473-600 y~207-287), blank sign plinths at piers",
-    "Acceptance 1 pass: cam2 x160-480 y230-360 luminance std 14.32 vs 5.47 in loop 23",
-    "Acceptance 2 pass on image evidence: gate piers/lintel x~165-440 y~108-190 differ by 2 isolated px only",
-    "Acceptance 3 pass: 120 draw calls, initial 9.823 MB (headroom ~0.08 MB, was 0.22)",
-    "Acceptance 4 pass: deterministic true, G1-G3 true, auto 45 + visual 28 = 73",
-    "-1: paving flat cool grey 163/162/162, no joints; 'dark red' inlay renders pale tan-pink 155/140/129 (cam2 y~305-320), reads as dirt/planks; left foreground x~0-150 y~300-360 empty; gate still plain slab",
-    "-1: ground/context still flat (cam1 x~20-200 y~300-350 std 1.83; check_west/south std 1.3), unchanged",
-    "No new z-fighting, floaters, black faces or stretched UVs found"
+    "Layout unchanged: all 28 landmarks and enclosures placed per layout.json; gate scale and look kept as the user asked.",
+    "cam2 forecourt now reads as stone paving: slab joints in clear perspective, paving warmed from 163/162/162 to 166/160/150 (x300 y340), inlay now terracotta 145/116/108 (x300 y312, was pale 155/140/129). Luminance std cam2 x160-480 y230-360 rose 14.2 to 19.9.",
+    "Shared path material also warmed: cam3 main path 161/160/160 to 164/156/147 (x180 y320); cam1 path network and check_paths show the same blue drop (~-13 levels), no luminance change.",
+    "Forecourt leftovers are minor (watch): slab interiors flat (cam2 x380-460 y330-345 std 0.9, no per-slab tone), long joints render lighter than slabs (+14) while cross joints are darker (-20), left foreground x0-150 y300-360 still has no edge or bollards, inlay still softer than laterite.",
+    "No new artifacts: joint lines are clean with no z-fighting speckle or dashing, they fade without moire in the distance (cam2 y210-230); near-black count 119 vs 121; 1 px raised-strip shadow at y~320 unchanged.",
+    "Remaining point lost: flat untextured lawn and context ground (rank 2 from loop 24), unchanged."
   ],
   "build": {
     "blender": "5.3.1",
     "objects": 67,
     "out": "out/zoo_raw.glb",
-    "build_s": 3.8
+    "build_s": 4.82
   },
   "deterministic": true,
-  "preview_s": 37.52,
-  "build_s": 4.55,
+  "preview_s": 63.88,
+  "build_s": 5.82,
   "viewer": {
     "ok": true,
     "console_errors": [],
     "mode": "static"
   },
   "web": {
-    "glb_mb": 7.458,
-    "initial_mb": 9.823,
-    "total_mb": 9.828,
+    "glb_mb": 7.467,
+    "initial_mb": 9.832,
+    "total_mb": 9.837,
     "draw_calls": 120,
-    "tris": 242446,
+    "tris": 242628,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null
   },
   "judged": true,
-  "score": 73,
+  "score": 74,
   "gates_pass": true
 }
