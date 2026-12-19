@@ -12,13 +12,13 @@ PRESETS = {
     "bank": {"base_color": (0.30, 0.25, 0.17), "roughness": 0.95},
     "stone": {"base_color": (0.62, 0.55, 0.44), "roughness": 0.85},
     "bronze": {"base_color": (0.30, 0.20, 0.11), "roughness": 0.45, "metallic": 0.9},
-    "earth": {"base_color": (0.36, 0.22, 0.13), "roughness": 0.97},
+    "earth": {"base_color": (0.26, 0.08, 0.04), "roughness": 0.97},     # loop 25: Mysuru red laterite
     "plaster": {"base_color": (0.78, 0.74, 0.66), "roughness": 0.9},
     "roof": {"base_color": (0.45, 0.17, 0.10), "roughness": 0.8},
     "steel": {"base_color": (0.22, 0.24, 0.25), "roughness": 0.5, "metallic": 0.8},
     "hill": {"base_color": (0.13, 0.17, 0.08), "roughness": 1.0},
     "gilt": {"base_color": (0.62, 0.43, 0.14), "roughness": 0.35, "metallic": 0.9},
-    "paving": {"base_color": (0.46, 0.43, 0.38), "roughness": 0.92},
+    "paving": {"base_color": (0.50, 0.40, 0.26), "roughness": 0.92},    # loop 25: warm sandstone slabs
     "timber": {"base_color": (0.22, 0.13, 0.07), "roughness": 0.8},    # loop 22: darker deck
     "meadow": {"base_color": (0.13, 0.25, 0.06), "roughness": 0.95},
     "sand": {"base_color": (0.42, 0.35, 0.22), "roughness": 0.95},
