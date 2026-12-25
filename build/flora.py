@@ -744,6 +744,10 @@ def build(data, ctx):
     protos = treekit.prototypes(leafy, tuple(1.0 / m for m in mean), ctx["lite"], ctx["seed"])
     objs, report = island_clumps(data["layout"], protos, ctx["zones"])
     more, report["mainland"] = mainland(data, ctx, protos)
+    for k, p in enumerate(ctx.get("far_trees", [])[::3 if ctx["lite"] else 1]):
+        rng = plant_rng("far", p)
+        h = rng.uniform(6.5, 13.0)
+        treekit.place(protos, f"flora_far_{k}", "far", rng.randrange(3), p, h, h * rng.uniform(0.38, 0.55), rng.uniform(0, 6.283), None, more)
     report["proto_tris"] = {k: [len(m.loop_triangles) or sum(len(p.vertices) - 2 for p in m.polygons) for m in v] for k, v in protos.items()}
     ctx["objects"] += objs + more
     ctx["flora"] = report

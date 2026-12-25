@@ -254,6 +254,18 @@ def palm_plant(rng, tint, lite):
     return part, Matrix.Diagonal((1, 1, 1 / asp))
 
 
+def far_plant(rng, tint):
+    """Coarse tree for the surroundings: three lobes and a stub of a trunk, about 70 triangles."""
+    part, asp = new_part(), 2.4
+    zz, mid = (0.30 * asp, 0.98 * asp), Vector((0, 0, 0.5 * asp))
+    turn = rng.uniform(0, 6.28)
+    for k in range(3):
+        a = turn + k * 2.09
+        lobe(part, rng, Vector((0.36 * math.cos(a), 0.36 * math.sin(a), rng.uniform(0.55, 0.72) * asp)), [0.62, 0.62, 0.27 * asp], mid, zz, tint, 1)
+    tube(part, [Vector((0, 0, -0.1)), Vector((0, 0, 0.5 * asp))], [0.13, 0.08], BARK["wide"], 4)
+    return part, Matrix.Diagonal((1, 1, 1 / asp))
+
+
 def to_mesh(name, part, scale, mat, lift_colour):
     """Part -> mesh with custom corner normals, UVs and "Col" (normals are kept through the squash to unit height)."""
     mesh = bpy.data.meshes.new(name)
@@ -278,6 +290,7 @@ def prototypes(mat, gain, lite, seed):
             rng = random.Random(zlib.crc32(b"proto:%s:%d:%d" % (kind.encode(), k, seed)))
             part, scale = palm_plant(rng, tint, lite) if kind == "palm" else crown_plant(kind, rng, tint, lite)
             out[kind].append(to_mesh(f"plant_{kind}_{k}", part, scale.to_3x3(), mat, gain))
+    out["far"] = [to_mesh(f"plant_far_{k}", *[(p, s.to_3x3()) for p, s in [far_plant(random.Random(900 + k), TINTS["wide" if k else "round"][k])]][0], mat, gain) for k in range(3)]
     return out
 
 

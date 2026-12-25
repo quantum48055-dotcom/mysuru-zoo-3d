@@ -20,7 +20,7 @@ if (!process.env.PLAIN) {   // colour tiles as WebP q82, normal maps q88 (Blende
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 88, slots: /normal/, resize: [512, 512] }));
 }
 if (ratio) {
-  const heavy = /^(ground_z|lm_chamundi)/;
+  const heavy = /^(ground_|verge_|lm_chamundi)/;
   for (const node of doc.getRoot().listNodes()) {
     if (!node.getMesh() || !heavy.test(node.getName())) continue;
     for (const prim of node.getMesh().listPrimitives()) {

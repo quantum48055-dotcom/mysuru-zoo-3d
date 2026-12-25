@@ -14,7 +14,7 @@
     },
     "phone": {
       "glb": "assets/zoo_phone.glb",
-      "simplify": 0.4,
+      "simplify": 0.3,
       "max_pixel_ratio": 1.5,
       "min_pixel_ratio": 0.6,
       "shadow_map": 2048

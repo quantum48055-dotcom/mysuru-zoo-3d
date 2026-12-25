@@ -20,8 +20,8 @@ GRID_M = 5.0
 LAKE_DEPTH = 3.5      # basin floor
 WATER_Z = -0.35       # water surface: 0.35 m below the shore, above the first basin ring
 CONTEXT_TUCK = 3.0       # loop 28: the context ground runs this far under the zone edges ...
-CONTEXT_Z = -0.06        # ... just below them, so 16-bit positions in the web GLB leave no crack
 CONTEXT_RECT = (-25000.0, -25000.0, 25000.0, 25000.0)   # edge far below the horizon from every camera
+CONTEXT_Z = -0.06        # ... just below them, so 16-bit positions in the web GLB leave no crack
 SHORE_HARMONICS = ((2, 0.05), (3, 0.04), (4, 0.03), (5, 0.02), (7, 0.015))   # (k, amplitude)
 SHORE_SAMPLES = 720
 DRY_MARGIN = 8.0      # metres of dry ground kept around every footprint near the lake
@@ -284,20 +284,6 @@ def merged_rects(zones):
     return [{"rect": r} for r in rows.values()]
 
 
-def context_ground(zones, mat):
-    verts, faces = [], []
-    shrunk = [{"rect": [z["rect"][0] + CONTEXT_TUCK, z["rect"][1] + CONTEXT_TUCK, z["rect"][2] - CONTEXT_TUCK,
-                        z["rect"][3] - CONTEXT_TUCK]} for z in merged_rects(zones)]
-    for x0, y0, x1, y1 in context_rects(shrunk, CONTEXT_RECT):
-        k = len(verts)
-        verts += [(x0, y0, CONTEXT_Z), (x1, y0, CONTEXT_Z), (x1, y1, CONTEXT_Z), (x0, y1, CONTEXT_Z)]
-        faces.append((k, k + 1, k + 2, k + 3))
-    mesh = bpy.data.meshes.new("ground_context")
-    mesh.from_pydata(verts, [], faces)
-    mesh.materials.append(mat)
-    return link_object("ground_context", mesh, (0.0, 0.0, 0.0), None)
-
-
 # Loop 16: water colour by fake depth, from a lighter shallow rim to a deep centre (radial fraction, colour).
 # Enclosure pools still use these fractions; the lake uses LAKE_SHELF (loop 20).
 WATER_RINGS = ((1.0, (0.140, 0.190, 0.150)), (0.90, (0.065, 0.120, 0.110)), (0.74, (0.026, 0.068, 0.074)),
@@ -364,7 +350,6 @@ def build(data, ctx):
     zones = [z for z in layout["zones"] if z["id"] in ctx["zones"]]
     outside = context_rects(layout["zones"], CONTEXT_RECT)
     ctx["objects"] += [zone_ground(z, lake, ctx["materials"], outside) for z in zones]
-    ctx["objects"].append(context_ground(layout["zones"], ctx["materials"]["context"]))
     if lake and lake["zone"] in ctx["zones"]:
         ctx["objects"].append(lake_water(lake, ctx["materials"]["water_vc"]))
     return ctx

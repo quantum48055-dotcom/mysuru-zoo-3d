@@ -24,7 +24,7 @@ CAMERA_GROUPS, CAMERA_R = 110, 95.0             # extra groups in front of each 
 FANS = 9                                        # blade fans per patch
 BLADES = (7, 11)
 BLADE_H, BLADE_W = (0.12, 0.36), (0.014, 0.028)
-GREEN, DRY = (0.165, 0.290, 0.062), (0.46, 0.40, 0.17)
+GREEN, DRY = (0.215, 0.350, 0.080), (0.46, 0.40, 0.17)
 
 
 def zone_at(p, zones):
@@ -45,7 +45,7 @@ def blocker(layout, keep, lake):
     """free(p, margin): not on a path, apron, plaza, footprint or in the lake. Segments are binned for speed."""
     cell, bins = 12.0, {}
     for s in keep["segments"]:
-        (a, b, hw), pad = s, s[2] + 2.0
+        (a, b), pad = s[:2], s[2] + 2.0
         for i in range(math.floor((min(a[0], b[0]) - pad) / cell), math.floor((max(a[0], b[0]) + pad) / cell) + 1):
             for j in range(math.floor((min(a[1], b[1]) - pad) / cell), math.floor((max(a[1], b[1]) + pad) / cell) + 1):
                 bins.setdefault((i, j), []).append(s)
@@ -151,7 +151,9 @@ def patch_sites(layout, tour, keep, free, lake):
         mid, half = math.atan2(t[1] - c[1], t[0] - c[0]), math.radians(cam["fov_deg"] / 2 + 14)
         for _ in range(CAMERA_GROUPS):
             r, a = 5.0 + CAMERA_R * rng.random(), mid + rng.uniform(-half, half)
-            group(c[0] + r * math.cos(a), c[1] + r * math.sin(a), rng.randint(3, 8), 1.3, (0.8, 1.7))
+            q = (c[0] + r * math.cos(a), c[1] + r * math.sin(a))
+            if zone_at(q, layout["zones"]):                     # not on the dry strip outside the gate
+                group(*q, rng.randint(3, 8), 1.3, (0.8, 1.7))
     return [(q, s, terrain.ground_z(q[0], q[1], lake)) for q, s in out]
 
 

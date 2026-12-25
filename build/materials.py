@@ -7,8 +7,9 @@ import bpy
 
 PRESETS = {
     "ground": {"base_color": (0.175, 0.250, 0.070), "roughness": 0.95},
-    "context": {"base_color": (0.31, 0.29, 0.15), "roughness": 0.97},   # loop 23: warmer, toward dry grass
+    "context": {"base_color": (0.255, 0.255, 0.105), "roughness": 0.97},   # loop 33: dry pasture
     "water": {"base_color": (0.03, 0.075, 0.08), "roughness": 0.03},
+    "asphalt": {"base_color": (0.075, 0.075, 0.078), "roughness": 0.95},
     "bank": {"base_color": (0.30, 0.25, 0.17), "roughness": 0.95},
     "stone": {"base_color": (0.62, 0.55, 0.44), "roughness": 0.85},
     "bronze": {"base_color": (0.30, 0.20, 0.11), "roughness": 0.45, "metallic": 0.9},

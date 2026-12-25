@@ -8,8 +8,11 @@ import random
 import bmesh
 
 from meshkit import bmesh_object, box, cone
+from terrain import value_noise
 
-RIM_Z = -2.0            # hill rim sits below the ground plane, so no face is coplanar with it
+HILL_WOOD, HILL_SCRUB = (0.075, 0.120, 0.040), (0.200, 0.200, 0.085)
+HILL_ROCK, HILL_FOOT = (0.330, 0.270, 0.210), (0.300, 0.300, 0.220)
+RIM_Z = -14.0           # hill rim sits below the ground plane, so no face is coplanar with it
 HILL_ASPECT = 0.6       # massif is longer east-west than north-south (ry = radius * aspect)
 
 
@@ -34,7 +37,7 @@ def chamundi(lm, mats, seed):
         th = rng.uniform(0.0, math.pi)
         k = 2 * math.pi / wavelength
         waves.append((k * math.cos(th), k * math.sin(th), amp, rng.uniform(0.0, 2 * math.pi)))
-    rings, segs = 22, 96
+    rings, segs = 34, 150
     bm = bmesh.new()
     top = bm.verts.new((0.0, 0.0, hill_height(0.0, 0.0, 0.0, peak, waves)))
     grid = []
@@ -54,7 +57,16 @@ def chamundi(lm, mats, seed):
             k = (j + 1) % segs
             bm.faces.new((a_row[j], b_row[j], b_row[k], a_row[k]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    return bmesh_object(lm["id"], bm, [mats["hill"]], lm["pos"], "bg", lm["id"], smooth=True)
+    col = bm.verts.layers.float_color.new("Col")       # loop 33: scrub, bare rock high up, foot fading into the plain
+    for v in bm.verts:
+        n = value_noise(v.co.x, v.co.y, 150.0, 81) * 0.6 + value_noise(v.co.x, v.co.y, 55.0, 82) * 0.4
+        c = [a + (b - a) * max(0.0, min(1.0, 0.5 + n)) for a, b in zip(HILL_WOOD, HILL_SCRUB)]
+        rock = max(0.0, min(1.0, (value_noise(v.co.x, v.co.y, 75.0, 83) - 0.35) * 3.0)) * min(1.0, v.co.z / 120.0)
+        c = [a + (b - a) * 0.7 * rock for a, b in zip(c, HILL_ROCK)]
+        foot = max(0.0, 1.0 - max(0.0, v.co.z) / 45.0)
+        c = [a + (b - a) * (0.20 + 0.75 * foot) for a, b in zip(c, HILL_FOOT)]
+        v[col] = (*c, 1.0)
+    return bmesh_object(lm["id"], bm, [mats["terrain"]], lm["pos"], "bg", lm["id"], smooth=True)
 
 
 def onion(bm, x, y, z, r, h, mat_index):
