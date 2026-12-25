@@ -32,3 +32,4 @@ loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,build_s,notes
 31,P3,"lawn and ground detail: procedural turf and soil textures with normal maps, three-scale lawn colour, worn path verges, grass tufts",75,G1G2G3,KEEP,5.832,95,334831,9.87,Evaluator visual 15 (+1); tufts read as dark specks in cam3
 32,P3,"leafy tree, palm, bamboo and shrub prototypes with leaf cards, drawn as GPU instances; denser belt, lake-shore rows and lawn groves; separate phone build",77,G1G2G3,KEEP,2.704,103,1253883,8.53,Evaluator visual 17 (+2); GLB 5.8 to 2.7 MB through instancing
 33,P3,"surroundings: field plots, scrub, road, city edge around the palace, far trees, ridges and haze; hills blended into the plain",78,G1G2G3,KEEP,3.363,109,1376743,8.99,Evaluator visual 18 (+1)
+34,P5,"panorama renderer with 16 checked viewpoints, resumable, CPU preview and OptiX options",78,G1G2G3,KEEP,3.362,109,1374497,12.16,visual carried (a few shrubs moved); GPU path untested here
