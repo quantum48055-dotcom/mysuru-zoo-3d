@@ -1,24 +1,24 @@
 {
-  "loop": 33,
+  "loop": 34,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P3",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T13:44:43Z",
-    "loop": 33
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 32,
-    "score": 77,
-    "commit": "552a392"
+    "loop": 33,
+    "score": 78,
+    "commit": "918ae8c"
   },
   "best": {
-    "loop": 32,
-    "score": 77,
-    "commit": "552a392"
+    "loop": 33,
+    "score": 78,
+    "commit": "918ae8c"
   },
-  "next_hint": "Loop 33: surroundings: fields, scrub, distant trees, low ridges, haze",
+  "next_hint": "Loop 34: panorama renderer: CPU equirect per hotspot",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -51,7 +51,8 @@
     "loop-29": "13640a9",
     "loop-30": "247c135",
     "loop-31": "86e0761",
-    "loop-32": "552a392"
+    "loop-32": "552a392",
+    "loop-33": "918ae8c"
   },
   "user_feedback": [
     {
