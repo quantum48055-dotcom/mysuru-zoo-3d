@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 340" font-family="system-ui, sans-serif" font-size="12">
+<style>.bg{fill:#fff}.ink{fill:#333}.dim{fill:#666}.grid{stroke:#e3e3e3}.line{stroke:#2a78d6}.dot{fill:#2a78d6}@media (prefers-color-scheme:dark){.bg{fill:#161b22}.ink{fill:#e6e6e6}.dim{fill:#a0a0a0}.grid{stroke:#30363d}.line{stroke:#5a9ff0}.dot{fill:#5a9ff0}}</style>
+<rect class="bg" width="860" height="340"/><text class="ink" x="44" y="22" font-size="15" font-weight="600">Score per loop, out of 100</text>
+<line class="grid" x1="44" x2="840" y1="300.0" y2="300.0"/><text class="dim" x="36" y="304.0" text-anchor="end">0</text>
+<line class="grid" x1="44" x2="840" y1="235.0" y2="235.0"/><text class="dim" x="36" y="239.0" text-anchor="end">25</text>
+<line class="grid" x1="44" x2="840" y1="170.0" y2="170.0"/><text class="dim" x="36" y="174.0" text-anchor="end">50</text>
+<line class="grid" x1="44" x2="840" y1="105.0" y2="105.0"/><text class="dim" x="36" y="109.0" text-anchor="end">75</text>
+<line class="grid" x1="44" x2="840" y1="40.0" y2="40.0"/><text class="dim" x="36" y="44.0" text-anchor="end">100</text>
+<text class="dim" x="190.2" y="324" text-anchor="middle">10</text>
+<text class="dim" x="352.7" y="324" text-anchor="middle">20</text>
+<text class="dim" x="515.1" y="324" text-anchor="middle">30</text>
+<text class="dim" x="677.6" y="324" text-anchor="middle">40</text>
+<text class="dim" x="840.0" y="324" text-anchor="middle">50</text>
+<text class="dim" x="44.0" y="324" text-anchor="middle">1</text><text class="dim" x="70" y="324">loop</text>
+<polyline class="line" fill="none" stroke-width="2" points="44.0,261.0 60.2,261.0 76.5,237.6 92.7,180.4 109.0,172.6 125.2,167.4 141.5,162.2 157.7,157.0 174.0,151.8 190.2,144.0 206.4,138.8 222.7,138.8 238.9,138.8 255.2,138.8 271.4,136.2 287.7,133.6 303.9,128.4 320.2,128.4 336.4,125.8 352.7,125.8 368.9,120.6 385.1,115.4 401.4,112.8 417.6,110.2 433.9,107.6 450.1,94.6 466.4,81.6 482.6,81.6 498.9,68.6"/>
+<circle class="dot" cx="44.0" cy="261.0" r="3"><title>Loop 1: 15</title></circle>
+<circle class="dot" cx="60.2" cy="261.0" r="3"><title>Loop 2: 15</title></circle>
+<circle class="dot" cx="76.5" cy="237.6" r="3"><title>Loop 3: 24</title></circle>
+<circle class="dot" cx="92.7" cy="180.4" r="3"><title>Loop 4: 46</title></circle>
+<circle class="dot" cx="109.0" cy="172.6" r="3"><title>Loop 5: 49</title></circle>
+<circle class="dot" cx="125.2" cy="167.4" r="3"><title>Loop 6: 51</title></circle>
+<circle class="dot" cx="141.5" cy="162.2" r="3"><title>Loop 7: 53</title></circle>
+<circle class="dot" cx="157.7" cy="157.0" r="3"><title>Loop 8: 55</title></circle>
+<circle class="dot" cx="174.0" cy="151.8" r="3"><title>Loop 9: 57</title></circle>
+<circle class="dot" cx="190.2" cy="144.0" r="3"><title>Loop 10: 60</title></circle>
+<circle class="dot" cx="206.4" cy="138.8" r="3"><title>Loop 11: 62</title></circle>
+<circle class="dot" cx="222.7" cy="138.8" r="3"><title>Loop 12: 62</title></circle>
+<circle class="dot" cx="238.9" cy="138.8" r="3"><title>Loop 13: 62</title></circle>
+<circle class="dot" cx="255.2" cy="138.8" r="3"><title>Loop 14: 62</title></circle>
+<circle class="dot" cx="271.4" cy="136.2" r="3"><title>Loop 15: 63</title></circle>
+<circle class="dot" cx="287.7" cy="133.6" r="3"><title>Loop 16: 64</title></circle>
+<circle class="dot" cx="303.9" cy="128.4" r="3"><title>Loop 17: 66</title></circle>
+<circle class="dot" cx="320.2" cy="128.4" r="3"><title>Loop 18: 66</title></circle>
+<circle class="dot" cx="336.4" cy="125.8" r="3"><title>Loop 19: 67</title></circle>
+<circle class="dot" cx="352.7" cy="125.8" r="3"><title>Loop 20: 67</title></circle>
+<circle class="dot" cx="368.9" cy="120.6" r="3"><title>Loop 21: 69</title></circle>
+<circle class="dot" cx="385.1" cy="115.4" r="3"><title>Loop 22: 71</title></circle>
+<circle class="dot" cx="401.4" cy="112.8" r="3"><title>Loop 23: 72</title></circle>
+<circle class="dot" cx="417.6" cy="110.2" r="3"><title>Loop 24: 73</title></circle>
+<circle class="dot" cx="433.9" cy="107.6" r="3"><title>Loop 25: 74</title></circle>
+<circle class="dot" cx="450.1" cy="94.6" r="3"><title>Loop 26: 79</title></circle>
+<circle class="dot" cx="466.4" cy="81.6" r="3"><title>Loop 27: 84</title></circle>
+<circle class="dot" cx="482.6" cy="81.6" r="3"><title>Loop 28: 84</title></circle>
+<circle class="dot" cx="498.9" cy="68.6" r="3"><title>Loop 29: 89</title></circle>
+<polyline class="line" fill="none" stroke-width="2" points="515.1,107.6 531.3,105.0 547.6,99.8 563.8,97.2 580.1,97.2 596.3,84.2 612.6,81.6 628.8,81.6 645.1,76.4 661.3,76.4 677.6,73.8 693.8,73.8 710.0,71.2 726.3,68.6 742.5,68.6 758.8,66.0 775.0,63.4 791.3,60.8"/>
+<circle class="dot" cx="515.1" cy="107.6" r="3"><title>Loop 30: 74</title></circle>
+<circle class="dot" cx="531.3" cy="105.0" r="3"><title>Loop 31: 75</title></circle>
+<circle class="dot" cx="547.6" cy="99.8" r="3"><title>Loop 32: 77</title></circle>
+<circle class="dot" cx="563.8" cy="97.2" r="3"><title>Loop 33: 78</title></circle>
+<circle class="dot" cx="580.1" cy="97.2" r="3"><title>Loop 34: 78</title></circle>
+<circle class="dot" cx="596.3" cy="84.2" r="3"><title>Loop 35: 83</title></circle>
+<circle class="dot" cx="612.6" cy="81.6" r="3"><title>Loop 36: 84</title></circle>
+<circle class="dot" cx="628.8" cy="81.6" r="3"><title>Loop 37: 84</title></circle>
+<circle class="dot" cx="645.1" cy="76.4" r="3"><title>Loop 38: 86</title></circle>
+<circle class="dot" cx="661.3" cy="76.4" r="3"><title>Loop 39: 86</title></circle>
+<circle class="dot" cx="677.6" cy="73.8" r="3"><title>Loop 40: 87</title></circle>
+<circle class="dot" cx="693.8" cy="73.8" r="3"><title>Loop 41: 87</title></circle>
+<circle class="dot" cx="710.0" cy="71.2" r="3"><title>Loop 42: 88</title></circle>
+<circle class="dot" cx="726.3" cy="68.6" r="3"><title>Loop 43: 89</title></circle>
+<circle class="dot" cx="742.5" cy="68.6" r="3"><title>Loop 44: 89</title></circle>
+<circle class="dot" cx="758.8" cy="66.0" r="3"><title>Loop 45: 90</title></circle>
+<circle class="dot" cx="775.0" cy="63.4" r="3"><title>Loop 46: 91</title></circle>
+<circle class="dot" cx="791.3" cy="60.8" r="3"><title>Loop 47: 92</title></circle>
+<polyline class="line" fill="none" stroke-width="2" points="807.5,68.6"/>
+<circle class="dot" cx="807.5" cy="68.6" r="3"><title>Loop 48: 89</title></circle>
+<polyline class="line" fill="none" stroke-width="2" points="823.8,76.4 840.0,81.6"/>
+<circle class="dot" cx="823.8" cy="76.4" r="3"><title>Loop 49: 86</title></circle>
+<circle class="dot" cx="840.0" cy="81.6" r="3"><title>Loop 50: 84</title></circle>
+<line class="grid" stroke-dasharray="3 3" x1="507.0" x2="507.0" y1="40" y2="300"/><text class="dim" x="501.0" y="286" text-anchor="end">Loop 30: stricter picture scale</text>
+<line class="grid" stroke-dasharray="3 3" x1="799.4" x2="799.4" y1="40" y2="300"/><text class="dim" x="793.4" y="268" text-anchor="end">Loops 48 and 49: scale corrected again</text>
+<text class="ink" x="840.0" y="105.6" text-anchor="end" font-weight="600">84</text></svg>
