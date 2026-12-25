@@ -201,6 +201,63 @@ def town(palace, mats, zones, ctx_lite):
     return bmesh_object("bg_town", bm, [mats["terrain"]], (0.0, 0.0, 0.0), "bg"), placed
 
 
+def hedges(zones, mat):
+    """Loop 46: low uneven hedges along about half of the field edges within 1.1 km of the zoo, so the fields have crisp borders."""
+    bm = bmesh.new()
+    col = bm.verts.layers.float_color.new("Col")
+    count, step = 0, 9.0
+
+    def open_ground(x, y):
+        return (zone_gap(x, y, zones) > 40 and x > ROAD_X + 150 and y > -260)
+    for di in range(-3, 3):
+        for dj in range(-3, 3):
+            turn = 0.5 * (terrain.hashed(di, dj, 61) - 0.5)
+            c, s = math.cos(turn), math.sin(turn)
+            cx, cy = (di - 0.37 + 0.5) * 700.0, (dj - 0.61 + 0.5) * 640.0
+            u0, v0 = cx * c + cy * s, -cx * s + cy * c
+            lines = []
+            for j in range(math.floor((v0 - 480) / PLOT[1]), math.floor((v0 + 480) / PLOT[1]) + 1):
+                off = PLOT[0] * terrain.hashed(j, di, 62)
+                for i in range(math.floor((u0 + off - 520) / PLOT[0]), math.floor((u0 + off + 520) / PLOT[0]) + 1):
+                    a = (i * PLOT[0] - off, j * PLOT[1])
+                    if terrain.hashed(i * 3 + di, j * 5 + dj, 67) < 0.55:
+                        lines.append((a, (a[0] + PLOT[0], a[1])))
+                    if terrain.hashed(i * 7 + di, j * 3 + dj, 68) < 0.5:
+                        lines.append((a, (a[0], a[1] + PLOT[1])))
+            for a, b in lines:
+                n = round(math.dist(a, b) / step)
+                prev = None
+                for k in range(n + 1):
+                    t = k / n
+                    wob = 1.6 * (terrain.hashed(k, round(a[0] + a[1]), 72) - 0.5)
+                    u, v = a[0] + (b[0] - a[0]) * t + wob, a[1] + (b[1] - a[1]) * t + wob
+                    x, y = u * c - v * s, u * s + v * c
+                    if (math.floor(x / 700.0 + 0.37), math.floor(y / 640.0 + 0.61)) != (di, dj) or math.hypot(x - 150, y - 100) > 1100 or not open_ground(x, y) or terrain.hashed(k, round(a[0] * 3 + a[1]), 73) < 0.12:   # gaps
+                        prev = None
+                        continue
+                    z, tall = height(x, y, zones), 0.9 + 2.0 * terrain.hashed(round(x), round(y), 69)
+                    dx, dy = (b[0] - a[0]) / math.dist(a, b), (b[1] - a[1]) / math.dist(a, b)
+                    px, py = -(dx * s + dy * c) * 1.6, (dx * c - dy * s) * 1.6
+                    wide = 0.7 + 0.7 * terrain.hashed(round(y), round(x), 74)
+                    px, py = px * wide, py * wide
+                    tone = 0.75 + 0.6 * terrain.hashed(round(x), round(y), 70)
+                    row = [((x + px, y + py, z - 0.3), 0.6), ((x + px * 0.1, y + py * 0.1, z + tall), 1.25), ((x - px, y - py, z - 0.3), 0.6)]
+                    if prev:
+                        for m in (0, 1):
+                            vs = []
+                            for (p, g), tn in ((prev[0][m], prev[1]), (row[m], tone), (row[m + 1], tone), (prev[0][m + 1], prev[1])):
+                                w = bm.verts.new(p)
+                                w[col] = (0.085 * g * tn, 0.150 * g * tn, 0.038 * g * tn, 1.0)
+                                vs.append(w)
+                            f = bm.faces.new(vs)
+                            f.normal_update()
+                            if f.normal.z < 0:
+                                f.normal_flip()
+                        count += 1
+                    prev = (row, tone)
+    return bmesh_object("bg_hedges", bm, [mat], (0.0, 0.0, 0.0), "bg"), count
+
+
 def far_tree_sites(zones, houses, palace, cams):
     rng = random.Random(zlib.crc32(b"far trees"))
     out = []
@@ -240,6 +297,10 @@ def build(data, ctx):
     palace = next(lm["pos"] for lm in layout["landmarks"] if lm["id"] == "lm_mysore_palace")
     houses_obj, houses = town(palace, mats, zones, ctx["lite"])
     ctx["objects"] += [near_plain(zones, mats["terrain"], CELL * (2 if ctx["lite"] else 1)), far_plain(mats["terrain"]), road(mats), houses_obj]
+    if not ctx["lite"]:
+        hedge_obj, n = hedges(zones, mats["terrain"])
+        ctx["objects"].append(hedge_obj)
+        print(f"HEDGES {n} pieces")
     cams = [c["position"] for c in data["tour"]["eval_cameras"] + data["tour"]["check_cameras"]]
     ctx["far_trees"] = [(x, y, height(x, y, zones)) for x, y in far_tree_sites(zones, houses, palace, cams)]
     print("SURROUND_REPORT " + str({"houses": len(houses), "far_trees": len(ctx["far_trees"])}))

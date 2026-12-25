@@ -1,6 +1,6 @@
 """Loop 44: planted beds on the lawns and stone planters on the forecourt, from data/layout.json "gardens".
 
-Each entry: {"kind": "bed" | "planter", "pos": [x, y], "size": [length, width], "turn_deg": angle}. The plants are instances
+Each entry: {"kind": "bed" | "planter" | "lamp" | "bench", "pos": [x, y], "size": [length, width], "turn_deg": angle}. The plants are instances
 of the flora prototypes, so they add triangles but no draw calls; soil, stones and boxes are one object per zone.
 Loop 45 adds shade trees and shrubs inside the pens. A bed that overlaps a path, a footprint, the lake or a trunk fails the build.
 """
@@ -84,6 +84,32 @@ def planter(bm, col, g, at, z, rng):
     return [((v, 0.0, z + 0.58) if ha >= hb else (0.0, v, z + 0.58)) for v in line]
 
 
+def lamp(bm, col, g, at, z, rng):
+    """Garden lamp: stone foot, dark pole, a pale globe under a small cap."""
+    x, y = g["pos"]
+    iron = (0.035, 0.04, 0.04)
+    block(bm, col, x - 0.22, y - 0.22, z, x + 0.22, y + 0.22, z + 0.35, STONE, 0)
+    block(bm, col, x - 0.05, y - 0.05, z + 0.35, x + 0.05, y + 0.05, z + 3.3, iron, 1)
+    block(bm, col, x - 0.17, y - 0.17, z + 3.3, x + 0.17, y + 0.17, z + 3.72, (0.85, 0.80, 0.66), 1)
+    block(bm, col, x - 0.24, y - 0.24, z + 3.72, x + 0.24, y + 0.24, z + 3.80, iron, 1)
+    return []
+
+
+def bench(bm, col, g, at, z, rng):
+    """Stone-ended timber bench along its size[0]."""
+    x, y = g["pos"]
+    ha, hb = g["size"][0] / 2, g["size"][1] / 2
+    along = ha >= hb
+    for e in (-0.8, 0.8):
+        cx, cy = (x + e * ha, y) if along else (x, y + e * hb)
+        block(bm, col, cx - (0.12 if along else ha * 0.9), cy - (hb * 0.9 if along else 0.12), z, cx + (0.12 if along else ha * 0.9), cy + (hb * 0.9 if along else 0.12), z + 0.40, STONE, 0)
+    block(bm, col, x - ha, y - hb, z + 0.40, x + ha, y + hb, z + 0.47, (0.26, 0.15, 0.075), 1)
+    return []
+
+
+MAKERS = {"bed": bed, "planter": planter, "lamp": lamp, "bench": bench}
+
+
 def pen_trees(data, ctx):
     """Loop 45: one to three shade trees and a few shrubs inside every pen, near its edges and clear of the animals,
     their ponds and wallows, the house and the 360 view's line of sight. Same sites in the full and the phone build."""
@@ -136,7 +162,7 @@ def build(data, ctx):
         if zone not in ctx["zones"]:
             continue
         at, rng = mapper(g), random.Random(zlib.crc32(b"garden:%d" % i))
-        reach = max(g["size"]) / 2
+        reach = max(g.get("size", [0.5])) / 2
         if g["kind"] == "bed":
             rim = [at(g["size"][0] / 2 * 1.1 * math.cos(k * 0.52), g["size"][1] / 2 * 1.1 * math.sin(k * 0.52)) for k in range(12)]
             bad = [p for p in rim + [tuple(g["pos"])] if not free(p, 0.3)]
@@ -147,8 +173,8 @@ def build(data, ctx):
             bm = bmesh.new()
             meshes[zone] = (bm, bm.verts.layers.float_color.new(TERRAIN_ATTR))
         bm, col = meshes[zone]
-        z = PLAZA_Z if g["kind"] == "planter" else terrain.ground_z(*g["pos"], lake)
-        spots = (planter if g["kind"] == "planter" else bed)(bm, col, g, at, z, rng)
+        z = PLAZA_Z if g["kind"] != "bed" else terrain.ground_z(*g["pos"], lake)
+        spots = MAKERS[g["kind"]](bm, col, g, at, z, rng)
         for k, (a, b, top) in enumerate(spots):
             bloom = (k + i) % 5 < 2
             s = rng.uniform(0.30, 0.42) if bloom else rng.uniform(0.40, 0.58)

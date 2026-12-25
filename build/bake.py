@@ -21,9 +21,10 @@ KEEP = {"mat_water_vc", "mat_netting", "mat_water"}
 
 
 INSTANCED = ("plant_", "patch_")       # prototype meshes shared by many objects: finished in treekit / verges
-DETAIL = (("ground_", "turf"), ("verge_", "soil"), ("floor_", "soil"))   # object name prefix -> detail texture
+DETAIL = (("ground_", "turf"), ("verge_", "soil"), ("floor_", "soil"), ("lm_chamundi", "turf"))   # object name prefix -> detail texture
 
 
+TILE_M = {"lm_chamundi_hills": 420.0}      # loop 46: the lawn tile blown up reads as forest and clearings from 3 km
 MASONRY = {"mat_stone", "mat_stone_base", "mat_stone_trim", "mat_stone_panel", "mat_paving", "mat_earth"}
 
 PLAIN = ("props_", "bg_")          # small or far objects: not worth a second draw call
@@ -117,7 +118,7 @@ def build(data, ctx):
             mat, gain, size_m = detail[tex] if tex else (solid, (1.0, 1.0, 1.0), 0.0)
             a, b, stone = fold(obj, mat, flat, gain, None if tex or obj.name.startswith(PLAIN) else detail["masonry"][:2])
             if tex or stone:
-                box_uv(obj, size_m or detail["masonry"][2], warp=bool(tex))
+                box_uv(obj, TILE_M.get(obj.name) or size_m or detail["masonry"][2], warp=bool(tex))
             before, after = before + a, after + b
     print(f"BAKE slots {before} -> {after}")
     return ctx

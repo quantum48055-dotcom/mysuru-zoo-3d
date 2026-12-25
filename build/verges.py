@@ -18,7 +18,7 @@ from meshkit import bmesh_object
 EARTH = (0.235, 0.165, 0.095)
 VERGE_STEP, VERGE_W = 1.6, (0.35, 1.25)         # metres along the kerb, width range of the worn strip
 VERGE_Z, VERGE_TUCK = 0.015, -0.05
-PATCH_PER_M_VERGE = 0.30                        # grass patches per metre of kerb and side
+PATCH_PER_M_VERGE = 0.27                        # grass patches per metre of kerb and side
 LAWN_GROUPS = 260                               # loose groups of 2-6 patches over the zoo lawn
 CAMERA_GROUPS, CAMERA_R = 110, 95.0             # extra groups in front of each low camera
 FANS = 9                                        # blade fans per patch

@@ -48,13 +48,23 @@ def normal_map(height, strength):
 
 
 def turf(rng):
-    """Short lawn: overlapping blades, dry blades mixed in, darker thatch between, soft clover patches."""
-    h, v = strokes(rng, PX, 26000, (7, 19), 1.0, 2.4)
-    patch = periodic_noise(rng, PX, 1.6, 5.0, 24.0)   # no slower waves: they would show the tiling
-    lum = 0.25 + 0.52 * h + 0.22 * (v - 0.5) + 0.055 * patch
-    dry = np.clip((v - 0.80) * 5.0, 0, 1) * 0.5 + np.clip(patch - 1.2, 0, 1) * 0.12
-    rgb = np.dstack([lum * (0.92 + 0.42 * dry), lum * (1.0 + 0.02 * dry), lum * (0.86 - 0.10 * dry)])
-    return rgb, normal_map(h + 0.10 * patch, 1.7)
+    """Lawn, 12 m and 1024 px (loop 46): overlapping blades over dark thatch, with crisp-edged patches that also read from
+    the air: straw where it is dry, dark clover, and small bare spots."""
+    px = 1024
+    h, v = strokes(rng, px, 95000, (5, 14), 0.9, 2.4)
+    big, mid = periodic_noise(rng, px, 1.9, 3.0, 40.0), periodic_noise(rng, px, 1.7, 5.0, 60.0)
+    fine = periodic_noise(rng, px, 0.8, 30.0, 200.0)
+
+    def patch(n, edge, soft):
+        return np.clip((n + 0.22 * fine - edge) / soft, 0, 1)
+    straw, clover, bare = patch(big, 0.5, 0.6), patch(-mid, 0.75, 0.35), patch(mid, 2.15, 0.4) * 0.8
+    lum = 0.26 + 0.50 * h + 0.20 * (v - 0.5) + 0.02 * fine
+    dry = np.clip(straw + np.clip((v - 0.80) * 5.0, 0, 1) * 0.45, 0, 1)
+    rgb = np.dstack([lum * (0.90 + 0.62 * dry), lum * (0.98 + 0.12 * dry), lum * (0.84 - 0.06 * dry)])
+    rgb *= (1.0 - 0.40 * clover * (1 - straw))[..., None]
+    soil_rgb = np.dstack([0.78 + 0.05 * fine, 0.60 + 0.04 * fine, 0.44 + 0.03 * fine])
+    rgb = rgb * (1 - bare[..., None]) + soil_rgb * bare[..., None]
+    return rgb, normal_map(h * (1 - 0.8 * bare) + 0.10 * mid, 1.5)
 
 
 def soil(rng):
@@ -87,7 +97,7 @@ def masonry(rng):
     return rgb, normal_map(1.6 * round_ + 0.05 * grain - 0.4 * pits, 0.8)
 
 
-TILES = {"masonry": {"make": masonry, "size_m": 2.4}, "turf": {"make": turf, "size_m": 4.0}, "soil": {"make": soil, "size_m": 4.4}}
+TILES = {"masonry": {"make": masonry, "size_m": 2.4}, "turf": {"make": turf, "size_m": 12.0}, "soil": {"make": soil, "size_m": 4.4}}
 
 
 def draw_leaf(rgba, depth, cx, cy, ang, length, width, value, z, box, rib=0.18):
@@ -157,9 +167,10 @@ def to_srgb(lin):
 
 
 def image(name, rgb, colour):
-    img = bpy.data.images.new(name, PX, PX, alpha=False)
+    n = rgb.shape[0]
+    img = bpy.data.images.new(name, n, n, alpha=False)
     img.colorspace_settings.name = "sRGB" if colour else "Non-Color"
-    px = np.ones((PX, PX, 4), dtype=np.float32)
+    px = np.ones((n, n, 4), dtype=np.float32)
     px[:, :, :3] = np.round((to_srgb(rgb) if colour else np.clip(rgb, 0, 1)) * 255) / 255
     img.pixels.foreach_set(px.ravel())
     img.pack()
