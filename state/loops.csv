@@ -45,3 +45,4 @@ loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,build_s,notes
 44,P5,"Leafier trees, forecourt planters and flower beds; L4 check-in recorded without stopping",89,G1G2G3,KEEP,4.452,130,1428683,18.92,Visual unchanged at 24; fewer triangles
 45,P6,"Pens with shade trees, shrubs, trails and churned wallows; town houses with windows, doors and garden trees",90,G1G2G3,KEEP,4.768,130,1482821,27.49,Tree spots corrected after scoring
 46,P6,"Crisp ground: new lawn tile, field hedges, wooded hill, forecourt lamps and benches",91,G1G2G3,KEEP,5.216,131,1475975,21.29,Third scoring gave 26 after two at 25
+47,P6,"Earth banks and moat plants for every pen, ripple normals on water, town ground tones",92,G1G2G3,KEEP,5.667,131,1485180,20.88,Ripple strength halved after scoring
