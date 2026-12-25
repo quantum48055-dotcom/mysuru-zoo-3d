@@ -1,24 +1,24 @@
 {
-  "loop": 26,
+  "loop": 27,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
-  "phase": "P3",
+  "phase": "P4",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T13:06:45Z",
-    "loop": 26
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 25,
-    "score": 74,
-    "commit": "8dcf997"
+    "loop": 26,
+    "score": 79,
+    "commit": "410ff83"
   },
   "best": {
-    "loop": 25,
-    "score": 74,
-    "commit": "8dcf997"
+    "loop": 26,
+    "score": 79,
+    "commit": "410ff83"
   },
-  "next_hint": "Loop 26 (P4 moved up): guided tour from a spline in data/tour.json, followed in the viewer (play/pause). See state/loop_25.md re-plan.",
+  "next_hint": "Loop 27: hotspot card per enclosure, data in species.json/layout.json, click a marker or animal to fly there",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -44,7 +44,8 @@
     "loop-22": "b3dd538",
     "loop-23": "7ef3b81",
     "loop-24": "01e7bc8",
-    "loop-25": "8dcf997"
+    "loop-25": "8dcf997",
+    "loop-26": "410ff83"
   },
   "user_feedback": [
     {
