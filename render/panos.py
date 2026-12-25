@@ -57,6 +57,8 @@ def use_device(scene, device):
     if not found:
         raise SystemExit(f"no {device} device found; run on a GPU runtime or pass --device CPU")
     scene.cycles.device = "GPU"
+    if hasattr(scene.cycles, "denoising_use_gpu"):
+        scene.cycles.denoising_use_gpu = True
     return device + " " + found[0].name
 
 
