@@ -18,9 +18,9 @@ sys.path.insert(0, os.path.join(ROOT, "build"))
 
 import bpy  # noqa: E402
 
-import terrain, surroundings, backdrops, landmarks, paths, enclosures, verges, flora, props, fauna, materials, bake, export  # noqa: E402,E401
+import terrain, surroundings, backdrops, landmarks, paths, enclosures, verges, flora, gardens, props, fauna, materials, bake, export  # noqa: E402,E401
 
-STEPS = [materials, terrain, surroundings, backdrops, landmarks, paths, enclosures, verges, flora, props, fauna, bake]
+STEPS = [materials, terrain, surroundings, backdrops, landmarks, paths, enclosures, verges, flora, gardens, props, fauna, bake]
 
 
 def parse_args(argv):

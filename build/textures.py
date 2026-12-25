@@ -117,14 +117,14 @@ def leaf_atlas(rng):
     n, h = 1024, 512
     rgba, depth = np.zeros((n, n, 4)), np.full((n, n), -1.0)
     rgba[:, :, 0:3] = (0.45, 0.48, 0.36)           # colour under the cut-out, so mip levels do not go black
-    for (bx, by), count, ln, wd in (((0, h), 640, (36, 62), 0.46), ((h, h), 1150, (22, 38), 0.44)):
+    for (bx, by), count, ln, wd in (((0, h), 190, (44, 78), 0.40), ((h, h), 340, (30, 52), 0.38)):
         for k in range(count):
-            a, r = rng.uniform(0, 2 * np.pi), 200 * np.sqrt(rng.uniform(0, 1))
+            a, r = rng.uniform(0, 2 * np.pi), 215 * rng.uniform(0, 1) ** 0.62      # loop 44: thinner towards the edge, sky shows through
             length = rng.uniform(*ln)
             lean = a + rng.uniform(-1.1, 1.1)
             draw_leaf(rgba, depth, bx + 256 + r * np.cos(a) * 0.92, by + 256 + r * np.sin(a) * 0.92, lean, min(length, 1.05 * (250 - 0.92 * r) + 18),
                       length * wd, rng.uniform(0.28, 1.0), rng.uniform(0, 1), (bx + 3, by + 3, bx + h - 3, by + h - 3))
-    for k in range(520):                              # narrow leaves hang from the top edge downwards
+    for k in range(260):                              # narrow leaves hang from the top edge downwards
         x, y = rng.uniform(20, h - 20), rng.uniform(150, h - 8)
         length = rng.uniform(60, 120)
         draw_leaf(rgba, depth, x, y, -np.pi / 2 + rng.uniform(-0.45, 0.45), min(length, y - 4), 11, rng.uniform(0.28, 1.0), rng.uniform(0, 1), (3, 3, h - 3, h - 3), 0.3)

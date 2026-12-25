@@ -746,6 +746,7 @@ def build(data, ctx):
     atlas, mean = textures.make_leaf_atlas(ctx["seed"])
     leafy = make_leafy("mat_leaves", TERRAIN_ATTR, atlas)
     protos = treekit.prototypes(leafy, tuple(1.0 / m for m in mean), ctx["lite"], ctx["seed"])
+    ctx["protos"] = protos
     objs, report = island_clumps(data["layout"], protos, ctx["zones"])
     more, report["mainland"] = mainland(data, ctx, protos)
     for k, p in enumerate(ctx.get("far_trees", [])[::3 if ctx["lite"] else 1]):

@@ -112,7 +112,7 @@ def clip_out_of(pts, rect):
         return pts + [pts[0]]
     start = ins.index(True)
     order = [(start + k) % n for k in range(n)]
-    best, cur = [], []
+    best, cur, cur_prev = [], [], start
     for idx in order + [start]:
         if ins[idx]:
             if cur:

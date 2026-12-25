@@ -76,6 +76,9 @@ def shade(tint, z01, out01, jitter):
     return tuple(min(1.0, x * ao) for x in c) + (1.0,)
 
 
+CORE_DARK = 0.26        # loop 44: the solid core sits in the shade of the leaf cards
+
+
 def lobe(part, rng, c, r, mid, zr, tint, level, bump=0.16):
     """One displaced sphere of the core. c centre, r = (rx, ry, rz), mid crown middle, zr = (z low, z high)."""
     vs, fs = sphere(level)
@@ -90,13 +93,13 @@ def lobe(part, rng, c, r, mid, zr, tint, level, bump=0.16):
         p = [pts[i] for i in f]
         uv = [cell_uv("solid", 0.5 + 0.49 * math.sin(2.4 * vs[i].x + 1.3 * vs[i].y), 0.5 + 0.49 * math.sin(2.1 * vs[i].z + 0.9 * vs[i].y)) for i in f]
         nrm = [((q - mid).normalized() * 0.6 + vs[i] * 0.4).normalized() for q, i in zip(p, f)]
-        col = [shade(tint, (q.z - zr[0]) / (zr[1] - zr[0]), 0.0, jit - 0.10) for q in p]
+        col = [shade(tint, (q.z - zr[0]) / (zr[1] - zr[0]), 0.0, jit - CORE_DARK) for q in p]
         add_face(part, p, uv, col, nrm)
 
 
 def card(part, rng, p, n, size, mid, zr, tint, cell, tall=1.0, down=False):
     """A leaf-cluster quad at p facing roughly n."""
-    n = (n + Vector((rng.uniform(-.45, .45), rng.uniform(-.45, .45), rng.uniform(-.25, .45)))).normalized()
+    n = (n + Vector((rng.uniform(-.75, .75), rng.uniform(-.75, .75), rng.uniform(-.4, .6)))).normalized()
     side = n.cross(Vector((0, 0, 1)))
     side = side.normalized() if side.length > 0.05 else Vector((1, 0, 0))
     up = side.cross(n).normalized()
@@ -172,7 +175,7 @@ def lobes_for(kind, rng):
     return out
 
 
-CARDS = {"round": (150, 0.24), "wide": (150, 0.21), "column": (110, 0.30), "bamboo": (110, 0.26), "shrub": (26, 0.36), "bloom": (30, 0.34)}
+CARDS = {"round": (165, 0.25), "wide": (155, 0.225), "column": (140, 0.25), "bamboo": (110, 0.26), "shrub": (26, 0.36), "bloom": (30, 0.34)}
 ASPECT = {"round": 3.1, "wide": 2.0, "column": 5.9, "bamboo": 3.4, "shrub": 0.75, "bloom": 0.75}   # typical h / r
 
 
@@ -188,9 +191,9 @@ def crown_plant(kind, rng, tint, lite):
     zz = (zr[0] * asp, zr[1] * asp)
     low = kind in ("shrub", "bloom")
     for c, r in real:
-        lobe(part, rng, c, [v * (1.0 if lite else 0.93) for v in r], mid, zz, tint, 1 if (lite or low) else 2 if r[0] > 0.6 else 1)
+        lobe(part, rng, c, [v * (1.0 if lite else 0.95 if low else 0.86) for v in r], mid, zz, tint, 1)
     n_cards, size = CARDS[kind]
-    n_cards = 0 if lite and low else n_cards // 7 if lite else n_cards
+    n_cards = 0 if lite and low else n_cards // 12 if lite else n_cards
     size *= 1.35 if lite else 1.0
     got = 0
     for _ in range(n_cards * 12):
