@@ -36,3 +36,4 @@ loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,build_s,notes
 35,P5,"360 degree views open from every card (16 CPU-preview panoramas, loaded on click, look around by drag, keys and wheel)",83,G1G2G3,KEEP,3.362,109,1374497,11.57,"scene unchanged; web 20: tour, hotspots, LOD, panos"
 36,P2,"Rounder animals with markings; orangutans, pelicans and spoonbills in the empty pens",84,G1G2G3,KEEP,3.844,109,1443663,16.45,Animals read as species up close; still specks from the main cameras; apes lack clear heads
 37,P4,Loading screen with real progress and retry; About panel with honest sources and map credit,84,G1G2G3,KEEP,3.844,109,1443663,18.15,"Scene unchanged; no OpenStreetMap data in the build, panel says so"
+38,P2,"Gateway plinth, cornice, niches and frieze on the approved outline; masonry texture on stone and paving; map boards",86,G1G2G3,KEEP,4.128,128,1449415,16.4,"Forecourt joints doubled, gate front shaded"

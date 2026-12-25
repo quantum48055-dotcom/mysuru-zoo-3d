@@ -1,24 +1,24 @@
 {
-  "loop": 38,
+  "loop": 39,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
-  "phase": "P4",
+  "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T14:21:19Z",
-    "loop": 38
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 37,
-    "score": 84,
-    "commit": "8b4ed65"
+    "loop": 38,
+    "score": 86,
+    "commit": "956d18d"
   },
   "best": {
-    "loop": 36,
-    "score": 84,
-    "commit": "e4d7fd5"
+    "loop": 38,
+    "score": 86,
+    "commit": "956d18d"
   },
-  "next_hint": "Loop 38: gateway detail (plinth, cornice, joints, lettering) within the approved outline",
+  "next_hint": "Loop 39: cinematic.py flythrough along the tour spline, resumable, OptiX and CPU",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -56,7 +56,8 @@
     "loop-34": "0fdf0f3",
     "loop-35": "ebaf287",
     "loop-36": "e4d7fd5",
-    "loop-37": "8b4ed65"
+    "loop-37": "8b4ed65",
+    "loop-38": "956d18d"
   },
   "user_feedback": [
     {
