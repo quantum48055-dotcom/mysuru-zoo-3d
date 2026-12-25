@@ -11,7 +11,7 @@
       "max_pixel_ratio": 2,
       "min_pixel_ratio": 0.7,
       "shadow_map": 4096,
-      "bytes": 5215984
+      "bytes": 5666756
     },
     "phone": {
       "glb": "assets/zoo_phone.glb",
@@ -19,7 +19,7 @@
       "max_pixel_ratio": 1.5,
       "min_pixel_ratio": 0.6,
       "shadow_map": 2048,
-      "bytes": 2986016
+      "bytes": 3202608
     }
   },
   "data": {

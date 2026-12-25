@@ -97,6 +97,16 @@ def masonry(rng):
     return rgb, normal_map(1.6 * round_ + 0.05 * grain - 0.4 * pits, 0.8)
 
 
+def ripple(rng):
+    """Small wind ripples for every water surface: only the normal map is used."""
+    h = 0.6 * periodic_noise(rng, PX, 1.6, 6.0, 40.0) + 0.4 * periodic_noise(rng, PX, 1.4, 14.0, 90.0)
+    return np.ones((PX, PX, 3)), normal_map(h, 0.45)
+
+
+def make_ripple(seed):
+    return image("tex_ripple_n", ripple(np.random.default_rng([seed, 78]))[1], False)
+
+
 TILES = {"masonry": {"make": masonry, "size_m": 2.4}, "turf": {"make": turf, "size_m": 12.0}, "soil": {"make": soil, "size_m": 4.4}}
 
 

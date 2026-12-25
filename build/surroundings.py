@@ -64,6 +64,10 @@ def colour(x, y, zones):
         crop = tuple(p + (q - p) * 0.6 for p, q in zip(crop, (0.215, 0.205, 0.085)))
     k = 1.0 + 0.13 * terrain.value_noise(x, y, 60.0, 65) + 0.08 * terrain.value_noise(x, y, 27.0, 66)
     c = [v * k * (0.72 if edge < 7.0 else 1.0) for v in crop]
+    if -1950 < x < -500 and -820 < y < 1380:                          # loop 47: town ground, trodden earth, yards and weeds instead of crops
+        n = terrain.value_noise(x, y, 70.0, 75) + 0.5 * terrain.value_noise(x, y, 31.0, 76)
+        yard = (0.235, 0.165, 0.095) if n > 0.15 else (0.150, 0.165, 0.065)
+        c = [p + (q - p) * 0.75 * min(1.0, abs(n) * 2.5) for p, q in zip(c, yard)]
     d = zone_gap(x, y, zones)
     t = terrain.smooth(min(1.0, max(0.0, (d - 8.0) / 90.0)))
     c = [p + (q - p) * t for p, q in zip(base, c)]

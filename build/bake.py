@@ -24,6 +24,7 @@ INSTANCED = ("plant_", "patch_")       # prototype meshes shared by many objects
 DETAIL = (("ground_", "turf"), ("verge_", "soil"), ("floor_", "soil"), ("lm_chamundi", "turf"))   # object name prefix -> detail texture
 
 
+WATER_M = {"lm_karanji_lake": 34.0}            # other water shares its object's stone tile size
 TILE_M = {"lm_chamundi_hills": 420.0}      # loop 46: the lawn tile blown up reads as forest and clearings from 3 km
 MASONRY = {"mat_stone", "mat_stone_base", "mat_stone_trim", "mat_stone_panel", "mat_paving", "mat_earth"}
 
@@ -107,6 +108,7 @@ def build(data, ctx):
     solid = materials.make_vertex_colored("mat_solid", ATTR, roughness=0.92)
     ctx["materials"]["solid"] = solid
     flat = flat_colours()
+    materials.add_ripple(ctx["materials"]["water_vc"], textures.make_ripple(ctx["seed"]), 0.12)
     detail = {}
     for tex in textures.TILES:
         albedo, normal, mean, size_m = textures.make(tex, ctx["seed"])
@@ -117,6 +119,8 @@ def build(data, ctx):
             tex = detail_of(obj.name)
             mat, gain, size_m = detail[tex] if tex else (solid, (1.0, 1.0, 1.0), 0.0)
             a, b, stone = fold(obj, mat, flat, gain, None if tex or obj.name.startswith(PLAIN) else detail["masonry"][:2])
+            if any(m and m.name == "mat_water_vc" for m in obj.data.materials) and not (tex or stone):
+                box_uv(obj, WATER_M.get(obj.name, 6.0), warp=False)
             if tex or stone:
                 box_uv(obj, TILE_M.get(obj.name) or size_m or detail["masonry"][2], warp=bool(tex))
             before, after = before + a, after + b

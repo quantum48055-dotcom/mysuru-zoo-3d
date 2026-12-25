@@ -16,6 +16,7 @@ PRESETS = {
     "stone_trim": {"base_color": (0.74, 0.665, 0.53), "roughness": 0.85},    # loop 38: cornices, frames, copings
     "stone_panel": {"base_color": (0.60, 0.40, 0.235), "roughness": 0.88},   # loop 38: recessed panels, ochre sandstone
     "sign_water": {"base_color": (0.10, 0.27, 0.36), "roughness": 0.7},      # loop 38: lake on the entrance map boards
+    "palace": {"base_color": (0.66, 0.50, 0.29), "roughness": 0.9},         # loop 47: warm lit sandstone
     "bronze": {"base_color": (0.30, 0.20, 0.11), "roughness": 0.45, "metallic": 0.9},
     "earth": {"base_color": (0.26, 0.08, 0.04), "roughness": 0.97},     # loop 25: Mysuru red laterite
     "plaster": {"base_color": (0.78, 0.74, 0.66), "roughness": 0.9},
@@ -76,6 +77,16 @@ def make_detailed(name, attr, albedo, normal, roughness=0.95, bump=0.6):
     links.new(ntex.outputs["Color"], nmap.inputs["Color"])
     links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
+
+
+def add_ripple(mat, normal, strength):
+    """Loop 47: ripple normal map on an existing water material."""
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    tex, nmap = nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeNormalMap")
+    tex.image = normal
+    nmap.inputs["Strength"].default_value = strength
+    links.new(tex.outputs["Color"], nmap.inputs["Color"])
+    links.new(nmap.outputs["Normal"], nodes.get("Principled BSDF").inputs["Normal"])
 
 
 def make_leafy(name, attr, atlas, roughness=0.8):

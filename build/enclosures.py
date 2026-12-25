@@ -479,6 +479,52 @@ def pond_edge(bm, col, cx, cy, r, rng, lite):
                 v[col] = (0.09 * tone, 0.15 * tone, 0.04 * tone, 1.0)
 
 
+def earth_bank(bm, col, en, tone, rng, step=2.2):
+    """Loop 47: the pad ends in an uneven earth bank down to the moat instead of a cut edge, stained dark at the waterline."""
+    x0, y0, x1, y1 = pad_local(en)
+    pts = []
+    for (ax, ay), (bx, by), (nx, ny) in (((x0, y0), (x1, y0), (0, -1)), ((x1, y0), (x1, y1), (1, 0)), ((x1, y1), (x0, y1), (0, 1)), ((x0, y1), (x0, y0), (-1, 0))):
+        n = max(3, round(math.dist((ax, ay), (bx, by)) / step))
+        for k in range(n):
+            t = k / n
+            c = 0.5 if k == 0 else 1.0                                 # corners lean out diagonally
+            pts.append((ax + (bx - ax) * t, ay + (by - ay) * t, nx * c + (prev_n[0] * 0.5 if k == 0 and pts else 0), ny * c + (prev_n[1] * 0.5 if k == 0 and pts else 0)))
+        prev_n = (nx, ny)
+    rows = []
+    for x, y, nx, ny in pts:
+        a, b = rng.uniform(0.35, 0.85), rng.uniform(1.1, 2.2)
+        base, d = tone(x, y), rng.uniform(0.85, 1.1)
+        rows.append([((x - nx * 0.25, y - ny * 0.25, PAD_TOP + 0.02), base), ((x + nx * a, y + ny * a, PAD_TOP - rng.uniform(0.18, 0.34)), tuple(v * d for v in mix(base, WORN, 0.6))),
+                     ((x + nx * b, y + ny * b, WATER_TOP + 0.06), tuple(v * 1.1 for v in WALLOW)), ((x + nx * (b + 0.35), y + ny * (b + 0.35), WATER_TOP - 0.25), WET)])
+    for p, q in zip(rows, rows[1:] + rows[:1]):
+        for i in range(3):
+            vs = []
+            for pt, c in (p[i], p[i + 1], q[i + 1], q[i]):
+                v = bm.verts.new(pt)
+                v[col] = (*c, 1.0)
+                vs.append(v)
+            bm.faces.new(vs)
+
+
+def moat_plants(bm, col, en, rng):
+    """Loop 47: rafts of duckweed and lily pads on the still moat."""
+    w, d = en["size"]
+    x0, y0, x1, y1 = pad_local(en)
+    for _ in range(int((w + d) / 9)):
+        side = rng.randrange(4)
+        gap = en.get("moat_width", 6)
+        off = rng.uniform(2.6, gap - 0.9)
+        cx, cy = ((rng.uniform(-w / 2 + 2, w / 2 - 2), y0 - off) if side == 0 else (x1 + off, rng.uniform(-d / 2 + 2, d / 2 - 2)) if side == 1
+                  else (rng.uniform(-w / 2 + 2, w / 2 - 2), y1 + off) if side == 2 else (x0 - off, rng.uniform(-d / 2 + 2, d / 2 - 2)))
+        for lift in range(rng.randint(3, 7)):
+            px, py, r = cx + rng.gauss(0, 1.1 if side in (0, 2) else 0.35), cy + rng.gauss(0, 0.35 if side in (0, 2) else 1.1), rng.uniform(0.22, 0.62)
+            t, a0 = rng.uniform(0.75, 1.3), rng.uniform(0, 6.283)
+            vs = [bm.verts.new((px + r * rng.uniform(0.75, 1.1) * math.cos(a0 + k * 0.898), py + r * rng.uniform(0.75, 1.1) * math.sin(a0 + k * 0.898), WATER_TOP + 0.03 + 0.006 * lift)) for k in range(7)]
+            for v in vs:
+                v[col] = (0.105 * t, 0.185 * t, 0.045 * t, 1.0)
+            bm.faces.new(vs)
+
+
 def log(bm, col, cx, cy, hl, r, a):
     vs = part_verts(cone(bm, 0.0, 0.0, -hl, hl, r, r * 0.85, segments=8, mat_index=0))
     m = Matrix.Translation((cx, cy, PAD_TOP + r * 0.8)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "Y")
@@ -536,6 +582,9 @@ def floor(en, hab, mats, ctx_lite=False):
     bm = bmesh.new()
     col = bm.verts.layers.float_color.new(COL_ATTR)
     floor_grid(bm, col, en, hab, f, rng)
+    earth_bank(bm, col, en, tone_fn(en, hab, random.Random(zlib.crc32(("floor:%s" % en["id"]).encode()))), random.Random(zlib.crc32(("bank:%s" % en["id"]).encode())), 5.5 if ctx_lite else 2.2)
+    if not ctx_lite:
+        moat_plants(bm, col, en, random.Random(zlib.crc32(("moat:%s" % en["id"]).encode())))
     for b in f["rocks"]:
         boulder(bm, col, *b, rng)
     for p in f["pools"]:

@@ -47,7 +47,7 @@
   ],
   "close_cameras": [
     {"id": "close_walk", "name": "Unscored close view: eye level on the main path near the white tiger", "position": [-205, 139.3, 1.8], "target": [-150, 120, 2.2], "fov_deg": 65},
-    {"id": "close_pen", "name": "Unscored close view: visitor at the Asiatic elephant rail", "position": [-104, -127, 2.6], "target": [-100, -172, 1.2], "fov_deg": 55},
+    {"id": "close_pen", "name": "Unscored close view: visitor at the Asiatic elephant rail", "position": [-107, -127, 2.6], "target": [-100, -172, 1.2], "fov_deg": 55},
     {"id": "close_lake", "name": "Unscored close view: lakeside walk", "position": [255, 180, 1.8], "target": [262, 260, 2.0], "fov_deg": 65}
   ],
   "check_cameras": [

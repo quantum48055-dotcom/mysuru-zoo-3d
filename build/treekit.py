@@ -264,7 +264,7 @@ def far_plant(rng, tint):
     turn = rng.uniform(0, 6.28)
     for k in range(3):
         a = turn + k * 2.09
-        lobe(part, rng, Vector((0.36 * math.cos(a), 0.36 * math.sin(a), rng.uniform(0.55, 0.72) * asp)), [0.62, 0.62, 0.27 * asp], mid, zz, tint, 1)
+        lobe(part, rng, Vector((0.36 * math.cos(a), 0.36 * math.sin(a), rng.uniform(0.50, 0.70) * asp)), [0.66, 0.66, 0.31 * asp], mid, zz, tint, 1, bump=0.24)
     tube(part, [Vector((0, 0, -0.1)), Vector((0, 0, 0.5 * asp))], [0.13, 0.08], BARK["wide"], 4)
     return part, Matrix.Diagonal((1, 1, 1 / asp))
 

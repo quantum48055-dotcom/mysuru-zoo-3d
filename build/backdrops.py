@@ -136,7 +136,7 @@ def palace(lm, mats):
         arcade(bm, "y", sign * (D / 2 - 3), sign, W / 2 - 3, 13.2, 17.6, 2.4, 4.6, corners(W / 2 - 3), 3)
     arcade(bm, "x", W / 2 + 8, 1, 12.0, 3.0, 12.0, 4.4, 8.0, [], 3)                             # porch
     arcade(bm, "x", tx + 7, 1, 7.0, 17.0, 24.5, 2.6, 4.6, [], 3)                                # tower
-    return bmesh_object(lm["id"], bm, [mats["plaster"], mats["sand"], mats["gilt"], mats["bark"]],
+    return bmesh_object(lm["id"], bm, [mats["plaster"], mats["palace"], mats["gilt"], mats["bark"]],
                         lm["pos"], "bg", lm["id"])
 
 
