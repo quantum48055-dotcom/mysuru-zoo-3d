@@ -749,7 +749,7 @@ def build(data, ctx):
     ctx["protos"] = protos
     objs, report = island_clumps(data["layout"], protos, ctx["zones"])
     more, report["mainland"] = mainland(data, ctx, protos)
-    for k, p in enumerate(ctx.get("far_trees", [])[::4 if ctx["lite"] else 1]):
+    for k, p in enumerate(ctx.get("far_trees", [])[::6 if ctx["lite"] else 1]):
         rng = plant_rng("far", p)
         h = rng.uniform(6.5, 13.0)
         treekit.place(protos, f"flora_far_{k}", "far", rng.randrange(3), p, h, h * rng.uniform(0.38, 0.55), rng.uniform(0, 6.283), None, more)

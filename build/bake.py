@@ -6,7 +6,7 @@ shared material "solid". One object then needs one draw call instead of one per 
 keep their own material, because their roughness, alpha or metalness differs.
 Loop 31: grounds and enclosure floors use "turf" and "soil" instead, with tiling detail textures (build/textures.py)
 on box-projected UVs in metres.
-Loop 38: stone and paving faces use "masonry" on every object that has them (one extra slot at most).
+Loop 48: animals use "hide". Loop 38: stone and paving faces use "masonry" on every object that has them (one extra slot at most).
 """
 import math
 
@@ -21,7 +21,7 @@ KEEP = {"mat_water_vc", "mat_netting", "mat_water"}
 
 
 INSTANCED = ("plant_", "patch_")       # prototype meshes shared by many objects: finished in treekit / verges
-DETAIL = (("ground_", "turf"), ("verge_", "soil"), ("floor_", "soil"), ("lm_chamundi", "turf"))   # object name prefix -> detail texture
+DETAIL = (("ground_", "turf"), ("verge_", "soil"), ("floor_", "soil"), ("lm_chamundi", "turf"), ("fauna_", "hide"))   # object name prefix -> detail texture
 
 
 WATER_M = {"lm_karanji_lake": 34.0}            # other water shares its object's stone tile size

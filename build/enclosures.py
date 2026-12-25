@@ -347,7 +347,7 @@ def wallow_fan(bm, col, tone, wx, wy, wr, limit):
         w = 1.0 if f <= 1.0 else max(0.0, 1.0 - (f - 1.0) / 0.35)
         rings.append((wr * f, z, c, w))
     rings.append((skirt_radius(wx, wy, wr * WALLOW_TUCK, wr * WALLOW_RINGS[-1][0] + 0.5, limit),
-                  PAD_TOP + 0.006, tone, 0.0))
+                  PAD_TOP - 0.004, tone, 0.0))
     fan(bm, col, wx, wy, rings, 36, wobble_of(wx, wy))
     rng = random.Random(zlib.crc32(b"hoof:%d:%d" % (round(wx * 10), round(wy * 10))))
     for _ in range(46):                                               # hoof prints and clods round the rim
@@ -379,7 +379,7 @@ def pool_bank(bm, col, tone, px, py, pr, limit):
         else:
             c = (lambda k: lambda x, y: mix(WALLOW, tone(x, y), k))((t - 0.5) * 2.0)
         rings.append((pr + dr, PAD_TOP + z, c, 1.0))
-    rings.append((skirt_radius(px, py, pr + POOL_TUCK, pr + POOL_BANK[-1][0] + 0.5, limit), PAD_TOP + 0.006, tone, 0.0))
+    rings.append((skirt_radius(px, py, pr + POOL_TUCK, pr + POOL_BANK[-1][0] + 0.5, limit), PAD_TOP - 0.004, tone, 0.0))
     fan(bm, col, px, py, rings, 36, pool_outline(px, py))
 
 
@@ -494,7 +494,7 @@ def earth_bank(bm, col, en, tone, rng, step=2.2):
     for x, y, nx, ny in pts:
         a, b = rng.uniform(0.35, 0.85), rng.uniform(1.1, 2.2)
         base, d = tone(x, y), rng.uniform(0.85, 1.1)
-        rows.append([((x - nx * 0.25, y - ny * 0.25, PAD_TOP + 0.02), base), ((x + nx * a, y + ny * a, PAD_TOP - rng.uniform(0.18, 0.34)), tuple(v * d for v in mix(base, WORN, 0.6))),
+        rows.append([((x, y, PAD_TOP), base), ((x + nx * a, y + ny * a, PAD_TOP - rng.uniform(0.18, 0.34)), tuple(v * d for v in mix(base, WORN, 0.6))),
                      ((x + nx * b, y + ny * b, WATER_TOP + 0.06), tuple(v * 1.1 for v in WALLOW)), ((x + nx * (b + 0.35), y + ny * (b + 0.35), WATER_TOP - 0.25), WET)])
     for p, q in zip(rows, rows[1:] + rows[:1]):
         for i in range(3):

@@ -25,7 +25,7 @@ ROAD_X, ROAD_W, ROAD_Y = -474.0, 9.0, (-1300.0, 1450.0)
 PLOT = (150.0, 105.0)                          # field size
 CROPS = ((0.200, 0.240, 0.070), (0.130, 0.215, 0.050), (0.340, 0.290, 0.120), (0.300, 0.190, 0.105), (0.240, 0.255, 0.095),
          (0.260, 0.150, 0.080), (0.165, 0.200, 0.065), (0.370, 0.320, 0.150))
-FAR_TREES, TOWN = 1150, 330
+FAR_TREES, TOWN, FRONT = 1020, 330, 90
 WALLS = ((0.62, 0.57, 0.47), (0.66, 0.62, 0.55), (0.55, 0.42, 0.30), (0.60, 0.50, 0.36), (0.50, 0.53, 0.52), (0.58, 0.36, 0.26))
 ROOFS = ((0.42, 0.40, 0.37), (0.36, 0.15, 0.09), (0.48, 0.45, 0.40), (0.33, 0.31, 0.29))
 
@@ -66,8 +66,8 @@ def colour(x, y, zones):
     c = [v * k * (0.72 if edge < 7.0 else 1.0) for v in crop]
     if -1950 < x < -500 and -820 < y < 1380:                          # loop 47: town ground, trodden earth, yards and weeds instead of crops
         n = terrain.value_noise(x, y, 70.0, 75) + 0.5 * terrain.value_noise(x, y, 31.0, 76)
-        yard = (0.235, 0.165, 0.095) if n > 0.15 else (0.150, 0.165, 0.065)
-        c = [p + (q - p) * 0.75 * min(1.0, abs(n) * 2.5) for p, q in zip(c, yard)]
+        yard = (0.235, 0.165, 0.095) if n > 0.15 else (0.135, 0.165, 0.055)
+        c = [p + (q - p) * 0.9 * min(1.0, abs(n) * 3.5) for p, q in zip(c, yard)]
     d = zone_gap(x, y, zones)
     t = terrain.smooth(min(1.0, max(0.0, (d - 8.0) / 90.0)))
     c = [p + (q - p) * t for p, q in zip(base, c)]
@@ -176,22 +176,50 @@ def facade(bm, col, x, y, w, d, z, h, wall, rng):
             v[col] = (*(c * 0.9 for c in wall), 1.0)
 
 
+def streets(bm, col, houses, zones):
+    """Loop 48: a dusty street grid between the house rows, drawn only where houses stand near."""
+    def strip(x, y, dx, dy, half):
+        ax, ay, bx, by = x - dx, y - dy, x + dx, y + dy
+        px, py = (0.0, half) if dx else (half, 0.0)
+        vs = []
+        for qx, qy in ((ax - px, ay - py), (bx - px, by - py), (bx + px, by + py), (ax + px, ay + py)):
+            v = bm.verts.new((qx, qy, height(qx, qy, zones) + (0.24 if dx else 0.28)))
+            t = 0.85 + 0.3 * terrain.hashed(round(qx), round(qy), 77)
+            v[col] = (0.150 * t, 0.128 * t, 0.105 * t, 1.0)
+            vs.append(v)
+        f = bm.faces.new(vs)
+        f.normal_update()
+        if f.normal.z < 0:
+            f.normal_flip()
+
+    def near(x, y):
+        return sum(abs(x - h[0]) < 60 and abs(y - h[1]) < 50 for h in houses) >= 2
+    for i in range(-57, -16):                                          # house rows stand on multiples of 34 x 27 m
+        for j in range(-29, 50):
+            x, y = 34.0 * i, 27.0 * j
+            if i % 3 == 0 and near(x + 17, y):
+                strip(x + 17.0, y, 0.0, 13.5, 3.2)
+            if j % 4 == 0 and near(x, y + 13.5):
+                strip(x, y + 13.5, 17.0, 0.0, 2.8)
+
+
 def town(palace, mats, zones, ctx_lite):
     """Seeded blocks of 1-4 floors in rows between the road and beyond the palace, with a clear park around it."""
     rng = random.Random(zlib.crc32(b"town"))
     bm = bmesh.new()
     col = bm.verts.layers.float_color.new("Col")
     placed = []
-    for _ in range(TOWN * 9):
-        if len(placed) >= TOWN:
+    for _ in range(TOWN * 9 + 900):
+        front = len(placed) >= TOWN                                    # loop 48: then low houses near the road
+        if len(placed) >= TOWN + FRONT:
             break
-        x, y = rng.uniform(-1900, -560), rng.uniform(-760, 1320)
+        x, y = (rng.uniform(-820, -525), rng.uniform(-420, 760)) if front else (rng.uniform(-1900, -560), rng.uniform(-760, 1320))
         x, y = round(x / 34.0) * 34.0 + rng.uniform(-4, 4), round(y / 27.0) * 27.0 + rng.uniform(-3, 3)
         if math.hypot(x - palace[0], y - palace[1]) < 235 or (x > palace[0] and abs(y - 150 - (x + 330) * -0.178) < 34):
             continue                                                   # park and the avenue toward the zoo stay open
-        if terrain.value_noise(x, y, 210.0, 71) < -0.25 or any(abs(x - p[0]) < 17 and abs(y - p[1]) < 15 for p in placed):
+        if not front and terrain.value_noise(x, y, 210.0, 71) < -0.25 or any(abs(x - p[0]) < 17 and abs(y - p[1]) < 15 for p in placed):
             continue
-        w, d, h = rng.uniform(8, 15), rng.uniform(8, 13), 3.3 * rng.choice((1, 1, 2, 2, 2, 3, 4)) + 0.8
+        w, d, h = rng.uniform(8, 15), rng.uniform(8, 13), 3.3 * rng.choice((1, 1, 1, 2) if front else (1, 1, 2, 2, 2, 3, 4)) + 0.8
         z = height(x, y, zones)
         wall, roof = rng.choice(WALLS), rng.choice(ROOFS)
         for part, c in (((x - w / 2, y - d / 2, z - 2, x + w / 2, y + d / 2, z + h), wall),
@@ -202,6 +230,7 @@ def town(palace, mats, zones, ctx_lite):
         if not ctx_lite:
             facade(bm, col, x, y, w, d, z, h, wall, rng)
         placed.append((x, y))
+    streets(bm, col, placed, zones)
     return bmesh_object("bg_town", bm, [mats["terrain"]], (0.0, 0.0, 0.0), "bg"), placed
 
 

@@ -10,12 +10,12 @@
   },
   "last_kept": {
     "loop": 47,
-    "score": 92,
+    "score": 88,
     "commit": "f8f2b38"
   },
   "best": {
     "loop": 47,
-    "score": 92,
+    "score": 88,
     "commit": "f8f2b38"
   },
   "next_hint": "Loop 48: animal hides and town streets",
@@ -75,9 +75,16 @@
       "note": "User says the scale and the entrance gateway look right; keep both as they are."
     }
   ],
-  "rebaseline": {
-    "loop": 30,
-    "note": "Loop 30's Evaluator found the visual scores had drifted upward (29/30 for a scene without surface detail) and set the scale fresh, scoring the last kept version and the new one side by side: loop 29 visual 29 -> 13, loop 30 visual 14. Scores before loop 30 are not comparable with later ones.",
-    "last_kept_was": 89
-  }
+  "rebaseline": [
+    {
+      "loop": 30,
+      "note": "Loop 30's Evaluator found the visual scores had drifted upward (29/30 for a scene without surface detail) and set the scale fresh, scoring the last kept version and the new one side by side: loop 29 visual 29 -> 13, loop 30 visual 14. Scores before loop 30 are not comparable with later ones.",
+      "last_kept_was": 89
+    },
+    {
+      "loop": 48,
+      "note": "Loop 48 asked the Evaluator to score the last kept version on its own scale as well. Visual scores had drifted upward again because each Evaluator was told the previous score: loop 47 visual 27 -> 23 on a fresh reading (another reading gave 24), loop 48 visual 24. Totals from loops 36 to 47 are therefore up to 4 points too high at the end of that stretch.",
+      "last_kept_was": 92
+    }
+  ]
 }

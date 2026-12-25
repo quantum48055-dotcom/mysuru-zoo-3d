@@ -97,6 +97,16 @@ def masonry(rng):
     return rgb, normal_map(1.6 * round_ + 0.05 * grain - 0.4 * pits, 0.8)
 
 
+def hide(rng):
+    """Animal skin, tinted by the vertex colour: folded wrinkles, pores and dusty blotches."""
+    a, b = periodic_noise(rng, PX, 1.7, 5.0, 40.0), periodic_noise(rng, PX, 1.7, 5.0, 40.0)
+    fold = np.exp(-(a / 0.09) ** 2) + 0.8 * np.exp(-(b / 0.08) ** 2)              # thin lines where the noise crosses zero
+    pores, dust = periodic_noise(rng, PX, 0.5, 60.0, 240.0), periodic_noise(rng, PX, 2.0, 3.0, 20.0)
+    lum = 0.66 - 0.085 * np.clip(fold, 0, 1) + 0.02 * pores + 0.018 * dust
+    rgb = np.dstack([lum * (1.0 + 0.02 * np.clip(dust, -1, 1)), lum, lum * (1.0 - 0.02 * np.clip(dust, -1, 1))])
+    return rgb, normal_map(-1.1 * np.clip(fold, 0, 1) + 0.10 * pores + 0.15 * a, 0.45)
+
+
 def ripple(rng):
     """Small wind ripples for every water surface: only the normal map is used."""
     h = 0.6 * periodic_noise(rng, PX, 1.6, 6.0, 40.0) + 0.4 * periodic_noise(rng, PX, 1.4, 14.0, 90.0)
@@ -107,7 +117,7 @@ def make_ripple(seed):
     return image("tex_ripple_n", ripple(np.random.default_rng([seed, 78]))[1], False)
 
 
-TILES = {"masonry": {"make": masonry, "size_m": 2.4}, "turf": {"make": turf, "size_m": 12.0}, "soil": {"make": soil, "size_m": 4.4}}
+TILES = {"hide": {"make": hide, "size_m": 1.0}, "masonry": {"make": masonry, "size_m": 2.4}, "turf": {"make": turf, "size_m": 12.0}, "soil": {"make": soil, "size_m": 4.4}}
 
 
 def draw_leaf(rgba, depth, cx, cy, ang, length, width, value, z, box, rib=0.18):

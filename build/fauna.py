@@ -162,9 +162,8 @@ def elephant(bm, col, W, k, african, rng):
     """Elephant at scale k (adult Asiatic at k=1 is 3.2 m at the shoulder)."""
     skin = GREY_AFRICA if african else GREY_ASIA
     out = []
-    for fw, sd in ((1.05, 0.55), (1.05, -0.55), (-1.05, 0.55), (-1.05, -0.55)):
-        lean = rng.uniform(-0.08, 0.08)
-        out += limb(bm, col, W, (k * (fw + lean), k * sd, 0.0), (k * fw, k * sd, k * 1.85), k * 0.36, k * 0.31, skin)
+    for fw, sd in ELEPHANT_FEET:
+        out += leg(bm, col, W, k, fw, sd, 1.75, 0.33, 0.37, skin, rng.uniform(-0.08, 0.08), body=1.02)
     out += barrel(bm, col, W, (k * -1.55, 0, k * 2.0), (k * 1.25, 0, k * 2.1), k * 1.02, k * 1.15, skin)
     if not african:   # Asiatic: domed back (a second, shorter barrel over the shoulders)
         out += barrel(bm, col, W, (k * -0.6, 0, k * 2.25), (k * 0.9, 0, k * 2.25), k * 0.85, k * 0.95, skin)
@@ -175,7 +174,7 @@ def elephant(bm, col, W, k, african, rng):
     out += limb(bm, col, W, (k * -1.6, 0, k * 2.2), (k * -1.8, 0, k * 1.15), k * 0.07, k * 0.04, skin, segments=4)
     if african:
         for sd in (0.86, -0.86):
-            out += slab(bm, col, W, (k * 1.35, k * sd, k * 2.25), k * 0.48, k * 0.05, k * 0.78, EAR_INNER, tilt=-0.2)
+            out += slab(bm, col, W, (k * 1.35, k * sd, k * 2.25), k * 0.50, k * 0.075, k * 0.78, skin, tilt=-0.2)
     else:
         for sd in (0.78, -0.78):
             out += slab(bm, col, W, (k * 1.32, k * sd * 1.06, k * 2.38), k * 0.34, k * 0.07, k * 0.52, skin, tilt=-0.22)
@@ -185,9 +184,8 @@ def elephant(bm, col, W, k, african, rng):
 def giraffe(bm, col, W, k, rng):
     """Giraffe at scale k (head top about 4.9 m at k=1)."""
     out = []
-    for fw, sd in ((0.75, 0.30), (0.75, -0.30), (-0.80, 0.30), (-0.80, -0.30)):
-        lean = rng.uniform(-0.05, 0.05)
-        out += limb(bm, col, W, (k * (fw + lean), k * sd, 0.0), (k * fw, k * sd, k * 2.0), k * 0.075, k * 0.13, PALE, segments=7)
+    for fw, sd in ((0.75, 0.28), (0.75, -0.28), (-0.80, 0.28), (-0.80, -0.28)):
+        out += leg(bm, col, W, k, fw, sd, 2.0, 0.088, 0.165, PALE, rng.uniform(-0.05, 0.05), body=1.25, foot=DARK)
     body = barrel(bm, col, W, (k * -1.0, 0, k * 2.15), (k * 0.85, 0, k * 2.35), k * 0.46, k * 0.58, TAN)
     neck = limb(bm, col, W, (k * 0.70, 0, k * 2.45), (k * 1.45, 0, k * 4.55), k * 0.30, k * 0.13, TAN)
     for v in body + neck:   # seeded mottling: a share of vertices take the dark patch colour
@@ -203,16 +201,26 @@ def giraffe(bm, col, W, k, rng):
     return out
 
 
-def legs4(bm, col, W, k, fw, sd, top, r0, r1, color, rng, segments=6, low=None, knee=0.0):
-    """Four straight legs at (+-fw, +-sd) from the ground to height top; low=(colour, height) paints a stocking."""
+def leg(bm, col, W, k, f, s_, top, r0, r1, color, lean, low=None, body=1.0, foot=None):
+    """Loop 48: one leg with a flared foot, a slim shank, a knee and a muscled shoulder or haunch that melts into the body.
+    f, s_ = position; r0, r1 = radius low and high; low = (colour, height) paints a stocking; body scales the haunch."""
+    back = -1.0 if f > 0 else 1.0                                   # front knees bend forward, hocks backward
+    shank = low[0] if low else color
+    pts = [(f + lean, s_, 0.0), (f + lean, s_, top * 0.10), (f + lean * 0.7, s_, top * 0.24), (f - back * r0 * 0.35, s_, top * 0.46), (f, s_, top * 0.70), (f, s_ * 0.94, top)]
+    rad = [r0 * 1.16, r0 * 1.10, r0 * 0.84, r0 * 1.02, (r0 + r1) * 0.52, r1 * 1.12]
+    cols = [foot or shank, shank, shank, color if low and low[1] < top * 0.5 else shank, color]
+    out = chain(bm, col, W, [tuple(k * v for v in p) for p in pts], [k * v for v in rad], cols, 9)
+    h = r1 * 1.55 * body
+    out += chain(bm, col, W, [(k * f, k * s_ * 0.92, k * (top - h * 0.7)), (k * (f + back * h * 0.12), k * s_ * 0.86, k * (top + h * 0.1)), (k * (f + back * h * 0.25), k * s_ * 0.70, k * (top + h * 0.85))],
+                 [k * h * 0.60, k * h * 0.92, k * h * 0.55], [color, color], 10)
+    return out
+
+
+def legs4(bm, col, W, k, fw, sd, top, r0, r1, color, rng, low=None, body=1.0, foot=None):
+    """Four legs at (+-fw, +-sd) from the ground to height top (see leg)."""
     out = []
     for f, s_ in ((fw, sd), (fw, -sd), (-fw, sd), (-fw, -sd)):
-        lean = rng.uniform(-0.06, 0.06)
-        if low:
-            out += chain(bm, col, W, [(k * (f + lean), k * s_, 0.0), (k * f, k * s_, k * low[1]), (k * f, k * s_, k * top)],
-                         [k * r0, k * (r0 + r1) / 2, k * r1], [low[0], color], segments)
-        else:
-            out += limb(bm, col, W, (k * (f + lean), k * s_, 0.0), (k * f, k * s_, k * top), k * r0, k * r1, color, segments)
+        out += leg(bm, col, W, k, f, s_, top, r0, r1, color, rng.uniform(-0.06, 0.06), low, body=body, foot=foot)
     return out
 
 
@@ -254,7 +262,7 @@ def hippo(bm, col, W, k, rng):
 
 def gaur(bm, col, W, k, rng):
     """Gaur at scale k: dark coat, white stockings, high shoulder ridge, pale curved horns and forehead."""
-    out = legs4(bm, col, W, k, 0.78, 0.30, 1.10, 0.10, 0.13, GAUR, rng, low=(STOCKING, 0.50))
+    out = legs4(bm, col, W, k, 0.78, 0.30, 1.10, 0.10, 0.13, GAUR, rng, low=(STOCKING, 0.50), body=1.5, foot=HORN)
     out += barrel(bm, col, W, (k * -1.00, 0, k * 1.30), (k * 0.85, 0, k * 1.35), k * 0.42, k * 0.52, GAUR)
     out += limb(bm, col, W, (k * -0.05, 0, k * 1.62), (k * 0.80, 0, k * 1.68), k * 0.20, k * 0.30, GAUR, segments=8)   # ridge
     out += limb(bm, col, W, (k * 0.90, 0, k * 1.45), (k * 1.45, 0, k * 1.00), k * 0.26, k * 0.15, GAUR)
@@ -271,7 +279,7 @@ def gaur(bm, col, W, k, rng):
 
 def tiger(bm, col, W, k, rng):
     """White tiger at scale k: cream body in bands with near-black stripes, striped tail, rounded head."""
-    out = legs4(bm, col, W, k, 0.58, 0.17, 0.62, 0.08, 0.10, TIGER_W, rng)
+    out = legs4(bm, col, W, k, 0.58, 0.17, 0.62, 0.08, 0.10, TIGER_W, rng, body=1.35)
     xs = [-0.78 + i * 0.155 for i in range(10)]   # body in 9 spans, every other thin span dark
     pts = [(k * x, 0, k * (0.74 + 0.03 * (x + 0.78))) for x in xs]
     radii = [k * r for r in (0.22, 0.27, 0.28, 0.28, 0.28, 0.28, 0.29, 0.30, 0.29, 0.26)]
