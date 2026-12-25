@@ -1,24 +1,24 @@
 {
-  "loop": 39,
+  "loop": 40,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
-  "phase": "P2",
+  "phase": "P5",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T14:26:51Z",
-    "loop": 39
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 38,
+    "loop": 39,
     "score": 86,
-    "commit": "956d18d"
+    "commit": "8af82fc"
   },
   "best": {
     "loop": 38,
     "score": 86,
     "commit": "956d18d"
   },
-  "next_hint": "Loop 39: cinematic.py flythrough along the tour spline, resumable, OptiX and CPU",
+  "next_hint": "Loop 40: 6 hero stills with finer animal detail (eyes, heads, feet)",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -57,7 +57,8 @@
     "loop-35": "ebaf287",
     "loop-36": "e4d7fd5",
     "loop-37": "8b4ed65",
-    "loop-38": "956d18d"
+    "loop-38": "956d18d",
+    "loop-39": "8af82fc"
   },
   "user_feedback": [
     {
