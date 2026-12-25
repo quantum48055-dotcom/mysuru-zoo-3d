@@ -1,24 +1,24 @@
 {
-  "loop": 35,
+  "loop": 36,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P5",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T14:02:44Z",
-    "loop": 35
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 34,
-    "score": 78,
-    "commit": "0fdf0f3"
+    "loop": 35,
+    "score": 83,
+    "commit": "ebaf287"
   },
   "best": {
-    "loop": 33,
-    "score": 78,
-    "commit": "918ae8c"
+    "loop": 35,
+    "score": 83,
+    "commit": "ebaf287"
   },
-  "next_hint": "Loop 35: open the panoramas from the enclosure cards",
+  "next_hint": "Loop 36: animals for the empty pens and organic animal shapes",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -53,7 +53,8 @@
     "loop-31": "86e0761",
     "loop-32": "552a392",
     "loop-33": "918ae8c",
-    "loop-34": "0fdf0f3"
+    "loop-34": "0fdf0f3",
+    "loop-35": "ebaf287"
   },
   "user_feedback": [
     {
