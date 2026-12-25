@@ -11,22 +11,88 @@ import bmesh
 from meshkit import bmesh_object, box, cone, sector
 
 
+def arch(bm, x, sx, yc, half, z0, spring, top, depth, mat_index):
+    """Flat pointed arch standing proud of the plane x by depth towards sx (+1 east, -1 west)."""
+    pts = [(yc - half, z0), (yc + half, z0)]
+    for k in range(7):                                                # right curve up to the tip, then mirrored down
+        a = k / 6
+        pts.append((yc + half * (1 - a ** 1.7), spring + (top - spring) * math.sin(a * math.pi / 2) ** 1.15))
+    pts += [(2 * yc - y, z) for y, z in reversed(pts[2:-1])]
+    front = [bm.verts.new((x + sx * depth, y, z)) for y, z in pts]
+    back = [bm.verts.new((x, y, z)) for y, z in pts]
+    faces = [bm.faces.new(front)]
+    faces += [bm.faces.new((back[i], back[(i + 1) % len(pts)], front[(i + 1) % len(pts)], front[i])) for i in range(len(pts))]
+    for f in faces:
+        f.material_index = mat_index
+
+
+def pier_face(bm, x, sx, ya, yb, h):
+    """Dressing of one pier front: framed ochre panel with a pointed blind arch, all inside the old outline."""
+    r = 0.22
+    lo, hi = sorted((x - sx * r, x))
+    z0, z1 = 1.3, h - 1.35
+    for y0, y1, za, zb in ((ya, ya + 0.75, 1.1, h - 0.6), (yb - 0.75, yb, 1.1, h - 0.6),
+                           (ya + 0.75, yb - 0.75, 1.1, z0 + 0.25), (ya + 0.75, yb - 0.75, z1, h - 0.6)):
+        box(bm, lo, y0, za, hi, y1, zb, 0)
+    face = x - sx * r
+    yc, half = (ya + yb) / 2, (yb - ya) / 2 - 1.15
+    lo, hi = sorted((face - 0.02 * sx, face + 0.02 * sx))
+    box(bm, lo, ya + 0.75, z0 + 0.25, hi, yb - 0.75, z1, 3)           # panel ground
+    arch(bm, face + 0.02 * sx, sx, yc, half, z0 + 0.45, z1 - 1.75, z1 - 0.25, 0.10, 2)
+    arch(bm, face + 0.12 * sx, sx, yc, half - 0.28, z0 + 0.45, z1 - 1.85, z1 - 0.62, 0.015, 1)
+    lo, hi = sorted((face, face + 0.17 * sx))
+    box(bm, lo, yc - half - 0.1, z0 + 0.25, hi, yc + half + 0.1, z0 + 0.45, 2)   # sill
+
+
 def gate(lm, mats):
     """Gateway on the west edge: span (24 m) runs north-south, depth (8 m) east-west, height 9 m.
-    Two piers with caps, a lintel over a 14 m opening, and short boundary-wall stubs either side."""
+    Two piers with caps, a lintel over a 14 m opening, and short boundary-wall stubs either side.
+    Loop 38: plinth, framed panels, cornice steps, dentils and a carved frieze on the same outline."""
     span, depth = lm["size"]
     h = lm["height"]
     hs, hd = span / 2, depth / 2
     pier = 5.0
     inner = hs - pier                     # half-width of the opening
+    stone, base, trim = 0, 1, 2
     bm = bmesh.new()
     for ya, yb in ((inner, hs), (-hs, -inner)):                                   # north, south piers
-        box(bm, -hd, ya, 0.0, hd, yb, h - 0.6)
-        box(bm, -hd - 0.4, ya - 0.3, h - 0.6, hd + 0.4, yb + 0.3, h)              # pier caps
-    for ya, yb in ((hs - 0.5, hs + 16.0), (-hs - 16.0, -hs + 0.5)):               # boundary-wall stubs
-        box(bm, -0.35, ya, 0.0, 0.35, yb, 2.4)
-    box(bm, -hd + 0.5, -inner - 0.2, h - 2.8, hd - 0.5, inner + 0.2, h - 0.75)    # lintel
-    return bmesh_object(lm["id"], bm, [mats["stone"]], lm["pos"], lm["zone"], lm["id"])
+        box(bm, -hd + 0.3, ya + 0.02, 0.0, hd - 0.3, yb - 0.02, h - 0.6, stone)
+        for ye in (ya, yb):                                                       # full-width ends keep the old outline
+            box(bm, -hd + 0.2, ye - (0.3 if ye == yb else 0.0), 0.0, hd - 0.2, ye + (0.3 if ye == ya else 0.0), h - 0.6, stone)
+        for x, sx in ((-hd, -1), (hd, 1)):
+            pier_face(bm, x, sx, ya, yb, h)
+        box(bm, -hd - 0.16, ya - 0.16, 0.0, hd + 0.16, yb + 0.16, 1.0, base)      # plinth
+        box(bm, -hd - 0.08, ya - 0.08, 1.0, hd + 0.08, yb + 0.08, 1.14, trim)
+        box(bm, -hd - 0.10, ya - 0.10, h - 1.0, hd + 0.10, yb + 0.10, h - 0.82, trim)   # cornice steps
+        box(bm, -hd - 0.24, ya - 0.20, h - 0.82, hd + 0.24, yb + 0.20, h - 0.6, stone)
+        box(bm, -hd - 0.4, ya - 0.3, h - 0.6, hd + 0.4, yb + 0.3, h, trim)        # pier caps
+    for ya, yb, y_end in ((hs - 0.5, hs + 16.0, hs), (-hs - 16.0, -hs + 0.5, -hs - 16.0)):   # boundary-wall stubs
+        box(bm, -0.35, ya, 0.0, 0.35, yb, 2.2, stone)
+        box(bm, -0.42, ya, 0.0, 0.42, yb, 0.45, base)
+        box(bm, -0.45, ya, 2.2, 0.45, yb, 2.4, trim)
+        for k in range(1, 5):                                                     # pilasters every 4 m
+            y = y_end + 4.0 * k - (0.3 if y_end > 0 else 3.7)
+            box(bm, -0.5, y - 0.3, 0.0, 0.5, y + 0.3, 2.2, stone)
+    lx, w = hd - 0.5, inner + 0.2
+    box(bm, -lx, -w, h - 2.8, lx, w, h - 0.75, stone)                             # lintel
+    for sx in (-1, 1):
+        def strip(d, y0, z0, y1, z1, m, sx=sx):
+            lo, hi = sorted((sx * (lx - 0.02), sx * (lx + d)))
+            box(bm, lo, y0, z0, hi, y1, z1, m)
+        strip(0.16, -w, h - 0.95, w, h - 0.75, trim)
+        strip(0.10, -w, h - 2.8, w, h - 2.55, trim)
+        strip(0.03, -w, h - 2.55, w, h - 1.32, 3)                                 # frieze ground
+        n = 28
+        for k in range(n):                                                        # dentils
+            y = -inner + 2 * inner * (k + 0.5) / n
+            strip(0.13, y - 0.13, h - 1.17, y + 0.13, h - 0.95, trim)
+        strip(0.08, -w, h - 1.32, w, h - 1.17, trim)
+        for k in range(9):                                                        # blind arcade in the frieze
+            y = -inner + 2 * inner * (k + 0.5) / 9
+            arch(bm, sx * (lx + 0.03), sx, y, 0.56, h - 2.55, h - 1.95, h - 1.42, 0.07, trim)
+            arch(bm, sx * (lx + 0.10), sx, y, 0.38, h - 2.55, h - 2.0, h - 1.60, 0.012, base)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bmesh_object(lm["id"], bm, [mats[k] for k in ("stone", "stone_base", "stone_trim", "stone_panel")], lm["pos"], lm["zone"], lm["id"])
 
 
 def monument(lm, mats):

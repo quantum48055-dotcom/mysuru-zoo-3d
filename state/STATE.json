@@ -2,7 +2,7 @@
   "loop": 38,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
-  "phase": "P6",
+  "phase": "P4",
   "lock": {
     "held": true,
     "started_at": "2026-12-25T14:21:19Z",

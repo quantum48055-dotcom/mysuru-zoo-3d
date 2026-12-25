@@ -6,6 +6,7 @@ shared material "solid". One object then needs one draw call instead of one per 
 keep their own material, because their roughness, alpha or metalness differs.
 Loop 31: grounds and enclosure floors use "turf" and "soil" instead, with tiling detail textures (build/textures.py)
 on box-projected UVs in metres.
+Loop 38: stone and paving faces use "masonry" on every object that has them (one extra slot at most).
 """
 import math
 
@@ -23,6 +24,11 @@ INSTANCED = ("plant_", "patch_")       # prototype meshes shared by many objects
 DETAIL = (("ground_", "turf"), ("verge_", "soil"), ("floor_", "soil"))   # object name prefix -> detail texture
 
 
+MASONRY = {"mat_stone", "mat_stone_base", "mat_stone_trim", "mat_stone_panel", "mat_paving"}
+
+PLAIN = ("props_", "bg_")          # small or far objects: not worth a second draw call
+
+
 def detail_of(name):
     return next((tex for prefix, tex in DETAIL if name.startswith(prefix)), None)
 
@@ -35,7 +41,7 @@ def uv_warp(x, y):
             2.2 * math.sin(x / 19.0 + 0.7 * math.sin(y / 37.0)) + 1.4 * math.sin(y / 29.0 + 2.3))
 
 
-def box_uv(obj, size_m):
+def box_uv(obj, size_m, warp=True):
     """UVs in tiles of size_m, projected along each face's dominant axis (world space, so tiles line up)."""
     mesh, (ox, oy, oz) = obj.data, obj.location
     uv = [0.0] * (2 * len(mesh.loops))
@@ -45,7 +51,7 @@ def box_uv(obj, size_m):
         a, b = (0, 1) if n[2] >= 0.5 else ((1, 2) if n[0] >= n[1] else (0, 2))
         for li in poly.loop_indices:
             p = co[mesh.loops[li].vertex_index]
-            wx, wy = uv_warp(p[0], p[1])                        # breaks up the visible tile grid
+            wx, wy = uv_warp(p[0], p[1]) if warp else (0.0, 0.0)   # breaks up the visible tile grid; stone courses stay straight
             uv[2 * li], uv[2 * li + 1] = (p[a] + wx) / size_m, (p[b] + wy) / size_m
     mesh.uv_layers.new(name="UVMap").data.foreach_set("uv", uv)
 
@@ -56,38 +62,44 @@ def flat_colours():
             if not p.get("metallic") and "mat_" + k not in KEEP}
 
 
-def fold(obj, solid, flat, gain=(1.0, 1.0, 1.0)):
-    """Write per-corner colours and remap slots. Returns (slots before, slots after)."""
+def fold(obj, solid, flat, gain=(1.0, 1.0, 1.0), masonry=None):
+    """Write per-corner colours and remap slots; masonry = (material, gain) for stone faces.
+    Returns (slots before, slots after, True if any face is masonry)."""
     mesh = obj.data
     names = [m.name if m else "" for m in mesh.materials]
     foldable = [n in flat or n in VERTEX_COLOURED for n in names]
     if not any(foldable):
-        return len(names), len(names)
+        return len(names), len(names), False
     old = mesh.color_attributes.get(ATTR)
     src = [tuple(d.color)[:3] for d in old.data] if old else None   # POINT domain
     loops = mesh.loops
     out = [1.0] * (4 * len(loops))
+    used = {p.material_index for p in mesh.polygons}
+    stone = [bool(masonry) and n in MASONRY and i in used for i, n in enumerate(names)]
     for poly in mesh.polygons:
         name = names[poly.material_index] if names else ""
+        k = masonry[1] if stone and stone[poly.material_index] else gain
         for li in poly.loop_indices:
             c = flat.get(name) or (src[loops[li].vertex_index] if src else (1.0, 1.0, 1.0))
-            out[4 * li:4 * li + 3] = [min(1.0, a * g) for a, g in zip(c, gain)]
+            out[4 * li:4 * li + 3] = [a * g for a, g in zip(c, k)]
     if old:
         mesh.color_attributes.remove(old)
     attr = mesh.color_attributes.new(ATTR, "FLOAT_COLOR", "CORNER")
     attr.data.foreach_set("color", out)
+    slots = ([solid] if any(f and not s and i in used for i, (f, s) in enumerate(zip(foldable, stone))) else []) + ([masonry[0]] if any(stone) else [])
+    slots = slots or [solid]
     kept = [m for m, f in zip(list(mesh.materials), foldable) if not f]
-    remap, k = {}, 1
+    remap, k = {}, len(slots)
     for i, f in enumerate(foldable):
-        remap[i] = 0 if f else k
+        remap[i] = (len(slots) - 1 if stone[i] else 0) if f else k
         k += 0 if f else 1
     index = [remap[p.material_index] for p in mesh.polygons]
     mesh.materials.clear()
-    for m in [solid] + kept:
+    for m in slots + kept:
         mesh.materials.append(m)
     mesh.polygons.foreach_set("material_index", index)
     mesh.update()
-    return len(names), 1 + len(kept)
+    return len(names), len(slots) + len(kept), any(stone)
 
 
 def build(data, ctx):
@@ -103,9 +115,9 @@ def build(data, ctx):
         if obj.type == "MESH" and not obj.data.name.startswith(INSTANCED):
             tex = detail_of(obj.name)
             mat, gain, size_m = detail[tex] if tex else (solid, (1.0, 1.0, 1.0), 0.0)
-            a, b = fold(obj, mat, flat, gain)
-            if tex:
-                box_uv(obj, size_m)
+            a, b, stone = fold(obj, mat, flat, gain, None if tex or obj.name.startswith(PLAIN) else detail["masonry"][:2])
+            if tex or stone:
+                box_uv(obj, size_m or detail["masonry"][2], warp=bool(tex))
             before, after = before + a, after + b
     print(f"BAKE slots {before} -> {after}")
     return ctx

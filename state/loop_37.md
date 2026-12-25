@@ -1,4 +1,4 @@
-# Loop 37 · P6 Web polish: loading screen and About panel
+# Loop 37 · P4 Web polish: loading screen and About panel
 
 ## Objective
 A loading screen with real progress, a clear message when loading fails, and an About panel with credits.

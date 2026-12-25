@@ -68,7 +68,26 @@ def soil(rng):
     return rgb, normal_map(0.10 * grain + 0.22 * lumps + 0.9 * stones - 0.22 * crack, 0.9)
 
 
-TILES = {"turf": {"make": turf, "size_m": 4.0}, "soil": {"make": soil, "size_m": 4.4}}
+def masonry(rng):
+    """Dressed stone in running bond, 6 courses of 3 blocks: tone per block, rounded edges, dark joints, tooling grain."""
+    courses, per = 6, 3
+    y, x = np.meshgrid(np.arange(PX) / PX * courses, np.arange(PX) / PX * per, indexing="ij")
+    row = np.floor(y).astype(int)
+    x = (x + 0.5 * (row % 2)) % per
+    col = np.floor(x).astype(int)
+    wob = 0.012 * periodic_noise(rng, PX, 1.6, 6.0, 60.0)                  # hand-cut edges
+    edge = np.minimum(np.minimum(x - col, 1 + col - x) * 2.0, np.minimum(y - row, 1 + row - y)) + wob   # block is 2:1
+    joint, round_ = np.clip(1 - edge / 0.035, 0, 1), np.clip(edge / 0.10, 0, 1) ** 0.5
+    tone = rng.uniform(-0.085, 0.085, (courses, per))[row, col]
+    warm = rng.uniform(-0.03, 0.03, (courses, per))[row, col]
+    grain, stain = periodic_noise(rng, PX, 0.7, 20.0, 240.0), periodic_noise(rng, PX, 2.0, 3.0, 30.0)
+    pits = np.clip(periodic_noise(rng, PX, 0.8, 30.0, 90.0) - 1.9, 0, 1)
+    lum = 0.66 + tone + 0.022 * grain + 0.035 * stain - 0.10 * pits - 0.30 * joint
+    rgb = np.dstack([lum * (1 + warm), lum, lum * (1 - warm)])
+    return rgb, normal_map(1.6 * round_ + 0.05 * grain - 0.4 * pits, 0.8)
+
+
+TILES = {"masonry": {"make": masonry, "size_m": 2.4}, "turf": {"make": turf, "size_m": 4.0}, "soil": {"make": soil, "size_m": 4.4}}
 
 
 def draw_leaf(rgba, depth, cx, cy, ang, length, width, value, z, box, rib=0.18):

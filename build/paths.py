@@ -9,7 +9,7 @@
   object and materials (no new draw call): a paved approach walk as wide as the gateway running
   west from the forecourt, dark red inlay bands (a centre band on the gate axis, cross bands
   every 6 m) and light stone edge strips as thin raised strips, stone bollards along the approach and the forecourt's outer
-  edge, and two plain sign plinths (blank plaster boards, no text or logo) before the gate piers.
+  edge, and two sign boards with a small map (no text or logo) before the gate piers.
 - spurs (loop 8): for every enclosure, a viewing apron on the edge nearest the main loop, touching
   the enclosure's outer kerb, and a 3 m paved spur from inside the main ribbon's kerb to the apron
   (no spur when the apron already sits next to the ribbon). One object per zone (paths_spurs_zNN).
@@ -301,8 +301,35 @@ def slab_joints(bm, rect, app, gate, bx, by):
     return count
 
 
-def sign_plinths(bm, gate, bx, by):
-    """Loop 24: two plain sign boards (blank plaster, no text or logo) on stone bases before the gate piers."""
+def map_board(bm, layout, x, yc, z0, w, h):
+    """Loop 38: a small north-up map of the layout in raised tiles on a board facing west (east is to the right)."""
+    x0, y0, x1, y1 = -360.0, -270.0, 960.0, 540.0
+    s = min(w / (x1 - x0), h / (y1 - y0))
+    cu, cv = (x0 + x1) / 2, (y0 + y1) / 2
+
+    def tile(ax, ay, bx2, by2, rise, m):
+        box(bm, x - rise, yc - (bx2 - cu) * s, z0 + h / 2 + (ay - cv) * s, x + 0.01, yc - (ax - cu) * s, z0 + h / 2 + (by2 - cv) * s, m)
+    tile(x0, y0, x1, y1, 0.012, 4)                                        # lawn
+    for lm in layout["landmarks"]:
+        if lm.get("kind") == "lake":
+            (lx, ly), (rx, ry) = lm["pos"], lm["radii"]
+            ring = [(lx + rx * math.cos(a), ly - ry * math.sin(a)) for a in (2 * math.pi * k / 24 for k in range(24))]
+            pts = [(x - 0.022, yc - (px - cu) * s, z0 + h / 2 + (py - cv) * s) for px, py in ring]
+            bm.faces.new([bm.verts.new(p) for p in pts]).material_index = 5
+        elif lm["id"] == "lm_main_path":
+            loop = lm["points"] + lm["points"][:1]
+            for (ax, ay), (bx2, by2) in zip(loop, loop[1:]):              # path legs as thin strips
+                n = max(1, int(math.hypot(bx2 - ax, by2 - ay) / 14))
+                for k in range(n):
+                    px, py = ax + (bx2 - ax) * (k + 0.5) / n, ay + (by2 - ay) * (k + 0.5) / n
+                    tile(px - 8, py - 8, px + 8, py + 8, 0.018, 3)
+    for en in layout["enclosures"]:
+        (px, py), (sx, sy) = en["pos"], en["size"]
+        tile(px - sx / 2, py - sy / 2, px + sx / 2, py + sy / 2, 0.026, 6)
+
+
+def sign_plinths(bm, layout, gate, bx, by):
+    """Loop 24: two sign boards (no text or logo) on stone bases before the gate piers; loop 38: each shows a map."""
     gx, gy = gate["pos"][0] - bx, gate["pos"][1] - by
     hs = gate["size"][0] / 2
     x = gx - gate["size"][1] / 2 - 6.0
@@ -311,7 +338,8 @@ def sign_plinths(bm, gate, bx, by):
         box(bm, x - 0.45, yc - 1.25, Z_PLAZA - 0.02, x + 0.45, yc + 1.25, Z_PLAZA + 0.5, 1)
         for py in (yc - 1.05, yc + 0.9):
             box(bm, x - 0.08, py, Z_PLAZA + 0.5, x + 0.08, py + 0.15, Z_PLAZA + 1.9, 1)
-        box(bm, x - 0.06, yc - 0.9, Z_PLAZA + 0.7, x + 0.06, yc + 0.9, Z_PLAZA + 1.8, 3)
+        box(bm, x - 0.06, yc - 0.98, Z_PLAZA + 0.62, x + 0.06, yc + 0.98, Z_PLAZA + 1.86, 3)
+        map_board(bm, layout, x - 0.06, yc, Z_PLAZA + 0.7, 1.8, 1.08)
 
 
 def main_path(lm, layout, mats, plaza):
@@ -339,7 +367,7 @@ def plaza(layout, mats, rect, gate, bust, app):
     box_top(bm, app[0] - bx, app[1] - by, Z_BOTTOM, x0, app[3] - by, Z_PLAZA, 1, 0)   # loop 24: approach walk
     inlay_and_bollards(bm, rect, app, gate, bx, by)
     slab_joints(bm, rect, app, gate, bx, by)
-    sign_plinths(bm, gate, bx, by)
+    sign_plinths(bm, layout, gate, bx, by)
     inset = 2.5
     gate_x1 = gate["pos"][0] + gate["size"][1] / 2 - bx                   # inner face of the gate
     for px in (gate_x1 + inset, x1 - inset - 2.4):
@@ -348,7 +376,8 @@ def plaza(layout, mats, rect, gate, bust, app):
     for sy in (-1, 1):                                                    # benches facing the bust
         yb = sy * 6.0
         box(bm, -1.5, yb - 0.3, Z_PLAZA - 0.02, 1.5, yb + 0.3, Z_PLAZA + 0.45, 3)
-    return bmesh_object("plaza_entrance", bm, [mats["paving"], mats["stone"], mats["earth"], mats["plaster"]],
+    return bmesh_object("plaza_entrance", bm, [mats["paving"], mats["stone"], mats["earth"], mats["plaster"],
+                                                mats["ground"], mats["sign_water"], mats["stone_panel"]],
                         (bx, by, 0.0), bust["zone"])
 
 

@@ -11,7 +11,11 @@ PRESETS = {
     "water": {"base_color": (0.03, 0.075, 0.08), "roughness": 0.03},
     "asphalt": {"base_color": (0.075, 0.075, 0.078), "roughness": 0.95},
     "bank": {"base_color": (0.30, 0.25, 0.17), "roughness": 0.95},
-    "stone": {"base_color": (0.62, 0.55, 0.44), "roughness": 0.85},
+    "stone": {"base_color": (0.64, 0.545, 0.415), "roughness": 0.85},
+    "stone_base": {"base_color": (0.36, 0.235, 0.165), "roughness": 0.88},   # loop 38: gateway plinth and joints, reddish granite
+    "stone_trim": {"base_color": (0.74, 0.665, 0.53), "roughness": 0.85},    # loop 38: cornices, frames, copings
+    "stone_panel": {"base_color": (0.60, 0.40, 0.235), "roughness": 0.88},   # loop 38: recessed panels, ochre sandstone
+    "sign_water": {"base_color": (0.10, 0.27, 0.36), "roughness": 0.7},      # loop 38: lake on the entrance map boards
     "bronze": {"base_color": (0.30, 0.20, 0.11), "roughness": 0.45, "metallic": 0.9},
     "earth": {"base_color": (0.26, 0.08, 0.04), "roughness": 0.97},     # loop 25: Mysuru red laterite
     "plaster": {"base_color": (0.78, 0.74, 0.66), "roughness": 0.9},
