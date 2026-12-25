@@ -44,3 +44,4 @@ loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,build_s,notes
 43,P5,"Natural ponds with stones and reeds, murky moats, and dressed houses with tiled hip roofs",89,G1G2G3,KEEP,4.439,127,1467237,19.52,No extra draw calls; phone scene close to its limit
 44,P5,"Leafier trees, forecourt planters and flower beds; L4 check-in recorded without stopping",89,G1G2G3,KEEP,4.452,130,1428683,18.92,Visual unchanged at 24; fewer triangles
 45,P6,"Pens with shade trees, shrubs, trails and churned wallows; town houses with windows, doors and garden trees",90,G1G2G3,KEEP,4.768,130,1482821,27.49,Tree spots corrected after scoring
+46,P6,"Crisp ground: new lawn tile, field hedges, wooded hill, forecourt lamps and benches",91,G1G2G3,KEEP,5.216,131,1475975,21.29,Third scoring gave 26 after two at 25

@@ -1,24 +1,24 @@
 {
-  "loop": 46,
+  "loop": 47,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P6",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T19:11:59Z",
-    "loop": 46
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 45,
-    "score": 90,
-    "commit": "f5120c4"
+    "loop": 46,
+    "score": 91,
+    "commit": "8a873f8"
   },
   "best": {
-    "loop": 45,
-    "score": 90,
-    "commit": "f5120c4"
+    "loop": 46,
+    "score": 91,
+    "commit": "8a873f8"
   },
-  "next_hint": "Loop 46: ground detail on lawns, forecourt and outer fields",
+  "next_hint": "Loop 47: earth banks, moat plants, lake ripples, town ground",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -64,7 +64,8 @@
     "loop-42": "b4f6907",
     "loop-43": "c85bd56",
     "loop-44": "c81a954",
-    "loop-45": "f5120c4"
+    "loop-45": "f5120c4",
+    "loop-46": "8a873f8"
   },
   "user_feedback": [
     {
