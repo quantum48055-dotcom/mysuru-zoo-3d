@@ -6,7 +6,7 @@ roof, steel, paving, hill, gilt, bank (lake shore mud), timber (footbridge deck)
 import bpy
 
 PRESETS = {
-    "ground": {"base_color": (0.24, 0.31, 0.14), "roughness": 0.95},
+    "ground": {"base_color": (0.175, 0.250, 0.070), "roughness": 0.95},
     "context": {"base_color": (0.31, 0.29, 0.15), "roughness": 0.97},   # loop 23: warmer, toward dry grass
     "water": {"base_color": (0.03, 0.075, 0.08), "roughness": 0.03},
     "bank": {"base_color": (0.30, 0.25, 0.17), "roughness": 0.95},
@@ -50,6 +50,26 @@ def make_vertex_colored(name, attr, roughness=0.95):
     node.layer_name = attr
     links.new(node.outputs["Color"], nodes.get("Principled BSDF").inputs["Base Color"])
     mat.diffuse_color = (*PRESETS["ground"]["base_color"], 1.0)
+    return mat
+
+
+def make_detailed(name, attr, albedo, normal, roughness=0.95, bump=0.6):
+    """Vertex colour x tiling albedo, plus a tangent-space normal map (glTF: COLOR_0 x baseColorTexture)."""
+    mat = make_vertex_colored(name, attr, roughness)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes.get("Principled BSDF")
+    vcol = next(n for n in nodes if n.bl_idname == "ShaderNodeVertexColor")
+    tex, ntex, nmap = nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeNormalMap")
+    tex.image, ntex.image = albedo, normal
+    nmap.inputs["Strength"].default_value = bump
+    mul = nodes.new("ShaderNodeMix")
+    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    links.new(vcol.outputs["Color"], next(i for i in mul.inputs if i.name == "A" and i.type == "RGBA"))
+    links.new(tex.outputs["Color"], next(i for i in mul.inputs if i.name == "B" and i.type == "RGBA"))
+    links.new(next(o for o in mul.outputs if o.type == "RGBA"), bsdf.inputs["Base Color"])
+    links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+    links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
 

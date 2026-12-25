@@ -40,8 +40,7 @@ NOTCH_K = 0.06        # soft-min width (normalised radius) where a dry notch mee
 # colour, so it matches the context ground exactly where they meet (no colour step, no straight band).
 EDGE_BAND = 70.0      # metres from the outer zone edge where the lawn starts to turn into the context ground
 EDGE_JITTER = 0.55    # band width varies by +-55 % along the edge (seeded noise), so the blend line is ragged
-MOTTLE = 0.07         # +-7 % lawn brightness, plus a slight dry-grass hue drift in the same patches
-GRID_FLAT_M = 10.0    # zones with no lake dip use a 10 m grid (flat; pays for the colour attribute)
+GRID_FLAT_M = 5.0     # loop 31: back to 5 m so the lawn noise reads (meshopt pays for it)
 
 
 def lake_of(layout):
@@ -182,13 +181,34 @@ def rect_dist(x, y, r):
     return math.hypot(dx, dy)
 
 
+def hashed(i, j, seed):
+    """Lattice value in [0, 1) from an integer hash (same on every platform)."""
+    h = (i * 374761393 + j * 668265263 + seed * 1274126177) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((h ^ (h >> 16)) & 0xFFFFFF) / 0x1000000
+
+
+def value_noise(x, y, cell, seed):
+    """Smooth seeded noise in [-1, 1] with features about `cell` metres wide."""
+    u, v = x / cell, y / cell
+    i, j = math.floor(u), math.floor(v)
+    fu, fv = smooth(u - i), smooth(v - j)
+    a = hashed(i, j, seed) * (1 - fu) + hashed(i + 1, j, seed) * fu
+    b = hashed(i, j + 1, seed) * (1 - fu) + hashed(i + 1, j + 1, seed) * fu
+    return 2.0 * (a + (b - a) * fv) - 1.0
+
+
+LUSH, STRAW = (0.100, 0.200, 0.040), (0.330, 0.290, 0.120)   # loop 31: ends of the lawn's colour range
+
+
 def lawn_colour(x, y, outside):
-    """Loop 23: mottled lawn that blends to the context colour near the outer zone edge."""
+    """Lawn tone at (x, y). Loop 31: three noise scales (90, 28 and 11 m) push it between lush green and straw,
+    with +-12 % brightness; then the loop 23 blend to the context colour near the outer zone edge."""
     lawn, ctx = PRESETS["ground"]["base_color"], PRESETS["context"]["base_color"]
-    m = noise2(x, y, 3.1)
-    dry = 0.5 + 0.5 * noise2(x, y, 7.7)
-    c = [v * (1.0 + MOTTLE * m) for v in lawn]
-    c = [a + (b - a) * 0.25 * dry for a, b in zip(c, ctx)]       # faint dry-grass drift in patches
+    n = 0.5 * value_noise(x, y, 90.0, 11) + 0.32 * value_noise(x, y, 28.0, 12) + 0.18 * value_noise(x, y, 11.0, 13)
+    to, k = (LUSH, min(1.0, -1.7 * n)) if n < 0 else (STRAW, min(1.0, 1.35 * n))
+    v = 1.0 + 0.12 * value_noise(x, y, 17.0, 14) + 0.06 * value_noise(x, y, 7.0, 15)
+    c = [(a + (b - a) * k) * v for a, b in zip(lawn, to)]
     d = min(rect_dist(x, y, r) for r in outside) if outside else 1e9
     w = EDGE_BAND * (1.0 + EDGE_JITTER * noise2(x, y, 5.3))
     t = smooth(1.0 - d / w)

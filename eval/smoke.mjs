@@ -59,6 +59,7 @@ define('requestAnimationFrame', (f) => { rafQueue.push(f); return rafQueue.lengt
 window.requestAnimationFrame = g.requestAnimationFrame; window.innerWidth = g.innerWidth; window.innerHeight = g.innerHeight;
 performance.now = () => clock;
 define('createImageBitmap', async () => ({ width: 4, height: 4, close() {} }));
+const nativeFetch = g.fetch;
 define('fetch', async (req) => {
   const url = new URL(typeof req === 'string' ? req : req.url, 'http://localhost/web/');
   if (url.protocol === 'blob:' || url.protocol === 'data:') return nativeFetch(req);
@@ -68,7 +69,6 @@ define('fetch', async (req) => {
   return new Response(readFileSync(file), { status: 200 });
 });
 const loaded = [];
-const nativeFetch = g.fetch;
 const NativeRequest = g.Request;
 define('Request', function (u, o) { return new NativeRequest(new URL(u, 'http://localhost/web/'), o); });
 for (const m of ['error', 'warn']) {

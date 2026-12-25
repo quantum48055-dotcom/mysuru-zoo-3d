@@ -4,14 +4,49 @@ Loop 28: every slot whose material is a plain non-metal preset (stone, paving, p
 or an existing vertex-coloured one gets its colour written to a per-corner "Col" attribute and moves to the
 shared material "solid". One object then needs one draw call instead of one per material. Water, netting and metals
 keep their own material, because their roughness, alpha or metalness differs.
+Loop 31: grounds and enclosure floors use "turf" and "soil" instead, with tiling detail textures (build/textures.py)
+on box-projected UVs in metres.
 """
+import math
+
 import bpy
 
 import materials
+import textures
 
 ATTR = materials.TERRAIN_ATTR
 VERTEX_COLOURED = {"mat_terrain", "mat_foliage_vc"}
 KEEP = {"mat_water_vc", "mat_netting", "mat_water"}
+
+
+DETAIL = (("ground_", "turf"), ("verge_", "soil"), ("floor_", "soil"))   # object name prefix -> detail texture
+
+
+def detail_of(name):
+    return next((tex for prefix, tex in DETAIL if name.startswith(prefix)), None)
+
+
+def uv_warp(x, y):
+    """Slow sideways drift of the UVs in metres (stretch under 20 %), zero for far-away single quads."""
+    if abs(x) > 3000 or abs(y) > 3000:
+        return 0.0, 0.0
+    return (2.2 * math.sin(y / 17.0 + 0.6 * math.sin(x / 41.0)) + 1.4 * math.sin(x / 23.0 + 1.1),
+            2.2 * math.sin(x / 19.0 + 0.7 * math.sin(y / 37.0)) + 1.4 * math.sin(y / 29.0 + 2.3))
+
+
+def box_uv(obj, size_m):
+    """UVs in tiles of size_m, projected along each face's dominant axis (world space, so tiles line up)."""
+    mesh, (ox, oy, oz) = obj.data, obj.location
+    uv = [0.0] * (2 * len(mesh.loops))
+    co = [(v.co.x + ox, v.co.y + oy, v.co.z + oz) for v in mesh.vertices]
+    for poly in mesh.polygons:
+        n = [abs(c) for c in poly.normal]
+        a, b = (0, 1) if n[2] >= 0.5 else ((1, 2) if n[0] >= n[1] else (0, 2))
+        for li in poly.loop_indices:
+            p = co[mesh.loops[li].vertex_index]
+            wx, wy = uv_warp(p[0], p[1])                        # breaks up the visible tile grid
+            uv[2 * li], uv[2 * li + 1] = (p[a] + wx) / size_m, (p[b] + wy) / size_m
+    mesh.uv_layers.new(name="UVMap").data.foreach_set("uv", uv)
 
 
 def flat_colours():
@@ -20,7 +55,7 @@ def flat_colours():
             if not p.get("metallic") and "mat_" + k not in KEEP}
 
 
-def fold(obj, solid, flat):
+def fold(obj, solid, flat, gain=(1.0, 1.0, 1.0)):
     """Write per-corner colours and remap slots. Returns (slots before, slots after)."""
     mesh = obj.data
     names = [m.name if m else "" for m in mesh.materials]
@@ -35,7 +70,7 @@ def fold(obj, solid, flat):
         name = names[poly.material_index] if names else ""
         for li in poly.loop_indices:
             c = flat.get(name) or (src[loops[li].vertex_index] if src else (1.0, 1.0, 1.0))
-            out[4 * li:4 * li + 3] = c
+            out[4 * li:4 * li + 3] = [min(1.0, a * g) for a, g in zip(c, gain)]
     if old:
         mesh.color_attributes.remove(old)
     attr = mesh.color_attributes.new(ATTR, "FLOAT_COLOR", "CORNER")
@@ -58,10 +93,18 @@ def build(data, ctx):
     solid = materials.make_vertex_colored("mat_solid", ATTR, roughness=0.92)
     ctx["materials"]["solid"] = solid
     flat = flat_colours()
+    detail = {}
+    for tex in textures.TILES:
+        albedo, normal, mean, size_m = textures.make(tex, ctx["seed"])
+        detail[tex] = (materials.make_detailed("mat_" + tex, ATTR, albedo, normal), tuple(1.0 / m for m in mean), size_m)
     before = after = 0
     for obj in sorted(bpy.context.scene.objects, key=lambda o: o.name):
         if obj.type == "MESH":
-            a, b = fold(obj, solid, flat)
+            tex = detail_of(obj.name)
+            mat, gain, size_m = detail[tex] if tex else (solid, (1.0, 1.0, 1.0), 0.0)
+            a, b = fold(obj, mat, flat, gain)
+            if tex:
+                box_uv(obj, size_m)
             before, after = before + a, after + b
     print(f"BAKE slots {before} -> {after}")
     return ctx

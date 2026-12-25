@@ -113,7 +113,7 @@ def main():
     setup_light(scene, load_json("lighting"), args.preset)
     os.makedirs(args.outdir, exist_ok=True)
     tour = load_json("tour")
-    cams = tour["eval_cameras"] + tour.get("check_cameras", [])  # check views are unscored
+    cams = tour["eval_cameras"] + tour.get("check_cameras", []) + tour.get("close_cameras", [])  # check views are unscored
     if args.tour:
         cams = tour_cameras(tour, args.tour)
     if args.only:

@@ -1,14 +1,13 @@
 # Penalties (ranked by points lost ÷ fix effort)
 
-Loop 30 re-baseline: the Evaluator set the visual scale fresh (30 = portfolio-ready unchanged, 20 = clean low-poly scene with missing material detail, 10 = blockout) and scored loop 29 at 13 and loop 30 at 14. Earlier 29s had drifted. Budget is no longer the limit: 3.0 of 10 MB, 83 of 150 draw calls, 243 k of 1.5 M triangles.
+Loop 31 eval (scale re-set in loop 30): layout 30, visual 15 (+1), web 15, code 15. Budget: 6.8 of 10 MB first load, 95 of 150 draw calls, 335 k of 1.5 M triangles.
 
 | Rank | Category | Points lost | Effort | Why | Fix |
 |---|---|---|---|---|---|
-| 1 | Visual quality | 4 | M | Bare lawn: one flat green fill (cam3 lower right, cam1 centre and foreground) | Grass tufts near paths and cameras, 2-3 scales of vertex-colour noise, worn edges along kerbs |
-| 2 | Visual quality | 3 | M | Blank gateway: plain boxes, no joints, empty sign panels (cam2 centre). Keep scale and look (user, loop 3) | Plinth, cornice steps, recessed panels, stone courses, lamps, gate leaves; same outline |
-| 3 | Visual quality | 3 | M | Lollipop trees: faceted single blobs with polygon silhouettes (cam3 left and right, cam2 skyline) | 4-8 displaced leaf clumps per crown, branch forks, dark undersides, colour jitter |
-| 4 | Visual quality | 2.5 | M | Empty surroundings and hard horizon (cam1 top and left, check_south, check_west, check_lake) | Scrub and trees to about 1 km, field patches, low ridges, distance haze |
-| 5 | Visual quality | 2 | M | Enclosures read as trays: rectangular slabs, navy moats, elliptical pools, few props (all pens) | Irregular banks, reeds, rock clusters, grass, wall coping, railings |
-| 6 | Visual quality | 1.5 | S | Uniform paving and paths, plastic-looking red bands (cam2 foreground, cam3 path) | Per-slab tint, edge grass, planters, people for scale |
-| 7 | Web experience | 10 | M | No panos yet (5); load time unmeasured, no browser here (5) | Loops 34-36 panos. Load time needs a browser |
-| 8 | Visual quality (watch) | 0 | S | Tree shadows cross pens and hide an Indian rhino (check_indian_rhino right) | Move animals out of the tree shadows or thin trees on the sunny side |
+| 1 | Visual quality | 3 | M | Trees are smooth faceted balls and cones with no leaf breakup (cam3 left and right, close_lake, close_walk) | Displaced canopies, 3-5 overlapping lobes, light and dark by height, hue jitter |
+| 2 | Visual quality | 3 | M | Gate is blank grey slabs with empty plaques (cam2 centre). Keep scale and look (user, loop 3) | Plinth, cornice steps, recessed panels, coursing, warm sandstone variation |
+| 3 | Visual quality | 2.5 | M | Outer ground is a featureless khaki plane to a hard horizon (cam1 top left and bottom right, check_south, check_west) | Field patches, scrub and tree clumps, low undulation, distance haze |
+| 4 | Visual quality | 2 | M | Pens are identical boxes with flat navy moats, white huts, straight edges (all pen views) | Jittered banks, waterline stain, shallow gradient, hut doors, eaves, wall tint |
+| 5 | Visual quality | 1.5 | S | Paving and paths are uniform beige without wear (cam2 foreground, close_walk) | Per-slab tint, edge dirt, darker joints |
+| 6 | Visual quality | 1 | S | Grass tufts read as dark, evenly scattered specks (cam3 foreground, close_walk lower right) | Cluster, enlarge, match the lawn colour |
+| 7 | Web experience | 10 | M | No panos yet (5); load time unmeasured, no browser here (5) | Loops 34-36. Load time needs a browser |

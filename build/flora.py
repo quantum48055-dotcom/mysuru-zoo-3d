@@ -37,6 +37,7 @@ import bmesh
 
 import terrain
 from landmarks import island_crest, island_radius_at, island_surface_z, island_terms
+from materials import PRESETS
 from meshkit import bmesh_object, cone
 
 ISLAND_TREE_F = 0.75      # trees only inside this fraction of the island radius
@@ -77,7 +78,7 @@ GREENS = {
     "palm": ((0.055, 0.120, 0.025), (0.140, 0.205, 0.040)),
     "bamboo": ((0.070, 0.135, 0.025), (0.150, 0.215, 0.045)),
 }
-LAWN = (0.24, 0.31, 0.14)              # materials.PRESETS["ground"] base colour (the mainland lawn)
+LAWN = PRESETS["ground"]["base_color"]  # the mainland lawn
 TUFT_TINT = ((0.78, 0.95), (0.88, 1.02), (0.70, 0.90))   # per-channel lawn multipliers for a tuft
 BLOOM = (0.33, 0.035, 0.11)           # bougainvillea magenta, flowers through the Mysuru winter
 BLOOM_SHARE = 0.10                    # share of shrub clusters in flower

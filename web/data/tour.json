@@ -1,5 +1,5 @@
 {
-  "_note": "Shared by Blender (cinematic, panos) and three.js (guided tour). spline: camera keys in seconds and metres (sampler: render/tour_path.py = web/tour.js; checked by scripts/check_tour.py). eval_cameras are fixed for every loop (cam2 re-aimed at the gateway in loop 3).",
+  "_note": "Shared by Blender (cinematic, panos) and three.js (guided tour). spline: camera keys in seconds and metres (sampler: render/tour_path.py = web/tour.js; checked by scripts/check_tour.py). close_cameras (loop 31) are eye-level views for the eye only: planting ignores them. eval_cameras are fixed for every loop (cam2 re-aimed at the gateway in loop 3).",
   "units": "metres",
   "tour_fov_deg": 55,
   "spline": [
@@ -34,6 +34,11 @@
     {"id": "cam1", "name": "Overview from south-west", "position": [-520, -480, 260], "target": [0, 0, 0], "fov_deg": 50},
     {"id": "cam2", "name": "Entrance gateway, eye level from the west", "position": [-392, 112, 1.7], "target": [-320, 121, 3.5], "fov_deg": 60},
     {"id": "cam3", "name": "Lake shore toward Chamundi Hills", "position": [120, -40, 12], "target": [450, 150, 20], "fov_deg": 55}
+  ],
+  "close_cameras": [
+    {"id": "close_walk", "name": "Unscored close view: eye level on the main path near the white tiger", "position": [-205, 139.3, 1.8], "target": [-150, 120, 2.2], "fov_deg": 65},
+    {"id": "close_pen", "name": "Unscored close view: visitor at the Asiatic elephant rail", "position": [-104, -127, 2.6], "target": [-100, -172, 1.2], "fov_deg": 55},
+    {"id": "close_lake", "name": "Unscored close view: lakeside walk", "position": [255, 180, 1.8], "target": [262, 260, 2.0], "fov_deg": 65}
   ],
   "check_cameras": [
     {"id": "check_south", "name": "Unscored check view: Chamundi Hills backdrop", "position": [-60, -260, 30], "target": [470, -3190, 120], "fov_deg": 60},
