@@ -1,24 +1,24 @@
 {
-  "loop": 27,
+  "loop": 28,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P4",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T13:12:57Z",
-    "loop": 27
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 26,
-    "score": 79,
-    "commit": "410ff83"
+    "loop": 27,
+    "score": 84,
+    "commit": "a8c43b7"
   },
   "best": {
-    "loop": 26,
-    "score": 79,
-    "commit": "410ff83"
+    "loop": 27,
+    "score": 84,
+    "commit": "a8c43b7"
   },
-  "next_hint": "Loop 27: hotspot card per enclosure, data in species.json/layout.json, click a marker or animal to fly there",
+  "next_hint": "Loop 28: meshopt compression, minified three.js, fewer draw calls",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -45,7 +45,8 @@
     "loop-23": "7ef3b81",
     "loop-24": "01e7bc8",
     "loop-25": "8dcf997",
-    "loop-26": "410ff83"
+    "loop-26": "410ff83",
+    "loop-27": "a8c43b7"
   },
   "user_feedback": [
     {
