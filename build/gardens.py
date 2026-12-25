@@ -2,7 +2,7 @@
 
 Each entry: {"kind": "bed" | "planter", "pos": [x, y], "size": [length, width], "turn_deg": angle}. The plants are instances
 of the flora prototypes, so they add triangles but no draw calls; soil, stones and boxes are one object per zone.
-A bed that overlaps a path, a footprint, the lake or a trunk fails the build.
+Loop 45 adds shade trees and shrubs inside the pens. A bed that overlaps a path, a footprint, the lake or a trunk fails the build.
 """
 import math
 import random
@@ -10,10 +10,12 @@ import zlib
 
 import bmesh
 
+import fauna
 import terrain
 import treekit
 import verges
-from enclosures import ROCK
+from enclosures import PAD_TOP, ROCK, habitat_of, obstacles_world
+from flora import seg_dist
 from housekit import block, quad
 from materials import TERRAIN_ATTR
 from meshkit import bmesh_object
@@ -82,6 +84,48 @@ def planter(bm, col, g, at, z, rng):
     return [((v, 0.0, z + 0.58) if ha >= hb else (0.0, v, z + 0.58)) for v in line]
 
 
+def pen_trees(data, ctx):
+    """Loop 45: one to three shade trees and a few shrubs inside every pen, near its edges and clear of the animals,
+    their ponds and wallows, the house and the 360 view's line of sight. Same sites in the full and the phone build."""
+    layout, species, tour = data["layout"], data.get("species", {}), data["tour"]
+    herds = fauna.place_animals(layout, species, data["lighting"])
+    count = 0
+    for en in layout["enclosures"]:
+        if en["zone"] not in ctx["zones"]:
+            continue
+        x0, y0, x1, y1 = fauna.pad_rect(en)
+        circles, house = obstacles_world(en, habitat_of(en, species))
+        mine = [a for a in herds if a["en"] == en["id"]]
+        eyes = [c["position"] for c in tour["close_cameras"] + tour["hero_stills"] if fauna.rect_dist(c["position"], (x0, y0, x1, y1)) < 25 and c["position"][2] < 30]
+        eyes += [en["hotspot"]["pano"]] if en.get("hotspot", {}).get("pano") else []
+        rng = random.Random(zlib.crc32(("pen:%s" % en["id"]).encode()))
+        placed, hut = [], ((house[0] + house[2]) / 2, (house[1] + house[3]) / 2)
+        low = [c["position"][:2] for c in tour["eval_cameras"] if c["position"][2] < 30]
+
+        def ok(p, r, hut=hut, low=low, y0=y0, y1=y1, eyes=eyes, mine=mine, circles=circles, house=house, placed=placed):
+            if any(math.dist(p, c[:2]) < c[2] + r for c in circles) or fauna.rect_dist(p, house) < r * 1.6 + 1.0:
+                return False
+            if any(math.dist(p, a["p"]) < a["rad"] + r + 1.5 for a in mine) or any(math.dist(p, q) < s + r for q, s in placed):
+                return False
+            if r > 2.0 and (p[1] < y0 + 0.42 * (y1 - y0) or any(seg_dist(p, c, hut) < r + 2.0 for c in low)):
+                return False                                           # trees stay off the visitor (south) side and out of cam3's view of the house
+            return all(math.dist(p, e[:2]) > (22.0 if r > 2.0 else 5.0) for e in eyes) and all(seg_dist(p, e[:2], a["p"]) > r + 0.6 for e in eyes for a in mine)
+        area = (x1 - x0) * (y1 - y0)
+        for kind, n, r, inset in (("wide", 1 + (area > 900) + (area > 1900), 2.9, 3.2), ("shrub", 4 + int(area / 400), 0.8, 1.2)):
+            for _ in range(n):
+                for _ in range(300):
+                    p = (rng.uniform(x0 + inset, x1 - inset), rng.uniform(y0 + inset, y1 - inset))
+                    edge = min(p[0] - x0, x1 - p[0], p[1] - y0, y1 - p[1])
+                    if edge < inset + 4.0 and ok(p, r):
+                        placed.append((p, r))
+                        h = rng.uniform(6.5, 8.5) if kind == "wide" else rng.uniform(0.8, 1.4)
+                        w = h * rng.uniform(0.48, 0.58) if kind == "wide" else rng.uniform(0.7, 1.1)
+                        treekit.place(ctx["protos"], f"pen_{en['id']}_{count}", kind, rng.randrange(3), (*p, PAD_TOP - 0.03), h, w, rng.uniform(0, 6.283), en["zone"], ctx["objects"])
+                        count += 1
+                        break
+    return count
+
+
 def build(data, ctx):
     layout, lake = data["layout"], ctx.get("lake")
     free = verges.blocker(layout, ctx["path_keepout"], lake)
@@ -113,5 +157,5 @@ def build(data, ctx):
             count += 1
     for zone, (bm, _) in sorted(meshes.items()):
         ctx["objects"].append(bmesh_object("garden_beds_" + zone, bm, [ctx["materials"]["stone"], ctx["materials"]["terrain"]], (0.0, 0.0, 0.0), zone))
-    print("GARDEN_REPORT " + str({"gardens": len(layout.get("gardens", [])), "plants": count}))
+    print("GARDEN_REPORT " + str({"gardens": len(layout.get("gardens", [])), "plants": count, "in_pens": pen_trees(data, ctx)}))
     return ctx

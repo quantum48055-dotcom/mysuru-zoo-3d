@@ -144,7 +144,35 @@ def road(mats):
     return bmesh_object("bg_road", bm, [mats["asphalt"], mats["paving"], mats["plaster"]], (0.0, 0.0, 0.0), "bg")
 
 
-def town(palace, mats, zones):
+def facade(bm, col, x, y, w, d, z, h, wall, rng):
+    """Loop 45: window and door quads a hand's width off the walls that face the zoo and the road, and a tank or stair room on the roof."""
+    floors = max(1, round((h - 0.8) / 3.3))
+    glass, frame = (0.05, 0.06, 0.07), tuple(min(1.0, c * 1.25) for c in wall)
+    for side, (a, b) in ((0, (y - d / 2, y + d / 2)), (1, (x - w / 2, x + w / 2)), (2, (x - w / 2, x + w / 2))):
+        n = max(2, int((b - a) / 3.4))
+        for f in range(floors):
+            for k in range(n):
+                c, zb = a + (b - a) * (k + 0.5) / n, z + 1.1 + 3.3 * f
+                tall = f == 0 and k == n // 2
+                for grow, off, colour in ((0.18, 0.06, frame), (0.0, 0.12, glass if not tall else (0.20, 0.11, 0.06)))[0 if side == 0 else 1:]:
+                    s0, s1, z0, z1 = c - 0.65 - grow, c + 0.65 + grow, (zb if not tall else z + 0.1) - grow, zb + 1.35 + grow
+                    if side == 0:
+                        pts = [(x + w / 2 + off, s0, z0), (x + w / 2 + off, s1, z0), (x + w / 2 + off, s1, z1), (x + w / 2 + off, s0, z1)]
+                    elif side == 1:
+                        pts = [(s0, y - d / 2 - off, z0), (s1, y - d / 2 - off, z0), (s1, y - d / 2 - off, z1), (s0, y - d / 2 - off, z1)]
+                    else:
+                        pts = [(s1, y + d / 2 + off, z0), (s0, y + d / 2 + off, z0), (s0, y + d / 2 + off, z1), (s1, y + d / 2 + off, z1)]
+                    vs = [bm.verts.new(p) for p in pts]
+                    for v in vs:
+                        v[col] = (*colour, 1.0)
+                    bm.faces.new(vs)
+    ax, ay = x + rng.uniform(-0.25, 0.25) * w, y + rng.uniform(-0.25, 0.25) * d
+    for f in box(bm, ax - 1.3, ay - 1.1, z + h + 0.35, ax + 1.3, ay + 1.1, z + h + 2.4):
+        for v in f.verts:
+            v[col] = (*(c * 0.9 for c in wall), 1.0)
+
+
+def town(palace, mats, zones, ctx_lite):
     """Seeded blocks of 1-4 floors in rows between the road and beyond the palace, with a clear park around it."""
     rng = random.Random(zlib.crc32(b"town"))
     bm = bmesh.new()
@@ -167,6 +195,8 @@ def town(palace, mats, zones):
             for f in box(bm, *part):
                 for v in f.verts:
                     v[col] = (*c, 1.0)
+        if not ctx_lite:
+            facade(bm, col, x, y, w, d, z, h, wall, rng)
         placed.append((x, y))
     return bmesh_object("bg_town", bm, [mats["terrain"]], (0.0, 0.0, 0.0), "bg"), placed
 
@@ -177,7 +207,7 @@ def far_tree_sites(zones, houses, palace, cams):
 
     def ok(x, y):
         return (zone_gap(x, y, zones) > 34 and abs(x - ROAD_X) > ROAD_W and math.hypot(x - palace[0], y - palace[1]) > 95
-                and all(math.hypot(x - c[0], y - c[1]) > 45 for c in cams) and not (x < -330 and abs(y - 120) < 26 and x > -470)
+                and all(math.hypot(x - c[0], y - c[1]) > 80 for c in cams) and not (x < -330 and abs(y - 120) < 26 and x > -470)
                 and all(abs(x - h[0]) > 9.5 or abs(y - h[1]) > 8.5 for h in houses))
     y = ROAD_Y[0]
     while y < ROAD_Y[1]:                                               # avenue trees
@@ -186,7 +216,13 @@ def far_tree_sites(zones, houses, palace, cams):
             if rng.random() < 0.8 and ok(*p):
                 out.append(p)
         y += 22.0
-    while len(out) < FAR_TREES:
+    for hx, hy in houses:                                             # loop 45: gardens and street trees in town
+        for _ in range(2):
+            p = (hx + rng.choice((-1, 1)) * rng.uniform(10.5, 15.5), hy + rng.uniform(-13, 13))
+            if rng.random() < 0.6 and ok(*p):
+                out.append(p)
+    limit = FAR_TREES + len(out)
+    while len(out) < limit:
         r = rng.random()
         x, y = 150 + 1150 * rng.gauss(0, 0.75), 100 + 1000 * rng.gauss(0, 0.75)
         if not (NEAR[0] + 30 < x < NEAR[2] - 30 and NEAR[1] + 30 < y < NEAR[3] - 30):
@@ -202,7 +238,7 @@ def far_tree_sites(zones, houses, palace, cams):
 def build(data, ctx):
     layout, zones, mats = data["layout"], data["layout"]["zones"], ctx["materials"]
     palace = next(lm["pos"] for lm in layout["landmarks"] if lm["id"] == "lm_mysore_palace")
-    houses_obj, houses = town(palace, mats, zones)
+    houses_obj, houses = town(palace, mats, zones, ctx["lite"])
     ctx["objects"] += [near_plain(zones, mats["terrain"], CELL * (2 if ctx["lite"] else 1)), far_plain(mats["terrain"]), road(mats), houses_obj]
     cams = [c["position"] for c in data["tour"]["eval_cameras"] + data["tour"]["check_cameras"]]
     ctx["far_trees"] = [(x, y, height(x, y, zones)) for x, y in far_tree_sites(zones, houses, palace, cams)]

@@ -175,7 +175,7 @@ def lobes_for(kind, rng):
     return out
 
 
-CARDS = {"round": (165, 0.25), "wide": (155, 0.225), "column": (140, 0.25), "bamboo": (110, 0.26), "shrub": (26, 0.36), "bloom": (30, 0.34)}
+CARDS = {"round": (148, 0.255), "wide": (155, 0.225), "column": (140, 0.25), "bamboo": (110, 0.26), "shrub": (26, 0.36), "bloom": (30, 0.34)}
 ASPECT = {"round": 3.1, "wide": 2.0, "column": 5.9, "bamboo": 3.4, "shrub": 0.75, "bloom": 0.75}   # typical h / r
 
 

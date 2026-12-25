@@ -45,7 +45,7 @@ WET = (0.045, 0.034, 0.022)        # wet mud at a wallow's heart and a pool's wa
 MOAT = (0.045, 0.080, 0.052)       # moat water: murky green (loop 43; navy before)
 POOL_RINGS = ((1.0, (0.150, 0.150, 0.095)), (0.88, (0.085, 0.115, 0.075)), (0.70, (0.045, 0.085, 0.065)),   # loop 43: muddy rim
               (0.45, (0.028, 0.062, 0.055)), (0.0, (0.022, 0.052, 0.050)))
-PUDDLE = (0.05, 0.04, 0.026)       # muddy water in a wallow's puddle
+PUDDLE = (0.075, 0.058, 0.036)       # muddy water in a wallow's puddle
 PUDDLE_RIM = (0.085, 0.064, 0.042)  # loop 20: puddle rim in the wet mud's brightness, so its edge fades in
 SINK = -0.8                # floor-grid height (below PAD_TOP) under a wallow's or pool's middle
 TUCK = -0.12               # floor-grid height under the rest of a fan, so the fan always lies on top
@@ -233,7 +233,7 @@ def enclosure(en, hab, mats):
     for p in f["pools"]:
         pool_water(bm, col, *p)
     for wx, wy, wr in f["wallows"]:   # a small muddy puddle in each wallow's heart (glossy, wet look)
-        disc(bm, col, wx, wy, PAD_TOP - 0.20, wr * 0.6, ((1.0, PUDDLE_RIM), (0.55, mix(PUDDLE_RIM, PUDDLE, 0.7)), (0.0, PUDDLE)), 20, M_WATER,
+        disc(bm, col, wx, wy, PAD_TOP - 0.17, wr * 0.8, ((1.0, PUDDLE_RIM), (0.55, mix(PUDDLE_RIM, PUDDLE, 0.7)), (0.0, PUDDLE)), 20, M_WATER,
              wobble_of(wx, wy))
     names = ("stone", "water_vc", "terrain")
     return bmesh_object(en["id"], bm, [mats[n] for n in names], en["pos"], en["zone"], en["id"])
@@ -252,18 +252,35 @@ def mottle(x, y, phase):
     return max(0.0, min(1.0, 0.5 + v / 3.2))
 
 
+def track_dist(x, y, a, b):
+    """Distance to segment ab bent a little sideways, so a trail does not run dead straight."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n = max(1e-6, math.hypot(dx, dy))
+    t = max(0.0, min(1.0, ((x - a[0]) * dx + (y - a[1]) * dy) / (n * n)))
+    bow = min(3.0, n * 0.09) * math.sin(math.pi * t * 2.0)
+    return math.hypot(x - a[0] - dx * t + dy / n * bow, y - a[1] - dy * t - dx / n * bow)
+
+
 def tone_fn(en, hab, rng):
     """Floor colour at (x, y): mottled species tone, worn at the house door. Draws the phases from rng."""
     hx0, hy0, hx1, hy1, _ = house_local(en, hab)
     door = ((hx0 + hx1) / 2, hy0 - 1.0)
     base, alt = FLOORS[hab.get("floor", "dry")]
     phase = [rng.uniform(0.0, 6.283) for _ in range(4)]
+    spots = features(en, hab)
+    ends = [(c[0], c[1]) for k in ("pools", "wallows", "feeders", "frames") for c in spots[k]]
+    x0, y0, x1, y1 = pad_local(en)
+    ends = ends or [(x0 + (x1 - x0) * 0.35, y0 + (y1 - y0) * 0.4)]
+    trail = [door] + ends + ([(x0 + 4.0, y0 + 5.0)] if len(ends) < 3 else [])    # loop 45: where the animals walk
 
     def tone(x, y, jit=0.0):
         c = mix(base, alt, max(0.0, min(1.0, mottle(x, y, phase) + jit)))
         dd = math.hypot(x - door[0], y - door[1])
         if dd < 7.0:   # worn track at the house door
             c = mix(c, WORN, 0.55 * (1.0 - dd / 7.0))
+        td = min(track_dist(x, y, a, b) for a, b in zip(trail, trail[1:])) + 0.7 * mottle(x, y, phase)
+        if td < 2.6:
+            c = mix(c, WORN, 0.62 * min(1.0, (2.6 - td) / 1.6))
         return c
     return tone
 
@@ -326,12 +343,28 @@ def wallow_fan(bm, col, tone, wx, wy, wr, limit):
             z = PAD_TOP + 0.015 - WALLOW_DEPTH * (s * s * (3 - 2 * s))
         else:
             c = (lambda k: lambda x, y: mix(mix(tone(x, y), WALLOW, 0.35), tone(x, y), k))(-s)
-            z = PAD_TOP + 0.015
+            z = PAD_TOP + 0.015 + (0.13 if f == 1.15 else 0.0)            # loop 45: churned-up rim
         w = 1.0 if f <= 1.0 else max(0.0, 1.0 - (f - 1.0) / 0.35)
         rings.append((wr * f, z, c, w))
     rings.append((skirt_radius(wx, wy, wr * WALLOW_TUCK, wr * WALLOW_RINGS[-1][0] + 0.5, limit),
                   PAD_TOP + 0.006, tone, 0.0))
-    fan(bm, col, wx, wy, rings, 24, wobble_of(wx, wy))
+    fan(bm, col, wx, wy, rings, 36, wobble_of(wx, wy))
+    rng = random.Random(zlib.crc32(b"hoof:%d:%d" % (round(wx * 10), round(wy * 10))))
+    for _ in range(46):                                               # hoof prints and clods round the rim
+        th, d = rng.uniform(0, 6.283), wr * rng.uniform(1.02, 1.75)
+        x, y = wx + d * math.cos(th), wy + d * math.sin(th)
+        a, q = rng.uniform(0, 6.283), rng.uniform(0.14, 0.30)
+        if not (limit[0] + 0.5 < x < limit[2] - 0.5 and limit[1] + 0.5 < y < limit[3] - 0.5):
+            continue
+        clod = d < wr * 1.35
+        c = tuple(v * rng.uniform(0.7, 1.1) for v in (WALLOW if clod or d < wr * 1.5 else mix(WALLOW, WORN, 0.5)))
+        z = PAD_TOP + (0.17 if d < wr * 1.3 else 0.03)
+        rim = [bm.verts.new((x + q * (1.3 if k % 2 else 0.9) * math.cos(a + k * 1.047), y + q * 0.8 * math.sin(a + k * 1.047), z - (0.14 if clod else 0.0))) for k in range(6)]
+        mid = bm.verts.new((x, y, z + (0.10 if clod else 0.0)))
+        for v in rim + [mid]:
+            v[col] = (*c, 1.0)
+        for k in range(6):
+            bm.faces.new((rim[k], rim[(k + 1) % 6], mid))
 
 
 def pool_bank(bm, col, tone, px, py, pr, limit):
