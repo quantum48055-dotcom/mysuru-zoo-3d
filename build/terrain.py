@@ -19,6 +19,8 @@ from meshkit import link_object
 GRID_M = 5.0
 LAKE_DEPTH = 3.5      # basin floor
 WATER_Z = -0.35       # water surface: 0.35 m below the shore, above the first basin ring
+CONTEXT_TUCK = 3.0       # loop 28: the context ground runs this far under the zone edges ...
+CONTEXT_Z = -0.06        # ... just below them, so 16-bit positions in the web GLB leave no crack
 CONTEXT_RECT = (-25000.0, -25000.0, 25000.0, 25000.0)   # edge far below the horizon from every camera
 SHORE_HARMONICS = ((2, 0.05), (3, 0.04), (4, 0.03), (5, 0.02), (7, 0.015))   # (k, amplitude)
 SHORE_SAMPLES = 720
@@ -248,11 +250,27 @@ def context_rects(zones, outer):
     return rects
 
 
+def merged_rects(zones):
+    """Bounding rect of touching zones that share a y range, so tucking the context under the zones
+    leaves no slits between neighbours."""
+    rows = {}
+    for z in zones:
+        x0, y0, x1, y1 = z["rect"]
+        if (y0, y1) in rows:
+            r = rows[(y0, y1)]
+            rows[(y0, y1)] = [min(r[0], x0), y0, max(r[2], x1), y1]
+        else:
+            rows[(y0, y1)] = [x0, y0, x1, y1]
+    return [{"rect": r} for r in rows.values()]
+
+
 def context_ground(zones, mat):
     verts, faces = [], []
-    for x0, y0, x1, y1 in context_rects(zones, CONTEXT_RECT):
+    shrunk = [{"rect": [z["rect"][0] + CONTEXT_TUCK, z["rect"][1] + CONTEXT_TUCK, z["rect"][2] - CONTEXT_TUCK,
+                        z["rect"][3] - CONTEXT_TUCK]} for z in merged_rects(zones)]
+    for x0, y0, x1, y1 in context_rects(shrunk, CONTEXT_RECT):
         k = len(verts)
-        verts += [(x0, y0, 0.0), (x1, y0, 0.0), (x1, y1, 0.0), (x0, y1, 0.0)]
+        verts += [(x0, y0, CONTEXT_Z), (x1, y0, CONTEXT_Z), (x1, y1, CONTEXT_Z), (x0, y1, CONTEXT_Z)]
         faces.append((k, k + 1, k + 2, k + 3))
     mesh = bpy.data.meshes.new("ground_context")
     mesh.from_pydata(verts, [], faces)

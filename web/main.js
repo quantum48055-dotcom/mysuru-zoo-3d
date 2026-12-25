@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createTour } from './tour.js';
 import { createHotspots, hotspotItems } from './hotspots.js';
 
@@ -132,7 +133,7 @@ async function main() {
   renderer.toneMappingExposure = Math.pow(2, preset.exposure || 0);  // same exposure as Blender's view transform
   setCamera(camera, controls, tour.eval_cameras[0]);
 
-  const gltf = await new GLTFLoader().loadAsync(config.scene.glb);
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(config.scene.glb);
   scene.add(gltf.scene);
   document.getElementById('loader').classList.add('done');
 

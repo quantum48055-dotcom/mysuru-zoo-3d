@@ -336,7 +336,9 @@ def main():
     m["gates"]["G3"] = (w["initial_mb"] <= BUDGET["initial_mb"] and w["total_mb"] <= BUDGET["total_mb"]
                         and draw_calls <= BUDGET["draw_calls"] and tris <= BUDGET["tris"])
 
-    lay, lay_notes = layout_auto(layout, stats["ground_xy"])
+    # loop 28: node positions come from the raw GLB (quantisation moves offsets into the web GLB's node matrices)
+    ground_xy = glb_stats(raw)["ground_xy"] if os.path.exists(raw) else {}
+    lay, lay_notes = layout_auto(layout, {k: v for k, v in ground_xy.items() if k in stats["node_names"]})
     web_pts, web_notes = web_experience(capture, layout, tour, config)
     code_pts, code_notes = code_health()
     if m.get("deterministic"):

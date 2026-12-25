@@ -11,4 +11,4 @@ Third-party code (not art assets):
 
 | Library | Version | License | Location |
 |---|---|---|---|
-| three.js | 0.187.0 | MIT | `web/vendor/three/` (vendored from npm) |
+| three.js | 0.187.0 | MIT | `web/vendor/three/` (vendored from npm, minified by `scripts/vendor_three.mjs`; includes meshoptimizer's decoder, MIT) |

@@ -4,7 +4,12 @@
   "description": "Tooling pins for the Mysuru Zoo 3D build and eval (gltf-transform, Playwright, three.js).",
   "devDependencies": {
     "@gltf-transform/cli": "4.5.1",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "esbuild": "0.28.2",
     "jsdom": "31.3.0",
+    "meshoptimizer": "1.2.0",
     "playwright": "1.63.0",
     "three": "0.187.0"
   }
