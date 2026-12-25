@@ -1,24 +1,24 @@
 {
-  "loop": 29,
+  "loop": 30,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P4",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T13:18:24Z",
-    "loop": 29
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 28,
-    "score": 84,
-    "commit": "971df51"
+    "loop": 29,
+    "score": 89,
+    "commit": "13640a9"
   },
   "best": {
-    "loop": 27,
-    "score": 84,
-    "commit": "a8c43b7"
+    "loop": 29,
+    "score": 89,
+    "commit": "13640a9"
   },
-  "next_hint": "Loop 29: phone LOD under 400k tris, chosen by the viewer",
+  "next_hint": "Loop 30: morning/golden-hour toggle with sun shadows and AgX exposure match",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -47,7 +47,8 @@
     "loop-25": "8dcf997",
     "loop-26": "410ff83",
     "loop-27": "a8c43b7",
-    "loop-28": "971df51"
+    "loop-28": "971df51",
+    "loop-29": "13640a9"
   },
   "user_feedback": [
     {
