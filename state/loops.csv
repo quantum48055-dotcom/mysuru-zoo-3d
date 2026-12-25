@@ -39,3 +39,4 @@ loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,build_s,notes
 38,P2,"Gateway plinth, cornice, niches and frieze on the approved outline; masonry texture on stone and paving; map boards",86,G1G2G3,KEEP,4.128,128,1449415,16.4,"Forecourt joints doubled, gate front shaded"
 39,P5,"Flythrough renderer along the tour spline: resumable frames, highlights and full cut, timing probe, video encoding",86,G1G2G3,KEEP,4.128,128,1449415,23.83,Scene unchanged; 66 s CPU preview encoded; OptiX path not run here
 40,P5,"Six hero stills framed and previewed; animals with eyes, tusks, muzzles, hands and feet",87,G1G2G3,KEEP,4.179,128,1455899,18.76,CPU previews at 960x540; L4 finals still to render
+41,P5,"Colab L4 notebook finished: stills, panoramas, flythrough, resumable, reuses the installed Blender; full tiny dry run on CPU",87,G1G2G3,KEEP,4.179,128,1455899,19.45,"OptiX path, real Blender program and Drive mount not tested here"

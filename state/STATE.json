@@ -1,24 +1,24 @@
 {
-  "loop": 41,
+  "loop": 42,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P5",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T18:21:31Z",
-    "loop": 41
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 40,
+    "loop": 41,
     "score": 87,
-    "commit": "5cd0a90"
+    "commit": "2839f0f"
   },
   "best": {
     "loop": 40,
     "score": 87,
     "commit": "5cd0a90"
   },
-  "next_hint": "Loop 41: finish colab/render_l4.ipynb",
+  "next_hint": "Loop 42: warmer light, softer clouds and lawn detail",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -59,7 +59,8 @@
     "loop-37": "8b4ed65",
     "loop-38": "956d18d",
     "loop-39": "8af82fc",
-    "loop-40": "5cd0a90"
+    "loop-40": "5cd0a90",
+    "loop-41": "2839f0f"
   },
   "user_feedback": [
     {
