@@ -1,6 +1,6 @@
 # Penalties (ranked by points lost ÷ fix effort)
 
-After loop 49. Visual 21/30 from a blind Evaluator (loop 48 restated to 20).
+After loop 50 (release). Visual 19/30 from a blind Evaluator, 21 in loop 49 for the same scene.
 
 | Rank | Category | Points lost | Effort | Why | Fix |
 |---|---|---|---|---|---|
