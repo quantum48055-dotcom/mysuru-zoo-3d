@@ -37,7 +37,6 @@ from terrain import hashed, value_noise
 
 GREY_ASIA = (0.140, 0.130, 0.120)
 GREY_AFRICA = (0.175, 0.150, 0.125)
-EAR_INNER = (0.200, 0.140, 0.120)
 IVORY = (0.62, 0.58, 0.48)
 TAN = (0.46, 0.27, 0.09)
 PATCH = (0.17, 0.075, 0.025)
@@ -174,10 +173,14 @@ def elephant(bm, col, W, k, african, rng):
     out += limb(bm, col, W, (k * -1.6, 0, k * 2.2), (k * -1.8, 0, k * 1.15), k * 0.07, k * 0.04, skin, segments=4)
     if african:
         for sd in (0.86, -0.86):
-            out += slab(bm, col, W, (k * 1.35, k * sd, k * 2.25), k * 0.50, k * 0.075, k * 0.78, skin, tilt=-0.2)
+            t = 1 if sd > 0 else -1                                     # loop 49: round fan ears, leaning back from the head
+            out += limb(bm, col, W, (k * 1.32, k * t * 0.74, k * 2.30), (k * 1.02, k * t * 0.98, k * 2.30), k * 0.74, k * 0.76, skin, segments=14)
+            out += limb(bm, col, W, (k * 1.38, k * t * 0.74, k * 1.80), (k * 1.14, k * t * 0.94, k * 1.76), k * 0.42, k * 0.40, skin, segments=12)
     else:
         for sd in (0.78, -0.78):
-            out += slab(bm, col, W, (k * 1.32, k * sd * 1.06, k * 2.38), k * 0.34, k * 0.07, k * 0.52, skin, tilt=-0.22)
+            t = 1 if sd > 0 else -1
+            out += limb(bm, col, W, (k * 1.40, k * t * 0.72, k * 2.42), (k * 1.18, k * t * 0.93, k * 2.42), k * 0.47, k * 0.48, skin, segments=13)
+            out += limb(bm, col, W, (k * 1.42, k * t * 0.72, k * 2.05), (k * 1.26, k * t * 0.89, k * 2.02), k * 0.27, k * 0.25, skin, segments=11)
     return out
 
 
@@ -265,13 +268,15 @@ def gaur(bm, col, W, k, rng):
     out = legs4(bm, col, W, k, 0.78, 0.30, 1.10, 0.10, 0.13, GAUR, rng, low=(STOCKING, 0.50), body=1.5, foot=HORN)
     out += barrel(bm, col, W, (k * -1.00, 0, k * 1.30), (k * 0.85, 0, k * 1.35), k * 0.42, k * 0.52, GAUR)
     out += limb(bm, col, W, (k * -0.05, 0, k * 1.62), (k * 0.80, 0, k * 1.68), k * 0.20, k * 0.30, GAUR, segments=8)   # ridge
-    out += limb(bm, col, W, (k * 0.90, 0, k * 1.45), (k * 1.45, 0, k * 1.00), k * 0.26, k * 0.15, GAUR)
-    out += slab(bm, col, W, (k * 1.12, 0, k * 1.42), k * 0.10, k * 0.16, k * 0.12, GAUR_HORN, tilt=0.4)   # forehead
-    out += limb(bm, col, W, (k * 1.38, 0, k * 1.04), (k * 1.56, 0, k * 0.93), k * 0.16, k * 0.125, STOCKING, segments=8)   # muzzle
+    out += limb(bm, col, W, (k * 0.62, 0, k * 1.40), (k * 1.18, 0, k * 1.36), k * 0.38, k * 0.23, GAUR, segments=10)      # neck
+    out += limb(bm, col, W, (k * 1.12, 0, k * 1.38), (k * 1.58, 0, k * 1.03), k * 0.225, k * 0.14, GAUR, segments=10)     # head
+    out += slab(bm, col, W, (k * 0.92, 0, k * 0.98), k * 0.24, k * 0.05, k * 0.17, GAUR, tilt=0.4)                       # dewlap
+    out += slab(bm, col, W, (k * 1.24, 0, k * 1.47), k * 0.09, k * 0.15, k * 0.10, GAUR_HORN, tilt=0.4)   # forehead
+    out += limb(bm, col, W, (k * 1.50, 0, k * 1.08), (k * 1.67, 0, k * 0.97), k * 0.145, k * 0.115, STOCKING, segments=8)   # muzzle
     for sd in (1, -1):
-        out += limb(bm, col, W, (k * 1.02, k * sd * 0.18, k * 1.42), (k * 0.96, k * sd * 0.44, k * 1.36), k * 0.07, k * 0.04, GAUR, segments=5)
-        out += chain(bm, col, W, [(k * 1.10, k * sd * 0.14, k * 1.52), (k * 1.08, k * sd * 0.42, k * 1.62),
-                                  (k * 1.15, k * sd * 0.40, k * 1.86)], [k * 0.06, k * 0.045, k * 0.015],
+        out += limb(bm, col, W, (k * 1.12, k * sd * 0.18, k * 1.46), (k * 1.06, k * sd * 0.44, k * 1.40), k * 0.07, k * 0.04, GAUR, segments=5)
+        out += chain(bm, col, W, [(k * 1.18, k * sd * 0.14, k * 1.56), (k * 1.16, k * sd * 0.42, k * 1.66),
+                                  (k * 1.23, k * sd * 0.40, k * 1.90)], [k * 0.06, k * 0.045, k * 0.015],
                      [GAUR_HORN, GAUR_HORN], segments=4)
     out += limb(bm, col, W, (k * -1.05, 0, k * 1.45), (k * -1.20, 0, k * 0.70), k * 0.04, k * 0.03, GAUR, segments=4)
     return out
@@ -306,22 +311,19 @@ def ape(bm, col, W, k, rng, gorilla, silver):
     out = []
     for sd in (0.36, -0.36):
         lean = rng.uniform(-0.04, 0.04)
-        out += limb(bm, col, W, (k * (0.52 + lean), k * sd * 1.1, 0.0), (k * 0.38, k * sd, k * 1.12), k * 0.12, k * 0.16, fur, segments=6)
-        out += limb(bm, col, W, (k * -0.46, k * sd * 0.8, 0.0), (k * -0.40, k * sd * 0.75, k * 0.62), k * 0.11, k * 0.15, fur, segments=6)
+        out += chain(bm, col, W, [(k * (0.52 + lean), k * sd * 1.1, 0.0), (k * (0.50 + lean), k * sd * 1.22, k * 0.30), (k * 0.40, k * sd * 1.20, k * 0.60), (k * 0.33, k * sd, k * 1.10)],
+                     [k * 0.105, k * 0.135, k * 0.105, k * 0.20], [fur] * 3, segments=9)
+        out += chain(bm, col, W, [(k * -0.46, k * sd * 0.8, 0.0), (k * -0.44, k * sd * 0.85, k * 0.22), (k * -0.33, k * sd * 0.85, k * 0.42), (k * -0.42, k * sd * 0.66, k * 0.70)],
+                     [k * 0.095, k * 0.11, k * 0.135, k * 0.20], [fur] * 3, segments=9)
     body = barrel(bm, col, W, (k * -0.48, 0, k * 0.78), (k * 0.32, 0, k * 1.12), k * 0.36, k * 0.42, fur)
-    if silver:   # silverback saddle: upper back of the barrel
-        for v in body:
-            lx, ly = v.co.x - W(0, 0, 0).x, v.co.y - W(0, 0, 0).y
-            if v.co.z - W(0, 0, 0).z > k * 1.05 and (W(1, 0, 0) - W(0, 0, 0)).xy.dot((lx, ly)) < k * 0.2:
-                v[col] = (*SILVER, 1.0)
     out += body
     dark = (0.06, 0.06, 0.065) if gorilla else FACE
     out += limb(bm, col, W, (k * 0.30, 0, k * 1.18), (k * 0.58, 0, k * 1.38), k * 0.22, k * 0.17, fur, segments=9)      # neck
     out += limb(bm, col, W, (k * 0.50, 0, k * 1.42), (k * 0.74, 0, k * 1.40), k * 0.19, k * 0.175, fur, segments=10)     # skull
-    out += limb(bm, col, W, (k * 0.70, 0, k * 1.33), (k * 0.92, 0, k * 1.27), k * 0.135, k * 0.095, dark, segments=9)    # muzzle
+    out += limb(bm, col, W, (k * 0.70, 0, k * 1.345), (k * 0.85, 0, k * 1.315), k * 0.145, k * 0.115, dark, segments=10)    # short flat muzzle
     out += slab(bm, col, W, (k * 0.80, 0, k * 1.475), k * 0.05, k * 0.13, k * 0.035, dark)                              # brow
     if gorilla:   # sagittal crest
-        out += limb(bm, col, W, (k * 0.46, 0, k * 1.50), (k * 0.54, 0, k * 1.64), k * 0.12, k * 0.06, fur, segments=6)
+        out += limb(bm, col, W, (k * 0.52, 0, k * 1.40), (k * 0.56, 0, k * 1.585), k * 0.17, k * 0.085, fur, segments=10)
     for sd in (0.20, -0.20):
         out += slab(bm, col, W, (k * 0.60, k * sd, k * 1.42), k * 0.02, k * (0.05 if gorilla else 0.09), k * (0.04 if gorilla else 0.08), dark)   # ears
     for sd in (0.36, -0.36):                                                                                          # knuckles and feet
@@ -344,7 +346,8 @@ def orang(bm, col, W, k, rng):
     out += limb(bm, col, W, (q * 0.24, 0, q * 1.12), (q * 0.46, 0, q * 1.36), q * 0.24, q * 0.19, ORANG, segments=9)
     out += limb(bm, col, W, (q * 0.42, 0, q * 1.46), (q * 0.62, 0, q * 1.44), q * 0.215, q * 0.20, ORANG, segments=10)
     face = (0.17, 0.115, 0.09)
-    out += slab(bm, col, W, (q * 0.72, 0, q * 1.42), q * 0.045, q * 0.21, q * 0.15, face)                                # cheek pads
+    for sd in (0.12, -0.12):                                                                                           # cheek pads
+        out += limb(bm, col, W, (q * 0.60, q * sd * 0.8, q * 1.42), (q * 0.735, q * sd * 0.8, q * 1.41), q * 0.17, q * 0.15, face, segments=11)
     out += limb(bm, col, W, (q * 0.70, 0, q * 1.36), (q * 0.88, 0, q * 1.31), q * 0.12, q * 0.085, face, segments=8)
     for sd in (0.40, -0.40):
         out += limb(bm, col, W, (q * 0.72, q * sd * 1.2, q * 0.08), (q * 0.92, q * sd * 1.15, q * 0.07), q * 0.10, q * 0.07, ORANG_DARK, segments=7)
@@ -403,13 +406,24 @@ def tint_tiger(p, c, k):
     return STRIPE if wave > cut and not belly else TIGER_W
 
 
+def tint_gorilla(p, c, k):
+    """Black coat; grown males (k near 1) carry a silver saddle that fades into the shoulders and flanks."""
+    c = tint_skin(p, c, k)
+    if k < 0.95:
+        return c
+    x = min(1.0, max(0.0, (0.16 * k - p.x) / (0.34 * k))) * min(1.0, max(0.0, (p.z - 0.74 * k) / (0.26 * k)))
+    x *= min(1.0, max(0.0, (p.x + 0.72 * k) / (0.2 * k)))
+    x = x * x * (3 - 2 * x) * (0.85 + 0.25 * value_noise(p.x * 9.0 / k, p.y * 9.0 / k + p.z * 7.0 / k, 1.0, 93))
+    return tuple(a + (b - a) * min(1.0, x) for a, b in zip(c, SILVER))
+
+
 def tint_skin(p, c, k):
     """Soft blotches and a darker belly line for the grey giants."""
     n = 1.0 + 0.16 * value_noise(p.x * 2.2 / k, p.y * 2.2 / k + 3.0 * p.z / k, 1.0, 92)
     return tuple(min(1.0, v * n) for v in c)
 
 
-TINT = {"giraffe": tint_giraffe, "tiger": tint_tiger}
+TINT = {"giraffe": tint_giraffe, "tiger": tint_tiger, "gorilla": tint_gorilla}
 # kind -> (voxel edge as a share of the scale, smoothing passes, triangles kept; patterned coats keep the even voxel grid)
 ORGANIC = {"asian": (0.085, 5, 1500), "african": (0.085, 5, 1500), "giraffe": (0.072, 3, 99999), "rhino_in": (0.062, 4, 1200),
            "rhino_w": (0.062, 4, 1200), "hippo": (0.062, 5, 1000), "gaur": (0.055, 4, 1200), "tiger": (0.038, 3, 99999),
@@ -442,7 +456,7 @@ DETAILS = {
     "rhino_in": side_pair(1.36, 1.10, 0.036) + front_pair(0.10, 0.78, 0.035) + nails(((0.85, 0.42), (0.85, -0.42), (-0.85, 0.42), (-0.85, -0.42)), 0.2, 0.05, 0.06),
     "rhino_w": side_pair(1.38, 0.98, 0.036) + nails(((0.85, 0.42), (0.85, -0.42), (-0.85, 0.42), (-0.85, -0.42)), 0.2, 0.05, 0.06),
     "hippo": side_pair(1.36, 1.16, 0.042) + front_pair(0.20, 0.86, 0.035),
-    "gaur": side_pair(1.20, 1.28, 0.034) + front_pair(0.06, 0.95, 0.024),
+    "gaur": side_pair(1.33, 1.30, 0.034) + front_pair(0.05, 1.00, 0.024),
     "tiger": front_pair(0.075, 0.87, 0.024) + [((2.5, 0.0, 0.80), (-1.0, 0.0, 0.0), 0.026, (0.45, 0.20, 0.18))],
     "gorilla": front_pair(0.075, 1.415, 0.024) + front_pair(0.035, 1.30, 0.020),
     "chimp": front_pair(0.075, 1.415, 0.026) + front_pair(0.03, 1.30, 0.018),

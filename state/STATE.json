@@ -10,12 +10,12 @@
   },
   "last_kept": {
     "loop": 48,
-    "score": 89,
+    "score": 85,
     "commit": "d9c4ea0"
   },
   "best": {
     "loop": 48,
-    "score": 89,
+    "score": 85,
     "commit": "d9c4ea0"
   },
   "next_hint": "Loop 49: ape and gaur heads, elephant ears, then fresh panoramas and preview video",
@@ -86,6 +86,11 @@
       "loop": 48,
       "note": "Loop 48 asked the Evaluator to score the last kept version on its own scale as well. Visual scores had drifted upward again because each Evaluator was told the previous score: loop 47 visual 27 -> 23 on a fresh reading (another reading gave 24), loop 48 visual 24. Totals from loops 36 to 47 are therefore up to 4 points too high at the end of that stretch.",
       "last_kept_was": 92
+    },
+    {
+      "loop": 49,
+      "note": "Loop 49's Evaluator was blind: it was told no earlier score. It gave loop 48 visual 20 and loop 49 visual 21, stricter than the 23 and 24 read in loop 48. The blind reading is used from here on, so loop 48 is restated from 89 to 85 and loop 49 scores 86. Independent readings of nearly the same scene have ranged from 20 to 25.",
+      "last_kept_was": 89
     }
   ]
 }
