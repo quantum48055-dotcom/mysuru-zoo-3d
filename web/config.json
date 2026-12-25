@@ -1,5 +1,5 @@
 {
-  "_note": "Asset and pano URLs. Swap CPU previews for L4 finals here without code changes.",
+  "_note": "Asset and pano URLs. Swap CPU previews for L4 finals here without code changes (panos may be full https URLs). Panos are 1600 px CPU previews until the L4 set replaces them.",
   "scene": {
     "glb": "assets/zoo.glb",
     "initial": true
@@ -27,7 +27,24 @@
     "species": "data/species.json",
     "sky": "data/sky.json"
   },
-  "panos": {},
+  "panos": {
+    "en_african_elephant": "panos/en_african_elephant.webp",
+    "en_asiatic_elephant": "panos/en_asiatic_elephant.webp",
+    "en_chimpanzee": "panos/en_chimpanzee.webp",
+    "en_gaur": "panos/en_gaur.webp",
+    "en_giraffe": "panos/en_giraffe.webp",
+    "en_hippo": "panos/en_hippo.webp",
+    "en_indian_rhino": "panos/en_indian_rhino.webp",
+    "en_lowland_gorilla": "panos/en_lowland_gorilla.webp",
+    "en_orangutan": "panos/en_orangutan.webp",
+    "en_water_birds": "panos/en_water_birds.webp",
+    "en_white_rhino": "panos/en_white_rhino.webp",
+    "en_white_tiger": "panos/en_white_tiger.webp",
+    "lm_aviary": "panos/lm_aviary.webp",
+    "lm_bird_island": "panos/lm_bird_island.webp",
+    "lm_butterfly_island": "panos/lm_butterfly_island.webp",
+    "lm_entrance_gate": "panos/lm_entrance_gate.webp"
+  },
   "credits": "Independent visualization. Map data © OpenStreetMap contributors (ODbL) where used.",
   "shadow_rect": [
     -470,
