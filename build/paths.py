@@ -45,7 +45,6 @@ APPROACH_LEN = 92.0                                          # loop 24: paved ap
 BAND_W, BAND_STEP, Z_BAND = 0.8, 6.0, 0.175                   # dark red inlay strips (earth), top 1.5 cm above the paving
 EDGE_STRIP = 0.4                                             # light stone edge strip along the approach
 BOLLARD_STEP, BOLLARD_INSET, BOLLARD_H = 6.0, 0.6, 0.9
-SLAB, JOINT_W, Z_JOINT = 1.5, 0.05, 0.168                     # loop 25: light stone slab joints, flat quads 8 mm above the paving
 TUCK = 3.0                                                   # ribbon ends this far inside the plaza
 SPUR_HW, Z_SPUR_PAVE, Z_SPUR_KERB = 1.5, 0.03, 0.07           # spurs and walks tuck under ribbon/apron
 APRON_W, APRON_D, Z_APRON = 12.0, 3.0, 0.08                   # viewing apron at each enclosure kerb
@@ -265,42 +264,6 @@ def inlay_and_bollards(bm, rect, app, gate, bx, by):
     return count
 
 
-def joint_quad(bm, x0, y0, x1, y1, z, mat_index):
-    """One upward-facing quad (no sides): a flush slab joint line."""
-    vs = [bm.verts.new(c) for c in ((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z))]
-    bm.faces.new(vs).material_index = mat_index
-
-
-def slab_joints(bm, rect, app, gate, bx, by):
-    """Loop 25: light stone joints on a 1.5 m slab grid over the approach and the forecourt's west part.
-    Long quads run under the raised inlay bands and edge strips (their tops sit 7 mm higher), so nothing is cut.
-    Returns the number of joint quads."""
-    gate_x0 = gate["pos"][0] - gate["size"][1] / 2 - bx
-    gy = gate["pos"][1] - by
-    ax0, ay0, ax1, ay1 = app[0] - bx, app[1] - by, app[2] - bx, app[3] - by
-    py0, py1 = rect[1] - by + 1.0, rect[3] - by - 1.0
-    hj, count = JOINT_W / 2, 0
-    k = 1
-    while gy + k * SLAB < py1 - 0.5:                       # long joints, symmetric about the gate axis
-        for yy in (gy + k * SLAB, gy - k * SLAB):
-            if ay0 + EDGE_STRIP < yy < ay1 - EDGE_STRIP:
-                joint_quad(bm, ax0, yy - hj, ax1, yy + hj, Z_JOINT, 1)
-                count += 1
-            joint_quad(bm, ax1, yy - hj, gate_x0 - 0.6, yy + hj, Z_JOINT, 1)
-            count += 1
-        k += 1
-    x = ax0 + BAND_STEP / 2 - BAND_STEP
-    while x < gate_x0 - 1.5:                                 # cross joints between the inlay bands
-        for off in (SLAB, 2 * SLAB, 3 * SLAB):
-            xx = x + off
-            if ax0 < xx < gate_x0 - 1.5:
-                ya, yb = (ay0 + EDGE_STRIP, ay1 - EDGE_STRIP) if xx < ax1 else (py0, py1)
-                joint_quad(bm, xx - hj, ya, xx + hj, yb, Z_JOINT, 1)
-                count += 1
-        x += BAND_STEP
-    return count
-
-
 def map_board(bm, layout, x, yc, z0, w, h):
     """Loop 38: a small north-up map of the layout in raised tiles on a board facing west (east is to the right)."""
     x0, y0, x1, y1 = -360.0, -270.0, 960.0, 540.0
@@ -366,7 +329,6 @@ def plaza(layout, mats, rect, gate, bust, app):
     box_top(bm, x0, y0, Z_BOTTOM, x1, y1, Z_PLAZA, 1, 0)                 # stone edge, paved top
     box_top(bm, app[0] - bx, app[1] - by, Z_BOTTOM, x0, app[3] - by, Z_PLAZA, 1, 0)   # loop 24: approach walk
     inlay_and_bollards(bm, rect, app, gate, bx, by)
-    slab_joints(bm, rect, app, gate, bx, by)
     sign_plinths(bm, layout, gate, bx, by)
     inset = 2.5
     gate_x1 = gate["pos"][0] + gate["size"][1] / 2 - bx                   # inner face of the gate

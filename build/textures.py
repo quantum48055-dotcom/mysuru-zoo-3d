@@ -51,10 +51,10 @@ def turf(rng):
     """Short lawn: overlapping blades, dry blades mixed in, darker thatch between, soft clover patches."""
     h, v = strokes(rng, PX, 26000, (7, 19), 1.0, 2.4)
     patch = periodic_noise(rng, PX, 1.6, 5.0, 24.0)   # no slower waves: they would show the tiling
-    lum = 0.34 + 0.42 * h + 0.16 * (v - 0.5) + 0.035 * patch
+    lum = 0.25 + 0.52 * h + 0.22 * (v - 0.5) + 0.055 * patch
     dry = np.clip((v - 0.80) * 5.0, 0, 1) * 0.5 + np.clip(patch - 1.2, 0, 1) * 0.12
     rgb = np.dstack([lum * (0.92 + 0.42 * dry), lum * (1.0 + 0.02 * dry), lum * (0.86 - 0.10 * dry)])
-    return rgb, normal_map(h + 0.10 * patch, 1.1)
+    return rgb, normal_map(h + 0.10 * patch, 1.7)
 
 
 def soil(rng):

@@ -1,8 +1,24 @@
 {
-  "_note": "Presets used by Blender (sun lamp + sky texture without its sun disc) and three.js (web/daylight.js: DirectionalLight + the same sky baked by render/sky.py, toneMappingExposure = 2^exposure). Azimuth is a compass bearing (from +Y toward +X). Loop 30: lamp and sky glow now share it; golden hour retuned.",
-  "default": "morning",
+  "_note": "Presets used by Blender (sun lamp + sky texture without its sun disc) and three.js (web/daylight.js: DirectionalLight + the same sky baked by render/sky.py, toneMappingExposure = 2^exposure). Azimuth is a compass bearing (from +Y toward +X). Loop 30: lamp and sky glow now share it; golden hour retuned. Loop 42: afternoon is the default, because the gateway faces west; soft clouds (cloud_cover 0..1, cloud_radiance); placement = the light animals were placed for (out of the house shadow).",
+  "default": "afternoon",
+  "placement": "morning",
   "tonemapping": "AgX",
   "presets": {
+    "afternoon": {
+      "sun_elevation_deg": 31,
+      "sun_azimuth_deg": 288,
+      "sun_strength": 8.0,
+      "sun_color": [1.0, 0.89, 0.72],
+      "sky_strength": 0.12,
+      "exposure": -0.7,
+      "sky_aerosol_density": 0.3,
+      "sky_ozone_density": 2.0,
+      "cloud_cover": 0.62,
+      "cloud_radiance": [11.0, 10.4, 9.6],
+      "web_sky_color": [0.6, 0.72, 0.9],
+      "web_ground_color": [0.25, 0.24, 0.16],
+      "web_background": [0.46, 0.62, 0.84]
+    },
     "morning": {
       "sun_elevation_deg": 22,
       "sun_azimuth_deg": 110,
@@ -12,6 +28,8 @@
       "exposure": -0.6,
       "sky_aerosol_density": 0.2,
       "sky_ozone_density": 2.5,
+      "cloud_cover": 0.55,
+      "cloud_radiance": [9.0, 8.6, 8.2],
       "web_sky_color": [0.55, 0.7, 0.92],
       "web_ground_color": [0.23, 0.22, 0.15],
       "web_background": [0.42, 0.6, 0.84]
@@ -28,6 +46,8 @@
       "web_background": [0.78, 0.62, 0.48],
       "sky_aerosol_density": 1.0,
       "sky_ozone_density": 2.0,
+      "cloud_cover": 0.6,
+      "cloud_radiance": [6.0, 4.0, 2.7],
       "sun_angle_deg": 1.0
     }
   }

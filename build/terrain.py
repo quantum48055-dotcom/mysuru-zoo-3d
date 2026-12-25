@@ -198,17 +198,20 @@ def value_noise(x, y, cell, seed):
     return 2.0 * (a + (b - a) * fv) - 1.0
 
 
+SPOT = (0.300, 0.215, 0.120)
 LUSH, STRAW = (0.100, 0.200, 0.040), (0.330, 0.290, 0.120)   # loop 31: ends of the lawn's colour range
 
 
 def lawn_colour(x, y, outside):
     """Lawn tone at (x, y). Loop 31: three noise scales (90, 28 and 11 m) push it between lush green and straw,
-    with +-12 % brightness; then the loop 23 blend to the context colour near the outer zone edge."""
+    with +-13 % brightness; loop 42: more of the small scales and a few trodden spots; then the loop 23 blend to the context colour near the outer zone edge."""
     lawn, ctx = PRESETS["ground"]["base_color"], PRESETS["context"]["base_color"]
-    n = 0.5 * value_noise(x, y, 90.0, 11) + 0.32 * value_noise(x, y, 28.0, 12) + 0.18 * value_noise(x, y, 11.0, 13)
-    to, k = (LUSH, min(1.0, -1.7 * n)) if n < 0 else (STRAW, min(1.0, 1.35 * n))
-    v = 1.0 + 0.12 * value_noise(x, y, 17.0, 14) + 0.06 * value_noise(x, y, 7.0, 15)
+    n = 0.42 * value_noise(x, y, 90.0, 11) + 0.32 * value_noise(x, y, 28.0, 12) + 0.32 * value_noise(x, y, 11.0, 13)
+    to, k = (LUSH, min(1.0, -1.9 * n)) if n < 0 else (STRAW, min(1.0, 1.5 * n))
+    v = 1.0 + 0.13 * value_noise(x, y, 17.0, 14) + 0.12 * value_noise(x, y, 8.0, 15)
     c = [(a + (b - a) * k) * v for a, b in zip(lawn, to)]
+    bare = smooth(4.5 * (value_noise(x, y, 13.0, 16) - 0.52))          # loop 42: trodden spots
+    c = [a + (b - a) * 0.55 * bare for a, b in zip(c, SPOT)]
     d = min(rect_dist(x, y, r) for r in outside) if outside else 1e9
     w = EDGE_BAND * (1.0 + EDGE_JITTER * noise2(x, y, 5.3))
     t = smooth(1.0 - d / w)

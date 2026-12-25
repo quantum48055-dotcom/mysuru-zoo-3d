@@ -1,10 +1,14 @@
 {
+  "afternoon": {
+    "url": "assets/sky_afternoon.webp",
+    "scale": 2.51215
+  },
   "morning": {
     "url": "assets/sky_morning.webp",
     "scale": 2.1214
   },
   "golden_hour": {
     "url": "assets/sky_golden_hour.webp",
-    "scale": 4.71283
+    "scale": 4.6946
   }
 }

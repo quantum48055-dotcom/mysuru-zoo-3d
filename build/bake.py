@@ -24,7 +24,7 @@ INSTANCED = ("plant_", "patch_")       # prototype meshes shared by many objects
 DETAIL = (("ground_", "turf"), ("verge_", "soil"), ("floor_", "soil"))   # object name prefix -> detail texture
 
 
-MASONRY = {"mat_stone", "mat_stone_base", "mat_stone_trim", "mat_stone_panel", "mat_paving"}
+MASONRY = {"mat_stone", "mat_stone_base", "mat_stone_trim", "mat_stone_panel", "mat_paving", "mat_earth"}
 
 PLAIN = ("props_", "bg_")          # small or far objects: not worth a second draw call
 

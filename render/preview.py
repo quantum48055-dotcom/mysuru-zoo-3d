@@ -50,6 +50,44 @@ def setup_render(scene):
     scene.view_settings.view_transform = "AgX"
 
 
+def clouds(nodes, links, sky, preset):
+    """Loop 42: soft fair-weather clouds on a flat layer overhead, thinning towards the horizon. Returns the colour socket."""
+    if not preset.get("cloud_cover"):
+        return sky
+
+    def math_node(op, a, b=None, clamp=False):
+        n = nodes.new("ShaderNodeMath")
+        n.operation, n.use_clamp = op, clamp
+        for i, v in enumerate((a, b)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            else:
+                links.new(v, n.inputs[i])
+        return n.outputs[0]
+    split, join = nodes.new("ShaderNodeSeparateXYZ"), nodes.new("ShaderNodeCombineXYZ")
+    links.new(nodes.new("ShaderNodeTexCoord").outputs["Generated"], split.inputs[0])
+    x, y, z = split.outputs
+    height = math_node("ADD", math_node("MAXIMUM", z, 0.0), 0.10)
+    links.new(math_node("DIVIDE", x, height), join.inputs[0])
+    links.new(math_node("DIVIDE", y, height), join.inputs[1])
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value, noise.inputs["Roughness"].default_value = 0.9, 7.0, 0.56
+    noise.inputs["Distortion"].default_value = 0.25
+    links.new(join.outputs[0], noise.inputs["Vector"])
+    edge = 0.70 - 0.36 * preset["cloud_cover"]
+    amount = math_node("MULTIPLY", math_node("SUBTRACT", noise.outputs[0], edge), 5.5, clamp=True)
+    fade = math_node("MULTIPLY", math_node("SUBTRACT", z, 0.015), 7.0, clamp=True)
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    links.new(math_node("MULTIPLY", math_node("MULTIPLY", amount, fade), 0.8), mix.inputs["Factor"])
+    a, b = (next(i for i in mix.inputs if i.name == k and i.type == "RGBA") for k in ("A", "B"))
+    links.new(sky, a)
+    b.default_value = (*preset["cloud_radiance"], 1.0)
+    return next(o for o in mix.outputs if o.type == "RGBA")
+
+
 def setup_light(scene, lighting, preset_name):
     preset = lighting["presets"][preset_name or lighting["default"]]
     world = bpy.data.worlds.new("world")
@@ -74,7 +112,7 @@ def setup_light(scene, lighting, preset_name):
         sky.sun_disc = False   # loop 16: the sun lamp is the only direct sun (a sky disc cast a second shadow)
     bg = nodes["Background"]
     bg.inputs["Strength"].default_value = preset["sky_strength"]
-    links.new(sky.outputs["Color"], bg.inputs["Color"])
+    links.new(clouds(nodes, links, sky.outputs["Color"], preset), bg.inputs["Color"])
     sun_data = bpy.data.lights.new("sun", "SUN")
     sun_data.energy = preset["sun_strength"]
     sun_data.color = preset["sun_color"]

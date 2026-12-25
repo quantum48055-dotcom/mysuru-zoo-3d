@@ -133,9 +133,9 @@ def pools_world(en, hab):
 
 
 def house_shadow_world(en, hab, lighting):
-    """Loop 19: rects (world) swept by the night house's shadow under the default light preset's sun,
+    """Loop 19: rects (world) swept by the night house's shadow under the placement light preset's sun,
     so fauna can stay out of it (a dark hippo vanished in the house shadow in loop 18)."""
-    pre = lighting["presets"][lighting.get("default", "morning")]
+    pre = lighting["presets"][lighting.get("placement", "morning")]
     el, az = math.radians(pre["sun_elevation_deg"]), math.radians(pre["sun_azimuth_deg"])
     dx, dy = -math.sin(az), -math.cos(az)     # horizontal direction the sunlight travels (preview.py sun)
     px, py = en["pos"]
