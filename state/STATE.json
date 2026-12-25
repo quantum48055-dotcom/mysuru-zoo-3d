@@ -1,24 +1,24 @@
 {
-  "loop": 32,
+  "loop": 33,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P3",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T13:35:51Z",
-    "loop": 32
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 31,
-    "score": 75,
-    "commit": "86e0761"
+    "loop": 32,
+    "score": 77,
+    "commit": "552a392"
   },
   "best": {
-    "loop": 31,
-    "score": 75,
-    "commit": "86e0761"
+    "loop": 32,
+    "score": 77,
+    "commit": "552a392"
   },
-  "next_hint": "Loop 32: leafy trees as instanced prototypes; instanced grass",
+  "next_hint": "Loop 33: surroundings: fields, scrub, distant trees, low ridges, haze",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -50,7 +50,8 @@
     "loop-28": "971df51",
     "loop-29": "13640a9",
     "loop-30": "247c135",
-    "loop-31": "86e0761"
+    "loop-31": "86e0761",
+    "loop-32": "552a392"
   },
   "user_feedback": [
     {
