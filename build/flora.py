@@ -535,6 +535,7 @@ def coverage(sites, layout, keep):
 # ---- Loop 11: shrubs and ground cover ------------------------------------------------------------
 
 SHRUB_MOAT_OFF = 2.8      # metres outside an enclosure rect (between the moat kerb and the tree ring)
+EYE_CLEAR_TREE, EYE_CLEAR_SHRUB = 5.0, 3.0   # metres kept free around every 360 view's eye point
 SHRUB_LIFT = 1.25        # instances are a little taller than the old mounds
 SHRUB_STEP = 8.0
 SHORE_RR = (1.05, 1.13)   # shrub band on dry shore, in normalised shoreline radius
@@ -711,8 +712,11 @@ def mainland(data, ctx, protos):
     sites, rejected = mainland_sites(layout, data["tour"], keep, lake)
     check_sites(sites, layout, keep, lake, data["tour"])
     check_palms(sites, data["tour"])
+    eyes = [e["hotspot"]["pano"] for e in layout["enclosures"] + layout["landmarks"] if e.get("hotspot", {}).get("pano")]
+    sites = [t for t in sites if all(math.dist(t["p"], q[:2]) > EYE_CLEAR_TREE for q in eyes)]      # loop 34
     ctx["tree_sites"] = sites
     shrubs, shrub_rej = shrub_sites(layout, data["tour"], keep, lake, sites)
+    shrubs = [t for t in shrubs if all(math.dist(t["p"], q[:2]) > t["r"] + EYE_CLEAR_SHRUB for q in eyes)]
     check_low(shrubs, [], layout, keep, lake, data["tour"])
     objs = []
     for k, t in enumerate(sites):

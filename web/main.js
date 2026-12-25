@@ -8,6 +8,7 @@ import { createTour } from './tour.js';
 import { installAgX } from './agx.js';
 import { createDaylight, enableShadows } from './daylight.js';
 import { createResolutionGovernor, pickQuality } from './quality.js';
+import { bearingTo, createPanoView } from './pano.js';
 import { createHotspots, hotspotItems } from './hotspots.js';
 
 const t0 = performance.now();
@@ -94,16 +95,17 @@ function bindTourUI(tour, controls, canvas, goHome, onEscape) {
   bar.addEventListener('input', () => { tour.pause(); tour.seek(Number(bar.value)); });
   for (const ev of ['pointerdown', 'wheel']) {
     // capture: hand the camera back before OrbitControls sees the same event
-    canvas.addEventListener(ev, () => { tour.pause(); controls.enabled = true; }, { passive: true, capture: true });
+    canvas.addEventListener(ev, () => { if (document.body.classList.contains('pano')) return; tour.pause(); controls.enabled = true; }, { passive: true, capture: true });
   }
   addEventListener('keydown', (e) => {
     if (e.target.closest && e.target.closest('button, input') && e.code !== 'Escape') return;
+    if (document.body.classList.contains('pano') && e.code !== 'Escape') return;
     if (e.code === 'Space') { e.preventDefault(); play.click(); }
     if (e.code === 'Escape') { onEscape(); end(); }
   });
   return () => {   // called every frame
     const s = tour.state;
-    controls.enabled = !s.playing;
+    if (!document.body.classList.contains('pano')) controls.enabled = !s.playing;
     play.textContent = s.playing ? 'Pause' : (s.active ? 'Resume tour' : 'Start guided tour');
     stop.hidden = bar.hidden = !s.active;
     if (s.active && document.activeElement !== bar) bar.value = s.t;
@@ -139,8 +141,9 @@ async function main() {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 40000);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  const daylight = createDaylight({ renderer, scene, lighting, skies, shadowSize: lod.shadow_map, shadowRect: config.shadow_rect,
-    loadTexture: (url) => new THREE.TextureLoader().loadAsync('./' + url) });
+  const loadTexture = (url) => new THREE.TextureLoader().loadAsync(/^https?:/.test(url) ? url : './' + url);
+  const daylight = createDaylight({ renderer, scene, lighting, skies, shadowSize: lod.shadow_map, shadowRect: config.shadow_rect, loadTexture });
+  const pano = createPanoView({ canvas: renderer.domElement, loadTexture, urls: config.panos });
   setCamera(camera, controls, tour.eval_cameras[0]);
 
   const [gltf] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(lod.glb),
@@ -155,14 +158,39 @@ async function main() {
   const flight = createFlight(camera, controls);
   const spots = createHotspots({ items: hotspotItems(layout, species, tour), layer: document.getElementById('pins'),
     card: document.getElementById('card'), project: projectTo(camera),
-    onOpen: (item) => { guided.pause(); controls.enabled = true; if (item.view) flight.to(item.view); } });
-  const refreshTourUI = bindTourUI(guided, controls, renderer.domElement, () => flight.to(tour.eval_cameras[0]), () => spots.close());
+    onOpen: (item) => { guided.pause(); controls.enabled = true; if (item.view) flight.to(item.view); },
+    actions: (item) => (item.eye && pano.has(item.id) ? [{ label: 'Look around in 360°', run: (b) => enterPano(item, b) }] : []) });
+  const enterPano = async (item, button) => {
+    button.disabled = true;
+    button.textContent = 'Loading 360° view…';
+    try {
+      await pano.open(item.id, bearingTo(item.eye, item.pos));
+      controls.enabled = false;
+      document.getElementById('pano-title').textContent = item.title;
+      document.getElementById('panobar').hidden = false;
+      document.body.classList.add('pano');
+      document.getElementById('pano-close').focus({ preventScroll: true });
+      button.textContent = 'Look around in 360°';
+    } catch (err) { console.warn('360 view failed', err); button.textContent = '360° view could not load. Try again'; }
+    button.disabled = false;
+  };
+  const leavePano = () => {
+    if (!pano.state.id) return false;
+    pano.close();
+    controls.enabled = true;
+    document.body.classList.remove('pano');
+    document.getElementById('panobar').hidden = true;
+    return true;
+  };
+  document.getElementById('pano-close').addEventListener('click', leavePano);
+  const refreshTourUI = bindTourUI(guided, controls, renderer.domElement, () => flight.to(tour.eval_cameras[0]), () => leavePano() || spots.close());
   bindTimeUI(daylight);
   for (const ev of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(ev, () => flight.cancel(), { passive: true, capture: true });
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
+    if (pano.state.id) pano.resize();
     renderer.setSize(innerWidth, innerHeight);
   });
 
@@ -172,7 +200,7 @@ async function main() {
     probe.installProbe({ renderer, scene, camera, t0,
       setEvalCamera: (i) => setCamera(camera, controls, tour.eval_cameras[i]) });
   }
-  if (params.has('probe')) window.__viewer = { THREE, renderer, scene, camera, controls, guided, spots, flight, governor, quality, daylight, config, tour, layout, lighting };
+  if (params.has('probe')) window.__viewer = { THREE, renderer, scene, camera, controls, guided, spots, flight, pano, governor, quality, daylight, config, tour, layout, lighting };
   let last = performance.now();
   renderer.setAnimationLoop(() => {
     const now = performance.now();
@@ -182,11 +210,11 @@ async function main() {
     guided.update(dt);
     flight.update(dt);
     refreshTourUI();
-    if (!guided.state.playing && !flight.active()) controls.update();
+    if (!guided.state.playing && !flight.active() && !pano.state.id) controls.update();
     camera.updateMatrixWorld();
     spots.update();
     renderer.info.reset();
-    renderer.render(scene, camera);
+    renderer.render(pano.state.id ? pano.scene : scene, pano.state.id ? pano.camera : camera);
     if (probe) probe.onFrame(renderer);
   });
 }

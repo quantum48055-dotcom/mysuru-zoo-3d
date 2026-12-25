@@ -441,6 +441,8 @@ def spur_and_apron(bm, en, rect, main_line, layout, keep=None):
     s = (p[0] - e0[0]) * a[0] + (p[1] - e0[1]) * a[1]
     s = min(max(s, 1.0 + w / 2), length - 1.0 - w / 2)
     c = (e0[0] + a[0] * s, e0[1] + a[1] * s)                  # apron centre on the kerb face
+    if keep is not None:
+        keep.setdefault("aprons", {})[en["id"]] = {"at": c, "out": n}
     depth = APRON_D if d - ribbon >= APRON_D + 1.0 else max(1.0, d - ribbon - 0.2)
     corners = [(c[0] - a[0] * w / 2 - n[0] * 0.1, c[1] - a[1] * w / 2 - n[1] * 0.1),
                (c[0] + a[0] * w / 2 + n[0] * depth, c[1] + a[1] * w / 2 + n[1] * depth)]

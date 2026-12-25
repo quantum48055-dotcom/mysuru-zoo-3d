@@ -1,5 +1,5 @@
 {
-  "loop": 33,
+  "loop": 34,
   "gates": {
     "G1": true,
     "G2": true,
@@ -16,17 +16,17 @@
     "placed per layout.json: ['en_african_elephant', 'en_asiatic_elephant', 'en_chimpanzee', 'en_gaur', 'en_giraffe', 'en_hippo', 'en_indian_rhino', 'en_lowland_gorilla', 'en_orangutan', 'en_water_birds', 'en_white_rhino', 'en_white_tiger', 'lm_amphitheatre', 'lm_aviary', 'lm_bandstand', 'lm_bird_island', 'lm_butterfly_bridge', 'lm_butterfly_island', 'lm_chamundi_hills', 'lm_entrance_gate', 'lm_founder_bust', 'lm_karanji_lake', 'lm_lakeside_walk', 'lm_main_path', 'lm_mysore_palace', 'lm_refreshment', 'lm_reptile_house', 'lm_watch_tower']",
     "load time not measured in a browser",
     "no working panos yet",
-    "Evaluator visual 18 (+1)"
+    "visual carried (a few shrubs moved); GPU path untested here"
   ],
   "build": {
     "blender": "5.3.1",
-    "objects": 6483,
+    "objects": 6470,
     "out": "out/zoo_raw.glb",
-    "build_s": 8.2
+    "build_s": 11.43
   },
   "deterministic": true,
-  "preview_s": 85.7,
-  "build_s": 8.99,
+  "preview_s": 90.2,
+  "build_s": 12.16,
   "viewer": {
     "ok": true,
     "console_errors": [],
@@ -78,52 +78,52 @@
         {
           "id": "cam1",
           "calls": 107,
-          "triangles": 1365613,
+          "triangles": 1363367,
           "query": ""
         },
         {
           "id": "cam2",
           "calls": 107,
-          "triangles": 1365613,
+          "triangles": 1363367,
           "query": ""
         },
         {
           "id": "cam3",
           "calls": 56,
-          "triangles": 1305453,
+          "triangles": 1303207,
           "query": ""
         },
         {
           "id": "cam1",
           "calls": 99,
-          "triangles": 388101,
+          "triangles": 387411,
           "query": "phone"
         },
         {
           "id": "cam2",
           "calls": 86,
-          "triangles": 378573,
+          "triangles": 377883,
           "query": "phone"
         },
         {
           "id": "cam3",
           "calls": 45,
-          "triangles": 342519,
+          "triangles": 341829,
           "query": "phone"
         }
       ]
     }
   },
   "web": {
-    "glb_mb": 3.363,
-    "initial_mb": 4.305,
-    "total_mb": 6.441,
+    "glb_mb": 3.362,
+    "initial_mb": 4.311,
+    "total_mb": 6.447,
     "draw_calls": 109,
-    "tris": 1376743,
+    "tris": 1374497,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null,
-    "phone_tris": 395337,
+    "phone_tris": 394647,
     "phone_mb": 2.129
   },
   "judged": true,

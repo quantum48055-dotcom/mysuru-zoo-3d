@@ -15,6 +15,8 @@ export function hotspotItems(layout, species, tour) {
       anchor: e.hotspot.anchor,
       title: e.hotspot.title || animals.map((a) => a.name).join(' and '),
       text: e.hotspot.text || '',
+      pos: e.pos,
+      eye: e.hotspot.pano || null,
       animals: animals.map((a) => ({ name: a.name, ...a.card })),
       view: stop ? { position: stop.pos, target: stop.look, fov_deg: tour.tour_fov_deg } : null,
     };
@@ -28,7 +30,7 @@ function el(tag, cls, text) {
   return n;
 }
 
-function fillCard(card, item) {
+function fillCard(card, item, actions) {
   const body = card.querySelector('.body');
   body.replaceChildren();
   card.querySelector('h2').textContent = item.title;
@@ -41,10 +43,18 @@ function fillCard(card, item) {
     sec.append(meta, el('p', '', a.text), el('p', '', a.fact));
     body.append(sec);
   }
+  const row = el('div', 'actions');
+  for (const a of actions(item)) {
+    const b = el('button', a.cls || '', a.label);
+    b.type = 'button';
+    b.addEventListener('click', () => a.run(b));
+    row.append(b);
+  }
+  if (row.children.length) body.append(row);
 }
 
 // project(anchor) -> {x, y, visible, dist} in CSS pixels; onOpen(item) flies the camera there.
-export function createHotspots({ items, layer, card, project, onOpen, onClose }) {
+export function createHotspots({ items, layer, card, project, onOpen, onClose, actions = () => [] }) {
   const state = { open: null };
   const pins = items.map((item) => {
     const b = el('button', 'pin');
@@ -60,7 +70,7 @@ export function createHotspots({ items, layer, card, project, onOpen, onClose })
     const item = items.find((i) => i.id === id);
     if (!item) return;
     state.open = id;
-    fillCard(card, item);
+    fillCard(card, item, actions);
     card.hidden = false;
     onOpen(item);
     card.querySelector('.close').focus({ preventScroll: true });

@@ -67,4 +67,29 @@ export default async function checks({ v, window, $, click, check, frames, until
     check(`time of day ${want}: shadow map is drawn once`, Boolean(day.sun.shadow.map) && !v.renderer.shadowMap.needsUpdate && !v.renderer.shadowMap.autoUpdate);
   }
   check('time of day returns to the first preset', day.state.preset === first);
+
+  // 360 views: every pano in config opens from its card, faces its subject, looks around, and Escape returns
+  const ids = Object.keys(v.config.panos).filter((k) => !k.startsWith('_'));
+  if (ids.length) check('pano exists for every enclosure', enclosures.every((id) => ids.includes(id)), ids.length);
+  const ray = new v.THREE.Raycaster();
+  for (const id of ids) {
+    const item = v.spots.items.find((i) => i.id === id);
+    v.spots.open(id); frames(2);
+    const btn = [...$('card').querySelectorAll('.actions button')].find((b) => /360/.test(b.textContent));
+    if (btn) click(btn);
+    await until(() => v.pano.state.id === id, `pano ${id}`);
+    frames(2); v.pano.scene.updateMatrixWorld(true); v.pano.camera.updateMatrixWorld(true);
+    // the image column under the view centre must be the subject's compass bearing (centre column = north)
+    ray.set(new v.THREE.Vector3(), v.pano.camera.getWorldDirection(new v.THREE.Vector3()));
+    v.pano.sphere.material.side = v.THREE.DoubleSide;
+    const hit = ray.intersectObject(v.pano.sphere)[0];
+    const want = ((Math.atan2(item.pos[0] - item.eye[0], item.pos[1] - item.eye[1]) / (2 * Math.PI) + 0.5) % 1 + 1) % 1;
+    const err = hit ? Math.abs(((hit.uv.x - want + 1.5) % 1) - 0.5) : 1;
+    check(`pano ${id} opens facing its subject`, btn && err < 0.004 && window.document.body.classList.contains('pano') && !$('panobar').hidden, { err });
+    const yaw = v.pano.state.yaw;
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { code: 'ArrowRight' }));
+    check(`pano ${id} looks around`, v.pano.state.yaw > yaw);
+    window.document.body.dispatchEvent(new window.KeyboardEvent('keydown', { code: 'Escape', bubbles: true })); frames(2);
+    check(`pano ${id} returns to the zoo`, !v.pano.state.id && $('panobar').hidden && !$('card').hidden && v.controls.enabled);
+  }
 }
