@@ -20,6 +20,21 @@ export default async function checks({ v, window, $, click, check, frames, out }
   check('dragging pauses the tour', !v.guided.state.playing && v.camera.position.distanceTo(held) < 0.01 && v.controls.enabled);
   click($('tour-play')); frames(Math.ceil(end * 1000 / 50), 50);
   check('tour ends at the last key', !v.guided.state.playing && dist(v.camera.position, keys[keys.length - 1].pos) < 1);
-  click($('tour-stop')); frames(2);
+  click($('tour-stop')); frames(140);
   check('ending the tour returns to the overview', dist(v.camera.position, v.tour.eval_cameras[0].position) < 1 && $('tour-bar').hidden);
+
+  // hotspots: one marker per item, a card with real text, and a camera flight to the stop view
+  const pins = [...window.document.querySelectorAll('.pin')];
+  const enclosures = v.layout.enclosures.map((e) => e.id);
+  check('hotspot marker for every enclosure', enclosures.every((id) => pins.some((p) => p.dataset.id === id)), pins.length);
+  check('hotspot markers are on screen in the overview', pins.filter((p) => !p.hidden).length >= 12, pins.filter((p) => !p.hidden).length);
+  for (const pin of pins) {
+    click(pin); frames(130);
+    const item = v.spots.items.find((i) => i.id === pin.dataset.id);
+    const text = $('card').textContent;
+    check(`hotspot ${item.id} opens a card and flies there`, !$('card').hidden && text.includes(item.title) && !/undefined|null/.test(text)
+      && text.length > 80 && item.view && dist(v.camera.position, item.view.position) < 1, text.slice(0, 80));
+  }
+  click($('card').querySelector('.close')); frames(2);
+  check('hotspot card closes', $('card').hidden);
 }

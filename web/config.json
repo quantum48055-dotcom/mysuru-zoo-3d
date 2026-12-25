@@ -2,7 +2,7 @@
   "_note": "Asset and pano URLs. Swap CPU previews for L4 finals here without code changes.",
   "scene": {"glb": "assets/zoo.glb", "initial": true},
   "zones": [],
-  "data": {"tour": "data/tour.json", "lighting": "data/lighting.json", "layout": "data/layout.json"},
+  "data": {"tour": "data/tour.json", "lighting": "data/lighting.json", "layout": "data/layout.json", "species": "data/species.json"},
   "panos": {},
   "credits": "Independent visualization. Map data © OpenStreetMap contributors (ODbL) where used."
 }

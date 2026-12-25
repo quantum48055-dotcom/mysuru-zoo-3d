@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createTour } from './tour.js';
+import { createHotspots, hotspotItems } from './hotspots.js';
 
 const t0 = performance.now();
 const params = new URLSearchParams(location.search);
@@ -49,8 +50,45 @@ function setCamera(camera, controls, cam) {
   controls.update();
 }
 
+// Screen position of a Blender-axis point for the HTML markers.
+const projected = new THREE.Vector3();
+function projectTo(camera) {
+  return ([x, y, z]) => {
+    projected.set(x, z, -y);
+    const dist = projected.distanceTo(camera.position);
+    projected.project(camera);
+    return { x: (projected.x + 1) / 2 * innerWidth, y: (1 - projected.y) / 2 * innerHeight, dist,
+      visible: projected.z < 1 && Math.abs(projected.x) < 1.02 && Math.abs(projected.y) < 1.02 };
+  };
+}
+
+// Eased camera move to a {position, target, fov_deg} view; returns {update(dt), cancel(), active()}.
+function createFlight(camera, controls) {
+  let f = null;
+  return {
+    to(view, seconds = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.01 : 1.8) {
+      f = { t: 0, seconds, p0: camera.position.clone(), q0: controls.target.clone(), v0: camera.fov,
+        p1: toThree(view.position), q1: toThree(view.target), v1: view.fov_deg };
+    },
+    cancel() { f = null; },
+    active: () => Boolean(f),
+    update(dt) {
+      if (!f) return;
+      f.t = Math.min(f.t + Math.min(dt, 0.1) / f.seconds, 1);
+      const e = f.t * f.t * (3 - 2 * f.t);
+      camera.position.lerpVectors(f.p0, f.p1, e);
+      camera.position.y += Math.sin(Math.PI * e) * f.p0.distanceTo(f.p1) * 0.12;   // slight arc over the trees
+      controls.target.lerpVectors(f.q0, f.q1, e);
+      camera.fov = f.v0 + (f.v1 - f.v0) * e;
+      camera.updateProjectionMatrix();
+      camera.lookAt(controls.target);
+      if (f.t >= 1) f = null;
+    },
+  };
+}
+
 // Tour bar: play/pause, stop, scrubber and caption. Dragging or zooming the view pauses the tour.
-function bindTourUI(tour, controls, canvas, goHome) {
+function bindTourUI(tour, controls, canvas, goHome, onEscape) {
   const $ = (id) => document.getElementById(id);
   const play = $('tour-play'), stop = $('tour-stop'), bar = $('tour-bar'), cap = $('caption');
   bar.max = tour.state.end;
@@ -63,9 +101,9 @@ function bindTourUI(tour, controls, canvas, goHome) {
     canvas.addEventListener(ev, () => { tour.pause(); controls.enabled = true; }, { passive: true, capture: true });
   }
   addEventListener('keydown', (e) => {
-    if (e.target.closest && e.target.closest('button, input')) return;
+    if (e.target.closest && e.target.closest('button, input') && e.code !== 'Escape') return;
     if (e.code === 'Space') { e.preventDefault(); play.click(); }
-    if (e.code === 'Escape') end();
+    if (e.code === 'Escape') { onEscape(); end(); }
   });
   return () => {   // called every frame
     const s = tour.state;
@@ -81,7 +119,8 @@ function bindTourUI(tour, controls, canvas, goHome) {
 
 async function main() {
   const config = await loadJSON('./config.json');
-  const [tour, lighting] = await Promise.all([loadJSON(config.data.tour), loadJSON(config.data.lighting)]);
+  const [tour, lighting, layout, species] = await Promise.all(
+    ['tour', 'lighting', 'layout', 'species'].map((k) => loadJSON(config.data[k])));
   document.getElementById('credits').textContent = config.credits;
 
   const renderer = makeRenderer();
@@ -98,8 +137,14 @@ async function main() {
   document.getElementById('loader').classList.add('done');
 
   const guided = createTour({ keys: tour.spline, fov: tour.tour_fov_deg,
-    applyPose: (position, target, fov_deg) => setCamera(camera, controls, { position, target, fov_deg }) });
-  const refreshTourUI = bindTourUI(guided, controls, renderer.domElement, () => setCamera(camera, controls, tour.eval_cameras[0]));
+    applyPose: (position, target, fov_deg) => setCamera(camera, controls, { position, target, fov_deg }),
+    onChange: (s) => { if (s.playing) { flight.cancel(); spots.close(); } document.body.classList.toggle('touring', s.playing); } });
+  const flight = createFlight(camera, controls);
+  const spots = createHotspots({ items: hotspotItems(layout, species, tour), layer: document.getElementById('pins'),
+    card: document.getElementById('card'), project: projectTo(camera),
+    onOpen: (item) => { guided.pause(); controls.enabled = true; if (item.view) flight.to(item.view); } });
+  const refreshTourUI = bindTourUI(guided, controls, renderer.domElement, () => flight.to(tour.eval_cameras[0]), () => spots.close());
+  for (const ev of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(ev, () => flight.cancel(), { passive: true, capture: true });
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
@@ -113,14 +158,18 @@ async function main() {
     probe.installProbe({ renderer, scene, camera, t0,
       setEvalCamera: (i) => setCamera(camera, controls, tour.eval_cameras[i]) });
   }
-  if (params.has('probe')) window.__viewer = { THREE, renderer, scene, camera, controls, guided, config, tour };
+  if (params.has('probe')) window.__viewer = { THREE, renderer, scene, camera, controls, guided, spots, flight, config, tour, layout };
   let last = performance.now();
   renderer.setAnimationLoop(() => {
     const now = performance.now();
-    guided.update((now - last) / 1000);
+    const dt = (now - last) / 1000;
     last = now;
+    guided.update(dt);
+    flight.update(dt);
     refreshTourUI();
-    if (!guided.state.playing) controls.update();
+    if (!guided.state.playing && !flight.active()) controls.update();
+    camera.updateMatrixWorld();
+    spots.update();
     renderer.info.reset();
     renderer.render(scene, camera);
     if (probe) probe.onFrame(renderer);
