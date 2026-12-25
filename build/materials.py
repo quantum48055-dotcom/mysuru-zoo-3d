@@ -73,6 +73,27 @@ def make_detailed(name, attr, albedo, normal, roughness=0.95, bump=0.6):
     return mat
 
 
+def make_leafy(name, attr, atlas, roughness=0.8):
+    """Vertex colour x leaf atlas with a hard alpha cut-out (glTF alphaMode MASK), single sided."""
+    mat = make_vertex_colored(name, attr, roughness)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes.get("Principled BSDF")
+    vcol = next(n for n in nodes if n.bl_idname == "ShaderNodeVertexColor")
+    tex, mul, clip = nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeMix"), nodes.new("ShaderNodeMath")
+    tex.image = atlas
+    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    clip.operation = "GREATER_THAN"
+    clip.inputs[1].default_value = 0.4
+    links.new(vcol.outputs["Color"], next(i for i in mul.inputs if i.name == "A" and i.type == "RGBA"))
+    links.new(tex.outputs["Color"], next(i for i in mul.inputs if i.name == "B" and i.type == "RGBA"))
+    links.new(next(o for o in mul.outputs if o.type == "RGBA"), bsdf.inputs["Base Color"])
+    links.new(tex.outputs["Alpha"], clip.inputs[0])
+    links.new(clip.outputs[0], bsdf.inputs["Alpha"])
+    mat.use_backface_culling = True
+    return mat
+
+
 NETTING = {"base_color": (0.05, 0.055, 0.055), "roughness": 0.8, "alpha": 0.28}   # loop 21: aviary net
 
 

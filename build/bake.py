@@ -19,6 +19,7 @@ VERTEX_COLOURED = {"mat_terrain", "mat_foliage_vc"}
 KEEP = {"mat_water_vc", "mat_netting", "mat_water"}
 
 
+INSTANCED = ("plant_", "patch_")       # prototype meshes shared by many objects: finished in treekit / verges
 DETAIL = (("ground_", "turf"), ("verge_", "soil"), ("floor_", "soil"))   # object name prefix -> detail texture
 
 
@@ -99,7 +100,7 @@ def build(data, ctx):
         detail[tex] = (materials.make_detailed("mat_" + tex, ATTR, albedo, normal), tuple(1.0 / m for m in mean), size_m)
     before = after = 0
     for obj in sorted(bpy.context.scene.objects, key=lambda o: o.name):
-        if obj.type == "MESH":
+        if obj.type == "MESH" and not obj.data.name.startswith(INSTANCED):
             tex = detail_of(obj.name)
             mat, gain, size_m = detail[tex] if tex else (solid, (1.0, 1.0, 1.0), 0.0)
             a, b = fold(obj, mat, flat, gain)

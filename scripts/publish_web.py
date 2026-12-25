@@ -1,7 +1,7 @@
 """Student step: out/zoo_raw.glb -> scripts/optimize.mjs (meshopt) -> web/assets/zoo.glb, data/*.json -> web/data/.
 
 web/data/ is a generated copy so the viewer can be served from web/ alone; edit data/, not web/data/.
-Run: python3 scripts/publish_web.py [--glb out/zoo_raw.glb]
+Run: python3 scripts/publish_web.py [--glb out/zoo_raw.glb]   (needs out/zoo_raw_lite.glb beside it: build_scene.py --lite)
 """
 import argparse
 import json
@@ -17,7 +17,8 @@ def optimize(src, web):
     """One GLB per config.json "lod" level, side by side."""
     lods = [v for v in json.load(open(os.path.join(web, "config.json"), encoding="utf-8"))["lod"].values() if isinstance(v, dict)]
     os.makedirs(os.path.join(web, "assets"), exist_ok=True)
-    procs = [subprocess.Popen(["node", "scripts/optimize.mjs", src, os.path.join(web, v["glb"])]
+    # loop 32: the phone level starts from the --lite build (coarse plants, no grass) and simplifies grounds on top
+    procs = [subprocess.Popen(["node", "scripts/optimize.mjs", src.replace(".glb", "_lite.glb") if "simplify" in v else src, os.path.join(web, v["glb"])]
                               + ([str(v["simplify"])] if "simplify" in v else []), cwd=ROOT) for v in lods]
     if any([p.wait() for p in procs]):
         raise SystemExit("scripts/optimize.mjs failed")

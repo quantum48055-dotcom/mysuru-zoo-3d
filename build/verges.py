@@ -1,8 +1,8 @@
 """Path verges and grass (loop 31): what grows and wears along the paved lines.
 
 verge_<zone>: a strip of trodden earth beside every kerb, ragged on the outside, lying 1.5 cm above the lawn; its
-outer edge dips below the lawn so there is no hard border. grass_<zone>: bent blade tufts, dense on the
-verge line, loose over the lawn and thick in front of the low cameras. Both are seeded and keep off paths, water
+outer edge dips below the lawn so there is no hard border. grass_<n>: patches of bent
+blades (loop 32: instances of four prototypes), along the verges, in loose groups on the lawn and before the low cameras. Both are seeded and keep off paths, water
 and footprints.
 """
 import math
@@ -10,6 +10,7 @@ import random
 import zlib
 
 import bmesh
+import bpy
 
 import terrain
 from meshkit import bmesh_object
@@ -17,11 +18,12 @@ from meshkit import bmesh_object
 EARTH = (0.235, 0.165, 0.095)
 VERGE_STEP, VERGE_W = 1.6, (0.35, 1.25)         # metres along the kerb, width range of the worn strip
 VERGE_Z, VERGE_TUCK = 0.015, -0.05
-TUFTS_PER_M_VERGE = 0.75                        # grass tufts per metre of kerb and side
-TUFTS_LAWN = 5200                               # loose tufts over the zoo lawn
-CAMERA_TUFTS, CAMERA_R = 2200, 95.0             # extra tufts in front of each low camera (within its view)
-BLADES = (5, 9)
-BLADE_H, BLADE_W = (0.12, 0.34), (0.03, 0.06)
+PATCH_PER_M_VERGE = 0.30                        # grass patches per metre of kerb and side
+LAWN_GROUPS = 260                               # loose groups of 2-6 patches over the zoo lawn
+CAMERA_GROUPS, CAMERA_R = 110, 95.0             # extra groups in front of each low camera
+FANS = 9                                        # blade fans per patch
+BLADES = (7, 11)
+BLADE_H, BLADE_W = (0.12, 0.36), (0.014, 0.028)
 GREEN, DRY = (0.165, 0.290, 0.062), (0.46, 0.40, 0.17)
 
 
@@ -122,65 +124,77 @@ def verge_mesh(layout, keep, lake, free, mats, zones):
     return [bmesh_object("verge_" + z, bm, [mats["terrain"]], (0.0, 0.0, 0.0), z, smooth=True) for z, (bm, _) in sorted(bms.items())]
 
 
-def tuft_sites(layout, tour, keep, free, lake):
-    """Seeded tuft centres with a size factor: kerb lines, loose lawn (only where the lawn is not straw), camera foregrounds."""
+def patch_sites(layout, tour, keep, free, lake):
+    """Seeded patch centres with a size: along kerbs, loose groups on the lawn, and groups before the low cameras."""
     rng = random.Random(zlib.crc32(b"grass"))
     out = []
-    for p, n, _, _ in kerb_points(keep, 1.0 / TUFTS_PER_M_VERGE):
-        off = rng.uniform(0.35, 1.9)
-        q = (p[0] + n[0] * off + rng.uniform(-0.5, 0.5), p[1] + n[1] * off + rng.uniform(-0.5, 0.5))
-        if free(q, 0.12):
-            out.append((q, rng.uniform(0.7, 1.15)))
+
+    def group(cx, cy, n, spread, size):
+        for _ in range(n):
+            q = (cx + rng.gauss(0, spread), cy + rng.gauss(0, spread))
+            if free(q, 0.55):
+                out.append((q, rng.uniform(*size)))
+    for p, n, _, _ in kerb_points(keep, 1.0 / PATCH_PER_M_VERGE):
+        off = rng.uniform(0.7, 1.9)
+        q = (p[0] + n[0] * off, p[1] + n[1] * off)
+        if free(q, 0.45):
+            out.append((q, rng.uniform(0.7, 1.2)))
     x0, y0, x1, y1 = layout["zoo_boundary"]["rect"]
-    for _ in range(TUFTS_LAWN * 2):
-        q = (rng.uniform(x0, x1 + 110), rng.uniform(y0, y1))
-        if terrain.value_noise(q[0], q[1], 34.0, 31) > -0.1 and free(q, 0.2):
-            out.append((q, rng.uniform(0.8, 1.6)))
+    for _ in range(LAWN_GROUPS * 2):
+        c = (rng.uniform(x0, x1 + 110), rng.uniform(y0, y1))
+        if terrain.value_noise(c[0], c[1], 34.0, 31) > 0.0:
+            group(*c, rng.randint(2, 6), 1.5, (0.9, 1.9))
     for cam in tour["eval_cameras"]:
         if cam["position"][2] > 40:
             continue
         c, t = cam["position"], cam["target"]
         mid, half = math.atan2(t[1] - c[1], t[0] - c[0]), math.radians(cam["fov_deg"] / 2 + 14)
-        for _ in range(CAMERA_TUFTS):
-            r, a = 4.0 + (CAMERA_R - 4.0) * rng.random() ** 0.8 * (0.55 + 0.45 * rng.random()), mid + rng.uniform(-half, half)
-            q = (c[0] + r * math.cos(a), c[1] + r * math.sin(a))
-            if free(q, 0.12):
-                out.append((q, rng.uniform(0.7, 1.35)))
+        for _ in range(CAMERA_GROUPS):
+            r, a = 5.0 + CAMERA_R * rng.random(), mid + rng.uniform(-half, half)
+            group(c[0] + r * math.cos(a), c[1] + r * math.sin(a), rng.randint(3, 8), 1.3, (0.8, 1.7))
     return [(q, s, terrain.ground_z(q[0], q[1], lake)) for q, s in out]
 
 
-def tuft(bm, col, p, z, size, rng):
-    """A fan of bent blades: each blade is a root edge and a tip (one triangle), leaning outwards."""
-    dry = max(0.0, min(1.0, 0.35 + 0.5 * terrain.value_noise(p[0], p[1], 28.0, 12) + rng.uniform(-0.25, 0.25)))
+def patch_mesh(name, k, mat):
+    """Prototype: a loose cluster of blade fans about 1 m across, denser in the middle; k picks lush or dry."""
+    rng = random.Random(zlib.crc32(b"patch:%d" % k))
+    dry = (0.0, 0.25, 0.1, 0.75)[k % 4]
     base = [g + (d - g) * dry for g, d in zip(GREEN, DRY)]
-    for _ in range(rng.randint(*BLADES)):
-        a, h, w = rng.uniform(0, 2 * math.pi), rng.uniform(*BLADE_H) * size, rng.uniform(*BLADE_W) * size
-        r0, lean = rng.uniform(0.0, 0.14) * size, rng.uniform(0.15, 0.55) * h
-        cx, cy, px, py = math.cos(a), math.sin(a), -math.sin(a), math.cos(a)
-        v = rng.uniform(0.8, 1.25)
-        tri = []
-        for x, y, zz, s in ((cx * r0 + px * w, cy * r0 + py * w, -0.03, 0.6), (cx * r0 - px * w, cy * r0 - py * w, -0.03, 0.6),
-                            (cx * (r0 + lean), cy * (r0 + lean), h, 1.25)):
-            vert = bm.verts.new((p[0] + x, p[1] + y, z + zz))
-            vert[col] = (*(min(1.0, b * v * s) for b in base), 1.0)
-            tri.append(vert)
-        bm.faces.new(tri)
+    verts, faces, cols = [], [], []
+    for _ in range(FANS):
+        fr, fa, fs = 0.62 * rng.random() ** 0.8, rng.uniform(0, 6.283), rng.uniform(0.6, 1.0)
+        fx, fy, tone = fr * math.cos(fa), fr * math.sin(fa), rng.uniform(0.85, 1.15)
+        for _ in range(rng.randint(*BLADES)):
+            a, h, w = rng.uniform(0, 2 * math.pi), rng.uniform(*BLADE_H) * fs * (1.15 - 0.6 * fr), rng.uniform(*BLADE_W)
+            r0, lean, face = rng.uniform(0.0, 0.10), rng.uniform(0.15, 0.6) * h, rng.uniform(0, math.pi)
+            ox, oy, px, py = math.cos(a), math.sin(a), math.cos(face) * w, math.sin(face) * w
+            n = len(verts)
+            verts += [(fx + ox * r0 + px, fy + oy * r0 + py, -0.03), (fx + ox * r0 - px, fy + oy * r0 - py, -0.03),
+                      (fx + ox * (r0 + lean), fy + oy * (r0 + lean), h)]
+            faces.append((n, n + 1, n + 2))
+            v = tone * rng.uniform(0.85, 1.2)
+            cols += [(*(min(1.0, b * v * s) for b in base), 1.0) for s in (0.75, 0.75, 1.3)]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(mat)
+    mesh.color_attributes.new("Col", "FLOAT_COLOR", "CORNER").data.foreach_set("color", [c for rgba in cols for c in rgba])
+    return mesh
 
 
 def build(data, ctx):
     layout, lake, keep = data["layout"], ctx.get("lake"), ctx["path_keepout"]
     free = blocker(layout, keep, lake)
     ctx["objects"] += verge_mesh(layout, keep, lake, free, ctx["materials"], ctx["zones"])
-    sites, bms = tuft_sites(layout, data["tour"], keep, free, lake), {}
-    for p, s, z in sites:
-        zone = zone_at(p, layout["zones"])
-        if zone not in ctx["zones"]:
-            continue
-        if zone not in bms:
-            bm = bmesh.new()
-            bms[zone] = (bm, bm.verts.layers.float_color.new("Col"))
-        tuft(*bms[zone], p, z, s, random.Random(zlib.crc32(b"tuft:%d:%d" % (round(p[0] * 100), round(p[1] * 100)))))
-    for zone, (bm, _) in sorted(bms.items()):
-        ctx["objects"].append(bmesh_object("grass_" + zone, bm, [ctx["materials"]["foliage_vc"]], (0.0, 0.0, 0.0), zone))
-    print("VERGE_REPORT " + str({"tufts": len(sites), "zones": sorted(bms)}))
+    if ctx["lite"]:
+        return ctx
+    patches = [patch_mesh(f"patch_{k}", k, ctx["materials"]["foliage_vc"]) for k in range(4)]
+    sites = patch_sites(layout, data["tour"], keep, free, lake)
+    for i, (p, s, z) in enumerate(sites):
+        rng = random.Random(zlib.crc32(b"patch:%d:%d" % (round(p[0] * 100), round(p[1] * 100))))
+        dry = terrain.value_noise(p[0], p[1], 28.0, 12) + rng.uniform(-0.5, 0.5) > 0.55
+        obj = bpy.data.objects.new(f"grass_{i}", patches[3 if dry else rng.randrange(3)])
+        obj.location, obj.scale, obj.rotation_euler = (p[0], p[1], z), (s, s, s * rng.uniform(0.8, 1.15)), (0, 0, rng.uniform(0, 6.283))
+        bpy.context.scene.collection.objects.link(obj)
+        ctx["objects"].append(obj)
+    print("VERGE_REPORT " + str({"patches": len(sites), "patch_tris": [len(m.polygons) for m in patches]}))
     return ctx

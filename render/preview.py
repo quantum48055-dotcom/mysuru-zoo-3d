@@ -41,6 +41,8 @@ def setup_render(scene):
     scene.cycles.samples = 16
     scene.cycles.use_denoising = True
     scene.cycles.time_limit = 120
+    scene.cycles.max_bounces, scene.cycles.diffuse_bounces, scene.cycles.transparent_max_bounces = 5, 2, 8   # loop 32: leaf cards
+    scene.render.use_persistent_data = True        # keep the scene in memory between cameras
     scene.render.resolution_x = 640
     scene.render.resolution_y = 360
     scene.render.resolution_percentage = 100

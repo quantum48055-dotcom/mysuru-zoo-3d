@@ -65,14 +65,17 @@ def glb_stats(path):
     tris, prims = 0, 0
     acc = gltf.get("accessors", [])
     # loop 26: count per node, not per mesh (dedup shares meshes between nodes; each node still draws)
-    for mesh in (gltf["meshes"][n["mesh"]] for n in gltf.get("nodes", []) if "mesh" in n):
+    for node in (n for n in gltf.get("nodes", []) if "mesh" in n):
+        mesh = gltf["meshes"][node["mesh"]]
+        inst = node.get("extensions", {}).get("EXT_mesh_gpu_instancing", {}).get("attributes", {})   # loop 32
+        copies = acc[inst["TRANSLATION"]]["count"] if inst else 1
         for p in mesh["primitives"]:
             prims += 1
             if p.get("mode", 4) != 4:
                 continue
             idx = p.get("indices")
             count = acc[idx]["count"] if idx is not None else acc[p["attributes"]["POSITION"]]["count"]
-            tris += count // 3
+            tris += count // 3 * copies
     names = [n.get("name", "") for n in gltf.get("nodes", [])]
     # glTF is +Y up: Blender (x, y) on the ground = (t[0], -t[2])
     ground_xy = {n.get("name", ""): (n.get("translation", [0, 0, 0])[0], -n.get("translation", [0, 0, 0])[2])
@@ -252,11 +255,13 @@ def run_previews(raw, jobs=3):
 
 
 def run_builds(raw, alt):
-    """The build and its determinism twin side by side."""
-    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+    """The build, its determinism twin and the phone (lite) build side by side."""
+    with concurrent.futures.ThreadPoolExecutor(3) as pool:
+        c = pool.submit(run_bpy, "build/build_scene.py", ["--lite", "--out", raw.replace(".glb", "_lite.glb")], os.path.join(ROOT, "out", "build_lite.log"))
         a = pool.submit(run_bpy, "build/build_scene.py", ["--out", raw], os.path.join(ROOT, "out", "build.log"))
         b = pool.submit(run_bpy, "build/build_scene.py", ["--out", alt], os.path.join(ROOT, "out", "build_check.log")) if alt else None
-        return a.result(), (b.result() if b else None)
+        ok, log, secs = a.result()
+        return (ok and c.result()[0], log, secs), (b.result() if b else None)
 
 
 def rescore(judge_path):

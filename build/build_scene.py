@@ -31,6 +31,7 @@ def parse_args(argv):
     p = argparse.ArgumentParser()
     p.add_argument("--out", default=os.path.join(ROOT, "out", "zoo_raw.glb"))
     p.add_argument("--zones", default="", help="comma list of zone ids to build; empty = all")
+    p.add_argument("--lite", action="store_true", help="phone version: coarse plants, no grass patches")
     return p.parse_args(argv)
 
 
@@ -59,7 +60,7 @@ def main():
     if args.zones:
         zones = [z for z in zones if z in args.zones.split(",")]
     ctx = {"root": ROOT, "scene": scene, "zones": zones, "seed": data["layout"].get("seed", 0),
-           "blender_version": bpy.app.version, "objects": [], "materials": {}}
+           "blender_version": bpy.app.version, "objects": [], "materials": {}, "lite": args.lite}
     for step in STEPS:
         ctx = step.build(data, ctx)
     ctx = export.build(data, dict(ctx, out=args.out))

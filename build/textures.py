@@ -71,6 +71,67 @@ def soil(rng):
 TILES = {"turf": {"make": turf, "size_m": 4.0}, "soil": {"make": soil, "size_m": 4.4}}
 
 
+def draw_leaf(rgba, depth, cx, cy, ang, length, width, value, z, box, rib=0.18):
+    """Rasterise one pointed leaf (root at cx, cy) into rgba within box (x0, y0, x1, y1); higher z wins."""
+    dx, dy = np.cos(ang), np.sin(ang)
+    x0, x1 = sorted((cx, cx + dx * length))
+    y0, y1 = sorted((cy, cy + dy * length))
+    i0, i1 = max(box[0], int(x0 - width)), min(box[2], int(x1 + width) + 1)
+    j0, j1 = max(box[1], int(y0 - width)), min(box[3], int(y1 + width) + 1)
+    if i1 <= i0 or j1 <= j0:
+        return
+    xx, yy = np.meshgrid(np.arange(i0, i1) + 0.5 - cx, np.arange(j0, j1) + 0.5 - cy)
+    t = (xx * dx + yy * dy) / length
+    s = (-xx * dy + yy * dx) / width
+    half = np.clip(np.sin(np.pi * np.clip(t, 0, 1) ** 0.75), 0, 1) * 0.5
+    d = z + 0.15 * t
+    win = (t > 0) & (t < 1) & (np.abs(s) < half) & (d > depth[j0:j1, i0:i1])
+    lum = value * (0.80 + 0.30 * t) * (1.0 + rib * np.exp(-(s / 0.05) ** 2)) * np.where(s > 0, 1.06, 0.92)
+    px = rgba[j0:j1, i0:i1]
+    px[win, 0], px[win, 1], px[win, 2], px[win, 3] = (lum * 0.98)[win], lum[win], (lum * 0.80)[win], 1.0
+    depth[j0:j1, i0:i1][win] = d[win]
+
+
+def leaf_atlas(rng):
+    """1024 px atlas, row 0 at the bottom: broad cluster (top left), fine cluster (top right), hanging narrow
+    leaves (bottom left), solid canopy and bark strips (bottom right). RGB is a tint multiplier, A the cut-out."""
+    n, h = 1024, 512
+    rgba, depth = np.zeros((n, n, 4)), np.full((n, n), -1.0)
+    rgba[:, :, 0:3] = (0.45, 0.48, 0.36)           # colour under the cut-out, so mip levels do not go black
+    for (bx, by), count, ln, wd in (((0, h), 640, (36, 62), 0.46), ((h, h), 1150, (22, 38), 0.44)):
+        for k in range(count):
+            a, r = rng.uniform(0, 2 * np.pi), 200 * np.sqrt(rng.uniform(0, 1))
+            length = rng.uniform(*ln)
+            lean = a + rng.uniform(-1.1, 1.1)
+            draw_leaf(rgba, depth, bx + 256 + r * np.cos(a) * 0.92, by + 256 + r * np.sin(a) * 0.92, lean, min(length, 1.05 * (250 - 0.92 * r) + 18),
+                      length * wd, rng.uniform(0.28, 1.0), rng.uniform(0, 1), (bx + 3, by + 3, bx + h - 3, by + h - 3))
+    for k in range(520):                              # narrow leaves hang from the top edge downwards
+        x, y = rng.uniform(20, h - 20), rng.uniform(150, h - 8)
+        length = rng.uniform(60, 120)
+        draw_leaf(rgba, depth, x, y, -np.pi / 2 + rng.uniform(-0.45, 0.45), min(length, y - 4), 11, rng.uniform(0.28, 1.0), rng.uniform(0, 1), (3, 3, h - 3, h - 3), 0.3)
+    rgba[256:h, h:n] = (0.30, 0.32, 0.22, 1.0)       # solid canopy: packed small leaves over dark gaps
+    for k in range(3200):
+        draw_leaf(rgba, depth, rng.uniform(h, n), rng.uniform(256, h), rng.uniform(0, 2 * np.pi), rng.uniform(18, 32), 11, rng.uniform(0.22, 0.95), rng.uniform(0, 1), (h, 256, n, h))
+    ridges = periodic_noise(rng, 512, 1.2, 4.0, 80.0)
+    rows = np.minimum(np.arange(256) // 3, 511)       # stretched upwards: furrowed bark
+    bark = 0.62 + 0.15 * ridges[rows, :] + 0.05 * periodic_noise(rng, 512, 0.6, 20.0, 200.0)[:256, :]
+    rgba[0:256, h:n] = np.dstack([bark, bark * 0.97, bark * 0.92, np.ones_like(bark)])
+    solid = rgba[256:h, h:n, :3].mean(axis=(0, 1))
+    return np.clip(rgba, 0, 1), solid
+
+
+def make_leaf_atlas(seed):
+    """(image, mean linear rgb of the leafy parts)."""
+    rgba, mean = leaf_atlas(np.random.default_rng([seed, 77]))
+    n = rgba.shape[0]
+    img = bpy.data.images.new("tex_leaves", n, n, alpha=True)
+    px = rgba.astype(np.float32).copy()
+    px[:, :, :3] = np.round(to_srgb(rgba[:, :, :3]) * 255) / 255
+    img.pixels.foreach_set(px.ravel())
+    img.pack()
+    return img, mean
+
+
 def to_srgb(lin):
     lin = np.clip(lin, 0.0, 1.0)
     return np.where(lin <= 0.0031308, lin * 12.92, 1.055 * np.maximum(lin, 1e-9) ** (1 / 2.4) - 0.055)

@@ -20,7 +20,8 @@ import zlib
 import bmesh
 
 import terrain
-from flora import (COL_ATTR, GATE_CLEAR, SIGHT_HALF, along, item_rects, rect_gap, seg_dist,
+from materials import TERRAIN_ATTR as COL_ATTR
+from flora import (GATE_CLEAR, SIGHT_HALF, along, item_rects, rect_gap, seg_dist,
                    sight_lines, zone_of)
 from meshkit import bmesh_object
 

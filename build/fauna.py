@@ -28,7 +28,7 @@ import bmesh
 from mathutils import Matrix, Vector
 
 from enclosures import KERB_W, PAD_TOP, POOL_WATER_Z, habitat_of, house_shadow_world, obstacles_world, pools_world
-from flora import COL_ATTR
+from materials import TERRAIN_ATTR as COL_ATTR
 from meshkit import bmesh_object
 
 GREY_ASIA = (0.140, 0.130, 0.120)

@@ -30,7 +30,7 @@ export function enableShadows(root) {
     let named = o;
     while (named.parent && named.parent !== root && !named.name.match(/^(ground_|lm_|en_|floor_|flora_|props_|fauna_|paths_|plaza)/)) named = named.parent;
     o.receiveShadow = true;
-    o.castShadow = !NO_CAST.test(named.name) && !o.material.transparent;
+    o.castShadow = !NO_CAST.test(named.name) && !o.material.transparent && !/^grass_/.test(named.name);   // grass shadows cost more than they show
   });
 }
 
