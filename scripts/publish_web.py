@@ -4,6 +4,7 @@ web/data/ is a generated copy so the viewer can be served from web/ alone; edit 
 Run: python3 scripts/publish_web.py [--glb out/zoo_raw.glb]
 """
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -12,9 +13,14 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def optimize(src, dst):
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
-    subprocess.run(["node", "scripts/optimize.mjs", src, dst], check=True, cwd=ROOT)
+def optimize(src, web):
+    """One GLB per config.json "lod" level, side by side."""
+    lods = [v for v in json.load(open(os.path.join(web, "config.json"), encoding="utf-8"))["lod"].values() if isinstance(v, dict)]
+    os.makedirs(os.path.join(web, "assets"), exist_ok=True)
+    procs = [subprocess.Popen(["node", "scripts/optimize.mjs", src, os.path.join(web, v["glb"])]
+                              + ([str(v["simplify"])] if "simplify" in v else []), cwd=ROOT) for v in lods]
+    if any([p.wait() for p in procs]):
+        raise SystemExit("scripts/optimize.mjs failed")
 
 
 def copy_data():
@@ -28,9 +34,9 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--glb", default=os.path.join(ROOT, "out", "zoo_raw.glb"))
     args = p.parse_args()
-    optimize(args.glb, os.path.join(ROOT, "web", "assets", "zoo.glb"))
+    optimize(os.path.abspath(args.glb), os.path.join(ROOT, "web"))
     copy_data()
-    print("PUBLISHED web/assets/zoo.glb and web/data/")
+    print("PUBLISHED web/assets/*.glb and web/data/")
     return 0
 
 

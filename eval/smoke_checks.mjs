@@ -1,7 +1,7 @@
 // Viewer behaviour checks used by eval/smoke.mjs. Each feature loop adds its own block.
 const dist = (a, b) => Math.hypot(a.x - b[0], a.y - b[2], a.z + b[1]);   // three vector vs Blender array
 
-export default async function checks({ v, window, $, click, check, frames, out }) {
+export default async function checks({ v, window, $, click, check, frames, out, query }) {
   // fixed eval cameras: real draw calls and triangles after frustum culling
   v.tour.eval_cameras.forEach((cam, i) => {
     window.__setEvalCamera(i); frames(2);
@@ -37,4 +37,14 @@ export default async function checks({ v, window, $, click, check, frames, out }
   }
   click($('card').querySelector('.close')); frames(2);
   check('hotspot card closes', $('card').hidden);
+
+  // LOD: phones get the light scene, everything else the full one, and slow frames lower the resolution
+  const phone = query === 'phone';
+  check(`LOD picks the ${phone ? 'phone' : 'full'} scene`, v.quality === (phone ? 'phone' : 'full'), v.quality);
+  if (phone) check('LOD phone scene stays under 400k triangles', out.views.every((x) => x.triangles <= 400000), out.views);
+  const before = v.governor.ratio();
+  frames(200, 60);
+  check(`LOD governor lowers resolution on slow frames (${phone ? 'phone' : 'full'})`, v.governor.ratio() < before, v.governor.ratio());
+  frames(800, 12);
+  check(`LOD governor restores resolution on fast frames (${phone ? 'phone' : 'full'})`, v.governor.ratio() > 0.95, v.governor.ratio());
 }

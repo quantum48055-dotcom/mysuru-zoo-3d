@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createTour } from './tour.js';
+import { createResolutionGovernor, pickQuality } from './quality.js';
 import { createHotspots, hotspotItems } from './hotspots.js';
 
 const t0 = performance.now();
@@ -21,7 +22,6 @@ function toThree([x, y, z]) { return new THREE.Vector3(x, z, -y); }
 
 function makeRenderer() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -42,9 +42,15 @@ function addLights(scene, lighting) {
   return p;
 }
 
+// Portrait screens: widen the vertical field of view so at least 45 degrees stay visible sideways.
+function fitFov(fov, aspect) {
+  const need = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(22.5)) / aspect);
+  return Math.min(Math.max(fov, THREE.MathUtils.radToDeg(need)), 90);
+}
+
 function setCamera(camera, controls, cam) {
   camera.position.copy(toThree(cam.position));
-  camera.fov = cam.fov_deg;
+  camera.fov = fitFov(cam.fov_deg, camera.aspect);
   camera.updateProjectionMatrix();
   controls.target.copy(toThree(cam.target));
   camera.lookAt(controls.target);
@@ -69,7 +75,7 @@ function createFlight(camera, controls) {
   return {
     to(view, seconds = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.01 : 1.8) {
       f = { t: 0, seconds, p0: camera.position.clone(), q0: controls.target.clone(), v0: camera.fov,
-        p1: toThree(view.position), q1: toThree(view.target), v1: view.fov_deg };
+        p1: toThree(view.position), q1: toThree(view.target), v1: fitFov(view.fov_deg, camera.aspect) };
     },
     cancel() { f = null; },
     active: () => Boolean(f),
@@ -124,7 +130,10 @@ async function main() {
     ['tour', 'lighting', 'layout', 'species'].map((k) => loadJSON(config.data[k])));
   document.getElementById('credits').textContent = config.credits;
 
+  const quality = pickQuality(params, config.lod);
+  const lod = config.lod[quality];
   const renderer = makeRenderer();
+  const governor = createResolutionGovernor(renderer, { maxRatio: lod.max_pixel_ratio, minRatio: lod.min_pixel_ratio });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 40000);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -133,7 +142,7 @@ async function main() {
   renderer.toneMappingExposure = Math.pow(2, preset.exposure || 0);  // same exposure as Blender's view transform
   setCamera(camera, controls, tour.eval_cameras[0]);
 
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(config.scene.glb);
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(lod.glb);
   scene.add(gltf.scene);
   document.getElementById('loader').classList.add('done');
 
@@ -159,12 +168,13 @@ async function main() {
     probe.installProbe({ renderer, scene, camera, t0,
       setEvalCamera: (i) => setCamera(camera, controls, tour.eval_cameras[i]) });
   }
-  if (params.has('probe')) window.__viewer = { THREE, renderer, scene, camera, controls, guided, spots, flight, config, tour, layout };
+  if (params.has('probe')) window.__viewer = { THREE, renderer, scene, camera, controls, guided, spots, flight, governor, quality, config, tour, layout };
   let last = performance.now();
   renderer.setAnimationLoop(() => {
     const now = performance.now();
     const dt = (now - last) / 1000;
     last = now;
+    governor.frame(dt * 1000);
     guided.update(dt);
     flight.update(dt);
     refreshTourUI();

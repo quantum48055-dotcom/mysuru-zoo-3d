@@ -25,7 +25,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LATEST = os.path.join(ROOT, "state", "previews", "latest")
-SMOKE_RUNS = [""]   # viewer query strings exercised by eval/smoke.mjs
+SMOKE_RUNS = ["", "phone"]   # viewer query strings exercised by eval/smoke.mjs
 BUDGET = {"initial_mb": 10, "total_mb": 25, "draw_calls": 150, "tris": 1_500_000, "mobile_tris": 400_000}
 
 
@@ -133,7 +133,7 @@ def static_viewer_check():
         if not os.path.exists(os.path.join(web, target)):
             errors.append(f"importmap target missing: {target}")
     config = json.load(open(os.path.join(web, "config.json"), encoding="utf-8"))
-    for rel in [config["scene"]["glb"]] + list(config["data"].values()) + list(config["panos"].values()):
+    for rel in [v["glb"] for v in config["lod"].values() if isinstance(v, dict)] + list(config["data"].values()) + list(config["panos"].values()):
         if not os.path.exists(os.path.join(web, rel)):
             errors.append(f"config reference missing: {rel}")
     tool = os.path.join(ROOT, "node_modules", ".bin", "gltf-transform")
@@ -333,7 +333,9 @@ def main():
                 "draw_calls": draw_calls, "tris": tris, "draw_calls_source": "browser" if met else "glb-estimate",
                 "frame_ms": met.get("frame_ms"), "load_ms": met.get("load_ms")}
     w = m["web"]
-    m["gates"]["G3"] = (w["initial_mb"] <= BUDGET["initial_mb"] and w["total_mb"] <= BUDGET["total_mb"]
+    phone = os.path.join(web, config["lod"]["phone"]["glb"])
+    w["phone_tris"], w["phone_mb"] = glb_stats(phone)["tris"], round(os.path.getsize(phone) / 1e6, 3)
+    m["gates"]["G3"] = (w["phone_tris"] <= BUDGET["mobile_tris"] and w["initial_mb"] <= BUDGET["initial_mb"] and w["total_mb"] <= BUDGET["total_mb"]
                         and draw_calls <= BUDGET["draw_calls"] and tris <= BUDGET["tris"])
 
     # loop 28: node positions come from the raw GLB (quantisation moves offsets into the web GLB's node matrices)
