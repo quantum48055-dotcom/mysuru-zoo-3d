@@ -41,3 +41,4 @@ loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,build_s,notes
 40,P5,"Six hero stills framed and previewed; animals with eyes, tusks, muzzles, hands and feet",87,G1G2G3,KEEP,4.179,128,1455899,18.76,CPU previews at 960x540; L4 finals still to render
 41,P5,"Colab L4 notebook finished: stills, panoramas, flythrough, resumable, reuses the installed Blender; full tiny dry run on CPU",87,G1G2G3,KEEP,4.179,128,1455899,19.45,"OptiX path, real Blender program and Drive mount not tested here"
 42,P5,Afternoon light with soft clouds as the default; lawns with small-scale variation; single joint pattern on the forecourt,88,G1G2G3,KEEP,4.228,127,1455717,21.32,Gate front lit; bollard shadows weak
+43,P5,"Natural ponds with stones and reeds, murky moats, and dressed houses with tiled hip roofs",89,G1G2G3,KEEP,4.439,127,1467237,19.52,No extra draw calls; phone scene close to its limit

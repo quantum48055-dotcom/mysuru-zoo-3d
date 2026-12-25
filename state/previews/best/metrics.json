@@ -1,5 +1,5 @@
 {
-  "loop": 42,
+  "loop": 43,
   "gates": {
     "G1": true,
     "G2": true,
@@ -7,7 +7,7 @@
   },
   "scores": {
     "layout_fidelity": 30,
-    "visual_quality": 23,
+    "visual_quality": 24,
     "web_experience": 20,
     "code_health": 15
   },
@@ -15,17 +15,17 @@
     "G2 checked statically: no headless Chromium on this machine (see state/BLOCKERS.md)",
     "placed per layout.json: ['en_african_elephant', 'en_asiatic_elephant', 'en_chimpanzee', 'en_gaur', 'en_giraffe', 'en_hippo', 'en_indian_rhino', 'en_lowland_gorilla', 'en_orangutan', 'en_water_birds', 'en_white_rhino', 'en_white_tiger', 'lm_amphitheatre', 'lm_aviary', 'lm_bandstand', 'lm_bird_island', 'lm_butterfly_bridge', 'lm_butterfly_island', 'lm_chamundi_hills', 'lm_entrance_gate', 'lm_founder_bust', 'lm_karanji_lake', 'lm_lakeside_walk', 'lm_main_path', 'lm_mysore_palace', 'lm_refreshment', 'lm_reptile_house', 'lm_watch_tower']",
     "load time not measured in a browser",
-    "Gate front lit; bollard shadows weak"
+    "No extra draw calls; phone scene close to its limit"
   ],
   "build": {
     "blender": "5.3.1",
     "objects": 6470,
     "out": "out/zoo_raw.glb",
-    "build_s": 20.45
+    "build_s": 17.84
   },
   "deterministic": true,
-  "preview_s": 129.91,
-  "build_s": 21.32,
+  "preview_s": 129.09,
+  "build_s": 19.52,
   "viewer": {
     "ok": true,
     "console_errors": [],
@@ -135,55 +135,55 @@
         {
           "id": "cam1",
           "calls": 125,
-          "triangles": 1444587,
+          "triangles": 1456107,
           "query": ""
         },
         {
           "id": "cam2",
           "calls": 125,
-          "triangles": 1444587,
+          "triangles": 1456107,
           "query": ""
         },
         {
           "id": "cam3",
           "calls": 60,
-          "triangles": 1335511,
+          "triangles": 1337807,
           "query": ""
         },
         {
           "id": "cam1",
           "calls": 116,
-          "triangles": 374572,
+          "triangles": 384756,
           "query": "phone"
         },
         {
           "id": "cam2",
           "calls": 98,
-          "triangles": 370590,
+          "triangles": 376598,
           "query": "phone"
         },
         {
           "id": "cam3",
           "calls": 48,
-          "triangles": 325660,
+          "triangles": 326966,
           "query": "phone"
         }
       ]
     }
   },
   "web": {
-    "glb_mb": 4.228,
-    "initial_mb": 5.189,
-    "total_mb": 9.092,
+    "glb_mb": 4.439,
+    "initial_mb": 5.4,
+    "total_mb": 9.456,
     "draw_calls": 127,
-    "tris": 1455717,
+    "tris": 1467237,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null,
-    "phone_tris": 387378,
-    "phone_mb": 2.464
+    "phone_tris": 397562,
+    "phone_mb": 2.617
   },
   "judged": true,
-  "score": 88,
+  "score": 89,
   "gates_pass": true
 }

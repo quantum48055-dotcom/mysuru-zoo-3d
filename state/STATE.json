@@ -1,24 +1,24 @@
 {
-  "loop": 43,
+  "loop": 44,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P5",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T18:37:39Z",
-    "loop": 43
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 42,
-    "score": 88,
-    "commit": "b4f6907"
+    "loop": 43,
+    "score": 89,
+    "commit": "c85bd56"
   },
   "best": {
-    "loop": 42,
-    "score": 88,
-    "commit": "b4f6907"
+    "loop": 43,
+    "score": 89,
+    "commit": "c85bd56"
   },
-  "next_hint": "Loop 43: natural ponds, moat water and hut detail",
+  "next_hint": "Loop 44: tree crowns; record the L4 check-in",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -61,7 +61,8 @@
     "loop-39": "8af82fc",
     "loop-40": "5cd0a90",
     "loop-41": "2839f0f",
-    "loop-42": "b4f6907"
+    "loop-42": "b4f6907",
+    "loop-43": "c85bd56"
   },
   "user_feedback": [
     {
