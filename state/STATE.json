@@ -1,24 +1,24 @@
 {
-  "loop": 44,
+  "loop": 45,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P5",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T18:43:31Z",
-    "loop": 44
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 43,
+    "loop": 44,
     "score": 89,
-    "commit": "c85bd56"
+    "commit": "c81a954"
   },
   "best": {
     "loop": 43,
     "score": 89,
     "commit": "c85bd56"
   },
-  "next_hint": "Loop 44: tree crowns; record the L4 check-in",
+  "next_hint": "Loop 45: pens and town: shade trees, wallow rims, windows and roofs",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -62,7 +62,8 @@
     "loop-40": "5cd0a90",
     "loop-41": "2839f0f",
     "loop-42": "b4f6907",
-    "loop-43": "c85bd56"
+    "loop-43": "c85bd56",
+    "loop-44": "c81a954"
   },
   "user_feedback": [
     {
