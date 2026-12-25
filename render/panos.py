@@ -8,7 +8,6 @@ Resumable: an existing file is skipped unless --force. --part k/n renders every 
 --dry-run renders one tiny frame per pano. --check only tests the eye points against the scene.
 """
 import argparse
-import json
 import math
 import os
 import sys

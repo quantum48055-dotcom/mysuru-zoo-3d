@@ -2,7 +2,7 @@
 "habitat" (loop 17). Open enclosures with moats, not cages. Each enclosure is two objects:
   - <id> (origin at its layout pos): a low visitor-side kerb wall (stone), a water moat ring of
     moat_width (water top 0.15 m above ground, never coplanar with it), stone retaining walls for the
-    pad, a night house with a tiled roof at the back (north-east) corner, pools with a stone rim;
+    pad, a night house (housekit.py) at the back (north-east) corner, ponds with an uneven outline;
   - floor_<id>: the pad's top as a seeded grid (vertex-coloured terrain material, one draw call) with a
     per-species floor tone (mud, dry, grass, sand) mottled by low-frequency waves, dipped dark mud
     wallows, a worn patch at the house door, and the pad's dressing painted in the same mesh: boulders,
@@ -16,8 +16,8 @@ import zlib
 import bmesh
 from mathutils import Matrix
 
+import housekit
 from meshkit import bmesh_object, box, cone, ring
-from terrain import WATER_RINGS
 
 KERB_W, KERB_H = 0.5, 1.1
 WATER_TOP = 0.15
@@ -25,7 +25,7 @@ PAD_TOP = 1.0
 SOIL = 0.5                 # floor skirt depth: retaining walls stop at PAD_TOP - SOIL (below the deepest wallow)
 CELL = 2.0                 # floor grid spacing, metres
 COL_ATTR = "Col"
-M_STONE, M_WATER, M_PLASTER, M_ROOF = range(4)
+M_STONE, M_WATER, M_VC = range(3)
 HOUSE_H, ROOF_T, ROOF_OVER = 3.2, 0.4, 0.6
 
 FLOORS = {   # linear RGB: base tone, second tone mixed in by the mottle waves
@@ -42,7 +42,9 @@ BARK = (0.25, 0.16, 0.09)           # loop 20: warm mid-brown bark (loop 19's da
 HAY = (0.34, 0.29, 0.11)
 WALLOW_DEPTH = 0.25        # loop 19: depth of the wallow fan at its centre (below PAD_TOP)
 WET = (0.045, 0.034, 0.022)        # wet mud at a wallow's heart and a pool's waterline
-MOAT = (0.03, 0.075, 0.08)         # moat water colour (as the old flat water preset)
+MOAT = (0.045, 0.080, 0.052)       # moat water: murky green (loop 43; navy before)
+POOL_RINGS = ((1.0, (0.150, 0.150, 0.095)), (0.88, (0.085, 0.115, 0.075)), (0.70, (0.045, 0.085, 0.065)),   # loop 43: muddy rim
+              (0.45, (0.028, 0.062, 0.055)), (0.0, (0.022, 0.052, 0.050)))
 PUDDLE = (0.05, 0.04, 0.026)       # muddy water in a wallow's puddle
 PUDDLE_RIM = (0.085, 0.064, 0.042)  # loop 20: puddle rim in the wet mud's brightness, so its edge fades in
 SINK = -0.8                # floor-grid height (below PAD_TOP) under a wallow's or pool's middle
@@ -162,14 +164,12 @@ def obstacles_world(en, hab):
 
 # --- enclosure shell (stone, water, plaster, roof) -------------------------------------------------
 
-def night_house(bm, en, hab):
+def night_house(bm, col, en, hab):
+    """Loop 43: dressed animal house (housekit): barred windows, a door to the pad, tiled hip roof."""
     hx0, hy0, hx1, hy1, h = house_local(en, hab)
-    box(bm, hx0, hy0, PAD_TOP - 0.05, hx1, hy1, PAD_TOP + h, M_PLASTER)
-    box(bm, hx0 - ROOF_OVER, hy0 - ROOF_OVER, PAD_TOP + h, hx1 + ROOF_OVER, hy1 + ROOF_OVER, PAD_TOP + h + ROOF_T, M_ROOF)
-    if h > 5.0:   # tall (giraffe) house: a tall dark doorway on the south face, proud of the wall
-        dw = min(3.0, (hx1 - hx0) * 0.3)
-        cx = (hx0 + hx1) / 2
-        box(bm, cx - dw / 2, hy0 - 0.12, PAD_TOP, cx + dw / 2, hy0 + 0.05, PAD_TOP + h * 0.78, M_ROOF)
+    tall = h > 5.0                          # giraffes: a doorway they fit through
+    housekit.house(bm, col, (hx0, hy0, hx1, hy1), PAD_TOP - 0.05, h, ROOF_OVER, M_VC, doors="s", seed=en["id"], bars=True,
+                   door=(min(3.0, (hx1 - hx0) * 0.3), h * 0.78) if tall else (1.7, 2.3))
 
 
 def disc(bm, col, cx, cy, z, radius, rings, segments, mat_index, wobble=None):
@@ -199,7 +199,13 @@ def disc(bm, col, cx, cy, z, radius, rings, segments, mat_index, wobble=None):
 def pool_water(bm, col, cx, cy, r):
     """Pool water (loop 19): a disc with the lake's shallow-rim-to-deep-centre ramp, below the pad, its
     rim tucked under the muddy bank that floor() lays around it (no stone kerb)."""
-    disc(bm, col, cx, cy, PAD_TOP + POOL_WATER_Z, r + 0.6, WATER_RINGS, 24, M_WATER)
+    disc(bm, col, cx, cy, PAD_TOP + POOL_WATER_Z, r + 0.6, POOL_RINGS, 36, M_WATER, pool_outline(cx, cy))
+
+
+def pool_outline(cx, cy):
+    """Loop 43: seeded pond outline, a factor of 0.72 to 1 on the radius (so keep-out circles still hold)."""
+    ph = (cx * 2.3 + cy * 1.1) % 6.283
+    return lambda th: 0.865 + 0.075 * math.sin(2 * th + ph) + 0.04 * math.sin(3 * th + 1.7 * ph) + 0.02 * math.sin(7 * th + 2.9 * ph)
 
 
 def wobble_of(cx, cy, amp=1.0):
@@ -219,17 +225,17 @@ def enclosure(en, hab, mats):
     ring(bm, -ix, -iy, ix, iy, moat, -0.5, WATER_TOP, M_WATER)
     pad = pad_local(en)
     box(bm, pad[0], pad[1], -0.5, pad[2], pad[3], PAD_TOP - SOIL, M_STONE)
-    night_house(bm, en, hab)
-    for v in bm.verts:   # stone, plaster, roof: white (no tint); moat: the old flat water colour
+    for v in bm.verts:   # stone: white (no tint); moat: murky green
         is_water = any(f.material_index == M_WATER for f in v.link_faces)
         v[col] = (*(MOAT if is_water else (1.0, 1.0, 1.0)), 1.0)
+    night_house(bm, col, en, hab)
     f = features(en, hab)
     for p in f["pools"]:
         pool_water(bm, col, *p)
     for wx, wy, wr in f["wallows"]:   # a small muddy puddle in each wallow's heart (glossy, wet look)
         disc(bm, col, wx, wy, PAD_TOP - 0.20, wr * 0.6, ((1.0, PUDDLE_RIM), (0.55, mix(PUDDLE_RIM, PUDDLE, 0.7)), (0.0, PUDDLE)), 20, M_WATER,
              wobble_of(wx, wy))
-    names = ("stone", "water_vc", "plaster", "roof")
+    names = ("stone", "water_vc", "terrain")
     return bmesh_object(en["id"], bm, [mats[n] for n in names], en["pos"], en["zone"], en["id"])
 
 
@@ -339,9 +345,9 @@ def pool_bank(bm, col, tone, px, py, pr, limit):
             c = mix(WET, WALLOW, t * 2.0)
         else:
             c = (lambda k: lambda x, y: mix(WALLOW, tone(x, y), k))((t - 0.5) * 2.0)
-        rings.append((pr + dr, PAD_TOP + z, c, 0.0))
+        rings.append((pr + dr, PAD_TOP + z, c, 1.0))
     rings.append((skirt_radius(px, py, pr + POOL_TUCK, pr + POOL_BANK[-1][0] + 0.5, limit), PAD_TOP + 0.006, tone, 0.0))
-    fan(bm, col, px, py, rings, 24, lambda th: 1.0)
+    fan(bm, col, px, py, rings, 36, pool_outline(px, py))
 
 
 def floor_grid(bm, col, en, hab, f, rng):
@@ -411,6 +417,35 @@ def boulder(bm, col, cx, cy, r, h, rng):
     paint(vs, col, tuple(min(1.0, k * shade) for k in ROCK))
 
 
+def pond_edge(bm, col, cx, cy, r, rng, lite):
+    """Loop 43: loose stones along part of the waterline and a few reed clumps in the shallows."""
+    out = pool_outline(cx, cy)
+    start = rng.uniform(0, 6.283)
+    for k in range(int(r * (1.2 if lite else 2.2))):
+        th = start + rng.gauss(0.0, 1.0) * 0.8 + (math.pi if k % 3 == 0 else 0.0)
+        d = r * out(th) + rng.uniform(0.1, 1.2)
+        size = rng.uniform(0.16, 0.42)
+        vs = part_verts(cone(bm, cx + d * math.cos(th), cy + d * math.sin(th), PAD_TOP - 0.25, PAD_TOP + size * 0.5, size, size * 0.5, segments=5, mat_index=0))
+        shade = rng.uniform(1.0, 1.5)
+        paint(vs, col, tuple(k_ * shade for k_ in ROCK))
+    for _ in range(2 if lite else 5):
+        a = start + rng.uniform(1.6, 4.6)
+        d = r * out(a) - rng.uniform(-0.2, 0.5)
+        gx, gy = cx + d * math.cos(a), cy + d * math.sin(a)
+        for _ in range(6 if lite else 16):
+            x, y, t = gx + rng.gauss(0, 0.35), gy + rng.gauss(0, 0.35), rng.uniform(0, 6.283)
+            h, w, lean = rng.uniform(0.7, 1.5), 0.035, rng.uniform(0.05, 0.3)
+            tone = rng.uniform(0.8, 1.25)
+            vs = [bm.verts.new(p) for p in ((x - w * math.cos(t), y - w * math.sin(t), PAD_TOP - 0.3), (x + w * math.cos(t), y + w * math.sin(t), PAD_TOP - 0.3),
+                                            (x + lean * math.sin(t), y - lean * math.cos(t), PAD_TOP + h))]
+            for v, c in zip(vs, (0.6, 0.6, 1.25)):
+                v[col] = (0.10 * tone * c, 0.17 * tone * c, 0.045 * tone * c, 1.0)
+            bm.faces.new(vs)
+            bm.faces.new([bm.verts.new(v.co) for v in reversed(vs)])
+            for v in bm.verts[:][-3:]:
+                v[col] = (0.09 * tone, 0.15 * tone, 0.04 * tone, 1.0)
+
+
 def log(bm, col, cx, cy, hl, r, a):
     vs = part_verts(cone(bm, 0.0, 0.0, -hl, hl, r, r * 0.85, segments=8, mat_index=0))
     m = Matrix.Translation((cx, cy, PAD_TOP + r * 0.8)) @ Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "Y")
@@ -462,7 +497,7 @@ def feeder(bm, col, cx, cy, r):
     paint(cap, col, ROCK)
 
 
-def floor(en, hab, mats):
+def floor(en, hab, mats, ctx_lite=False):
     rng = random.Random(zlib.crc32(("floor:%s" % en["id"]).encode()))
     f = features(en, hab)
     bm = bmesh.new()
@@ -470,6 +505,8 @@ def floor(en, hab, mats):
     floor_grid(bm, col, en, hab, f, rng)
     for b in f["rocks"]:
         boulder(bm, col, *b, rng)
+    for p in f["pools"]:
+        pond_edge(bm, col, *p, random.Random(zlib.crc32(("pond:%s" % en["id"]).encode())), ctx_lite)
     for lg in f["logs"]:
         log(bm, col, *lg)
     for fr in f["frames"]:
@@ -485,7 +522,7 @@ def build(data, ctx):
         if en.get("zone") in ctx["zones"] and en.get("barrier", "moat") == "moat":
             hab = habitat_of(en, data.get("species", {}))
             ctx["objects"].append(enclosure(en, hab, ctx["materials"]))
-            ctx["objects"].append(floor(en, hab, ctx["materials"]))
+            ctx["objects"].append(floor(en, hab, ctx["materials"], ctx["lite"]))
             f = features(en, hab)
             report[en["id"]] = {"floor": hab.get("floor", "dry"), "house_h": house_local(en, hab)[4],
                                 **{k: len(v) for k, v in f.items() if v}}

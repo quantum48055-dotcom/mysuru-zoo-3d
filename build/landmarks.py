@@ -8,6 +8,8 @@ import zlib
 
 import bmesh
 
+import housekit
+from materials import TERRAIN_ATTR
 from meshkit import bmesh_object, box, cone, sector
 
 
@@ -128,19 +130,23 @@ def pavilion(lm, mats):
     return bmesh_object(lm["id"], bm, [mats["stone"], mats["plaster"], mats["roof"]], lm["pos"], lm["zone"], lm["id"])
 
 
-def hall(lm, mats, roof_t):
-    """Plastered block with an overhanging tiled roof slab (kiosk and building share this)."""
+def hall(lm, mats, over):
+    """Plastered visitor building on a stone step, with windows, doors and a tiled hip roof (housekit, loop 43)."""
     w, d = lm["size"]
-    h = lm["height"]
     bm = bmesh.new()
+    col = bm.verts.layers.float_color.new(TERRAIN_ATTR)
     box(bm, -w / 2, -d / 2, 0.0, w / 2, d / 2, 0.3)
-    box(bm, -w / 2 + 0.3, -d / 2 + 0.3, 0.3, w / 2 - 0.3, d / 2 - 0.3, h - roof_t, mat_index=1)
-    box(bm, -w / 2 - 0.9, -d / 2 - 0.9, h - roof_t, w / 2 + 0.9, d / 2 + 0.9, h, mat_index=2)
-    return bmesh_object(lm["id"], bm, [mats["stone"], mats["plaster"], mats["roof"]], lm["pos"], lm["zone"], lm["id"])
+    for v in bm.verts:
+        v[col] = (1.0, 1.0, 1.0, 1.0)
+    pitch = 0.42
+    half = min(w, d) / 2 - 1.0 + over
+    walls = max(2.6, lm["height"] - 0.44 - pitch * half)               # the ridge keeps the layout height where it can
+    housekit.house(bm, col, (-w / 2 + 1.0, -d / 2 + 1.0, w / 2 - 1.0, d / 2 - 1.0), 0.3, walls, over, 1, doors="snew", seed=lm["id"], pitch=pitch)
+    return bmesh_object(lm["id"], bm, [mats["stone"], mats["terrain"]], lm["pos"], lm["zone"], lm["id"])
 
 
 def kiosk(lm, mats):
-    return hall(lm, mats, 0.6)
+    return hall(lm, mats, 0.9)
 
 
 def building(lm, mats):

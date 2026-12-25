@@ -19,6 +19,7 @@ import zlib
 
 import bmesh
 
+import housekit
 import terrain
 from materials import TERRAIN_ATTR as COL_ATTR
 from flora import (GATE_CLEAR, SIGHT_HALF, along, item_rects, rect_gap, seg_dist,
@@ -31,7 +32,6 @@ IRON = (0.035, 0.035, 0.035)
 SIGN_GREEN = (0.025, 0.075, 0.040)
 SIGN_PANEL = (0.60, 0.55, 0.42)
 PLASTER = (0.70, 0.64, 0.52)
-ROOF = (0.40, 0.14, 0.08)
 
 BENCH_STEP_MAIN = (28.0, 48.0)    # metres along the main loop between benches
 BENCH_STEP_WALK = (26.0, 44.0)    # and along the lakeside walk
@@ -85,21 +85,13 @@ def bench(bm, col, x, y, z, t, back):
 
 
 def kiosk(bm, col, x, y, z, t):
-    obox(bm, col, x, y, z - 0.1, z + 2.6, 3.2, 3.2, t, PLASTER)
-    obox(bm, col, x, y, z + 0.9, z + 1.0, 3.5, 3.5, t, TIMBER_DARK)                 # counter ledge
-    # hipped roof: square eave ring tapering to a short ridge
-    tx, ty = t
-    nx, ny = -ty, tx
-    eave = [(x + tx * a * 2.2 + nx * b * 2.2, y + ty * a * 2.2 + ny * b * 2.2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    lo = [bm.verts.new((px, py, z + 2.55)) for px, py in eave]
-    r0 = bm.verts.new((x - tx * 0.6, y - ty * 0.6, z + 3.7))
-    r1 = bm.verts.new((x + tx * 0.6, y + ty * 0.6, z + 3.7))
-    faces = [bm.faces.new((lo[0], lo[1], r1, r0)), bm.faces.new((lo[1], lo[2], r1)),
-             bm.faces.new((lo[2], lo[3], r0, r1)), bm.faces.new((lo[3], lo[0], r0)), bm.faces.new(lo[::-1])]
-    for f in faces:
-        for v in f.verts:
-            v[col] = (*ROOF, 1.0)
-        f.normal_update()
+    """Small tiled kiosk (housekit) with a counter ledge all round, turned to run along the path direction t."""
+    n = len(bm.verts)
+    housekit.house(bm, col, (-1.6, -1.6, 1.6, 1.6), 0.0, 2.45, 0.65, 0, doors="", seed="kiosk", pitch=0.5)
+    housekit.block(bm, col, -1.85, -1.85, 1.02, 1.85, 1.85, 1.10, TIMBER_DARK, 0)
+    for v in bm.verts[:][n:]:
+        a, b, h = v.co
+        v.co = (x + t[0] * a - t[1] * b, y + t[1] * a + t[0] * b, z + h)
 
 
 def sign(bm, col, x, y, z, t):
