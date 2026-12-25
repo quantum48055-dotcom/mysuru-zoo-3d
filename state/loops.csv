@@ -47,3 +47,4 @@ loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,build_s,notes
 46,P6,"Crisp ground: new lawn tile, field hedges, wooded hill, forecourt lamps and benches",91,G1G2G3,KEEP,5.216,131,1475975,21.29,Third scoring gave 26 after two at 25
 47,P6,"Earth banks and moat plants for every pen, ripple normals on water, town ground tones",92,G1G2G3,KEEP,5.667,131,1485180,20.88,Ripple strength halved after scoring
 48,P6,"Animal shoulders, hips, knees and skin; low houses and streets by the road; pen cracks closed",89,G1G2G3,KEEP,6.6,131,1493608,25.15,Visual scale re-baselined: loop 47 restated 92 to 88
+49,P6,"Elephant ears, ape and gaur heads, near trees by the road, 16 fresh panoramas",86,G1G2G3,KEEP,6.596,131,1497144,34.05,Blind scoring: loop 48 restated 89 to 85; crest and face softened after scoring

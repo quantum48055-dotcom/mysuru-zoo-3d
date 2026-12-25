@@ -1,24 +1,24 @@
 {
-  "loop": 49,
+  "loop": 50,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P6",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T19:50:44Z",
-    "loop": 49
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 48,
-    "score": 85,
-    "commit": "d9c4ea0"
+    "loop": 49,
+    "score": 86,
+    "commit": "b3d888b"
   },
   "best": {
-    "loop": 48,
-    "score": 85,
-    "commit": "d9c4ea0"
+    "loop": 49,
+    "score": 86,
+    "commit": "b3d888b"
   },
-  "next_hint": "Loop 49: ape and gaur heads, elephant ears, then fresh panoramas and preview video",
+  "next_hint": "Loop 50: release: README, CHANGELOG, score curve, final checks",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -67,7 +67,8 @@
     "loop-45": "f5120c4",
     "loop-46": "8a873f8",
     "loop-47": "f8f2b38",
-    "loop-48": "d9c4ea0"
+    "loop-48": "d9c4ea0",
+    "loop-49": "b3d888b"
   },
   "user_feedback": [
     {
