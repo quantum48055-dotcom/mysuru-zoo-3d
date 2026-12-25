@@ -27,6 +27,7 @@ import zlib
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 from enclosures import KERB_W, PAD_TOP, POOL_WATER_Z, habitat_of, house_shadow_world, obstacles_world, pools_world
@@ -169,16 +170,15 @@ def elephant(bm, col, W, k, african, rng):
         out += barrel(bm, col, W, (k * -0.6, 0, k * 2.25), (k * 0.9, 0, k * 2.25), k * 0.85, k * 0.95, skin)
     out += limb(bm, col, W, (k * 1.15, 0, k * 2.35), (k * 1.95, 0, k * 2.5), k * 0.82, k * 0.62, skin)
     out += limb(bm, col, W, (k * 1.95, 0, k * 2.25), (k * 2.35, 0, k * 1.35), k * 0.30, k * 0.19, skin)
-    out += limb(bm, col, W, (k * 2.35, 0, k * 1.35), (k * 2.45, 0, k * 0.30), k * 0.19, k * 0.11, skin)
+    out += chain(bm, col, W, [(k * 2.35, 0, k * 1.38), (k * 2.44, 0, k * 0.85), (k * 2.42, 0, k * 0.45), (k * 2.54, 0, k * 0.27)],
+                 [k * 0.20, k * 0.165, k * 0.135, k * 0.125], [skin] * 3)
     out += limb(bm, col, W, (k * -1.6, 0, k * 2.2), (k * -1.8, 0, k * 1.15), k * 0.07, k * 0.04, skin, segments=4)
     if african:
         for sd in (0.86, -0.86):
             out += slab(bm, col, W, (k * 1.35, k * sd, k * 2.25), k * 0.48, k * 0.05, k * 0.78, EAR_INNER, tilt=-0.2)
-            out += limb(bm, col, W, (k * 1.95, k * sd * 0.36, k * 1.85), (k * 2.55, k * sd * 0.42, k * 1.45),
-                        k * 0.07, k * 0.03, IVORY, segments=6)
     else:
         for sd in (0.78, -0.78):
-            out += slab(bm, col, W, (k * 1.40, k * sd, k * 2.45), k * 0.30, k * 0.05, k * 0.48, EAR_INNER, tilt=-0.15)
+            out += slab(bm, col, W, (k * 1.32, k * sd * 1.06, k * 2.38), k * 0.34, k * 0.07, k * 0.52, skin, tilt=-0.22)
     return out
 
 
@@ -197,6 +197,7 @@ def giraffe(bm, col, W, k, rng):
     out += limb(bm, col, W, (k * 1.38, 0, k * 4.62), (k * 1.98, 0, k * 4.42), k * 0.16, k * 0.08, TAN, segments=6)
     for sd in (0.07, -0.07):
         out += limb(bm, col, W, (k * 1.42, k * sd, k * 4.70), (k * 1.38, k * sd, k * 4.95), k * 0.035, k * 0.045, DARK, segments=4)
+        out += limb(bm, col, W, (k * 1.38, k * sd * 1.6, k * 4.66), (k * 1.30, k * sd * 4.6, k * 4.70), k * 0.055, k * 0.03, TAN, segments=5)
     out += slab(bm, col, W, (k * 1.08, 0, k * 3.55), k * 0.05, k * 0.03, k * 1.0, DARK, tilt=0.36)   # mane
     out += limb(bm, col, W, (k * -1.0, 0, k * 2.3), (k * -1.15, 0, k * 1.2), k * 0.03, k * 0.02, DARK, segments=4)
     return out
@@ -243,7 +244,8 @@ def hippo(bm, col, W, k, rng):
     out = legs4(bm, col, W, k, 0.90, 0.46, 0.55, 0.22, 0.24, HIPPO, rng)
     out += barrel(bm, col, W, (k * -1.35, 0, k * 0.85), (k * 1.00, 0, k * 0.88), k * 0.62, k * 0.66, HIPPO)
     out += limb(bm, col, W, (k * 0.95, 0, k * 0.95), (k * 1.65, 0, k * 0.82), k * 0.45, k * 0.40, HIPPO)
-    out += slab(bm, col, W, (k * 1.85, 0, k * 0.70), k * 0.25, k * 0.44, k * 0.26, HIPPO_PINK)      # muzzle
+    for sd in (0.20, -0.20):                                                                        # broad two-lobed muzzle
+        out += limb(bm, col, W, (k * 1.50, k * sd * 0.9, k * 0.76), (k * 2.05, k * sd, k * 0.70), k * 0.27, k * 0.25, HIPPO_PINK, segments=10)
     for sd in (0.25, -0.25):
         out += limb(bm, col, W, (k * 1.20, k * sd, k * 1.25), (k * 1.15, k * sd, k * 1.42), k * 0.06, k * 0.04, HIPPO, segments=4)
     out += limb(bm, col, W, (k * -1.40, 0, k * 0.95), (k * -1.55, 0, k * 0.60), k * 0.06, k * 0.03, HIPPO, segments=4)
@@ -257,7 +259,9 @@ def gaur(bm, col, W, k, rng):
     out += limb(bm, col, W, (k * -0.05, 0, k * 1.62), (k * 0.80, 0, k * 1.68), k * 0.20, k * 0.30, GAUR, segments=8)   # ridge
     out += limb(bm, col, W, (k * 0.90, 0, k * 1.45), (k * 1.45, 0, k * 1.00), k * 0.26, k * 0.15, GAUR)
     out += slab(bm, col, W, (k * 1.12, 0, k * 1.42), k * 0.10, k * 0.16, k * 0.12, GAUR_HORN, tilt=0.4)   # forehead
+    out += limb(bm, col, W, (k * 1.38, 0, k * 1.04), (k * 1.56, 0, k * 0.93), k * 0.16, k * 0.125, STOCKING, segments=8)   # muzzle
     for sd in (1, -1):
+        out += limb(bm, col, W, (k * 1.02, k * sd * 0.18, k * 1.42), (k * 0.96, k * sd * 0.44, k * 1.36), k * 0.07, k * 0.04, GAUR, segments=5)
         out += chain(bm, col, W, [(k * 1.10, k * sd * 0.14, k * 1.52), (k * 1.08, k * sd * 0.42, k * 1.62),
                                   (k * 1.15, k * sd * 0.40, k * 1.86)], [k * 0.06, k * 0.045, k * 0.015],
                      [GAUR_HORN, GAUR_HORN], segments=4)
@@ -274,6 +278,9 @@ def tiger(bm, col, W, k, rng):
     out += chain(bm, col, W, pts, radii, [STRIPE if i % 2 else TIGER_W for i in range(9)], segments=8)
     out += limb(bm, col, W, (k * 0.62, 0, k * 0.86), (k * 1.02, 0, k * 0.80), k * 0.20, k * 0.15, TIGER_W)
     out += limb(bm, col, W, (k * 0.80, 0, k * 0.97), (k * 0.84, 0, k * 1.00), k * 0.205, k * 0.20, STRIPE)   # forehead band
+    out += limb(bm, col, W, (k * 1.00, 0, k * 0.78), (k * 1.13, 0, k * 0.755), k * 0.10, k * 0.075, TIGER_W, segments=8)
+    for f, s_ in ((0.58, 0.17), (0.58, -0.17), (-0.58, 0.17), (-0.58, -0.17)):
+        out += limb(bm, col, W, (k * (f - 0.02), k * s_, k * 0.055), (k * (f + 0.13), k * s_, k * 0.05), k * 0.095, k * 0.075, TIGER_W, segments=7)
     for sd in (0.12, -0.12):
         out += limb(bm, col, W, (k * 0.72, k * sd, k * 0.98), (k * 0.70, k * sd, k * 1.08), k * 0.05, k * 0.02, TIGER_W, segments=4)
     tail = [(k * -0.80, 0, k * 0.80), (k * -1.05, 0, k * 0.60), (k * -1.30, 0, k * 0.42), (k * -1.50, 0, k * 0.45),
@@ -300,10 +307,18 @@ def ape(bm, col, W, k, rng, gorilla, silver):
             if v.co.z - W(0, 0, 0).z > k * 1.05 and (W(1, 0, 0) - W(0, 0, 0)).xy.dot((lx, ly)) < k * 0.2:
                 v[col] = (*SILVER, 1.0)
     out += body
-    out += limb(bm, col, W, (k * 0.35, 0, k * 1.15), (k * 0.66, 0, k * 1.15), k * 0.20, k * 0.17, fur, segments=8)
+    dark = (0.06, 0.06, 0.065) if gorilla else FACE
+    out += limb(bm, col, W, (k * 0.30, 0, k * 1.18), (k * 0.58, 0, k * 1.38), k * 0.22, k * 0.17, fur, segments=9)      # neck
+    out += limb(bm, col, W, (k * 0.50, 0, k * 1.42), (k * 0.74, 0, k * 1.40), k * 0.19, k * 0.175, fur, segments=10)     # skull
+    out += limb(bm, col, W, (k * 0.70, 0, k * 1.33), (k * 0.92, 0, k * 1.27), k * 0.135, k * 0.095, dark, segments=9)    # muzzle
+    out += slab(bm, col, W, (k * 0.80, 0, k * 1.475), k * 0.05, k * 0.13, k * 0.035, dark)                              # brow
     if gorilla:   # sagittal crest
-        out += limb(bm, col, W, (k * 0.40, 0, k * 1.28), (k * 0.48, 0, k * 1.40), k * 0.10, k * 0.05, fur, segments=5)
-    out += slab(bm, col, W, (k * 0.66, 0, k * 1.12), k * 0.04, k * 0.12, k * 0.10, FACE if not gorilla else (0.06, 0.06, 0.065))
+        out += limb(bm, col, W, (k * 0.46, 0, k * 1.50), (k * 0.54, 0, k * 1.64), k * 0.12, k * 0.06, fur, segments=6)
+    for sd in (0.20, -0.20):
+        out += slab(bm, col, W, (k * 0.60, k * sd, k * 1.42), k * 0.02, k * (0.05 if gorilla else 0.09), k * (0.04 if gorilla else 0.08), dark)   # ears
+    for sd in (0.36, -0.36):                                                                                          # knuckles and feet
+        out += limb(bm, col, W, (k * 0.50, k * sd * 1.1, k * 0.09), (k * 0.68, k * sd * 1.1, k * 0.08), k * 0.115, k * 0.085, dark, segments=7)
+        out += limb(bm, col, W, (k * -0.46, k * sd * 0.8, k * 0.08), (k * -0.24, k * sd * 0.85, k * 0.07), k * 0.105, k * 0.075, dark, segments=7)
     return out
 
 
@@ -318,8 +333,13 @@ def orang(bm, col, W, k, rng):
         out += chain(bm, col, W, [(q * -0.42, q * sd * 0.7, q * 0.5), (q * -0.30, q * sd * 1.25, q * 0.30), (q * -0.10, q * sd * 1.1, 0.03)],
                      [q * 0.17, q * 0.13, q * 0.09], [ORANG, ORANG_DARK], segments=7)
     out += barrel(bm, col, W, (q * -0.45, 0, q * 0.55), (q * 0.28, 0, q * 1.02), q * 0.40, q * 0.40, ORANG)
-    out += limb(bm, col, W, (q * 0.26, 0, q * 1.10), (q * 0.56, 0, q * 1.22), q * 0.24, q * 0.21, ORANG, segments=9)
-    out += limb(bm, col, W, (q * 0.55, 0, q * 1.18), (q * 0.70, 0, q * 1.14), q * 0.20, q * 0.13, FACE, segments=8)
+    out += limb(bm, col, W, (q * 0.24, 0, q * 1.12), (q * 0.46, 0, q * 1.36), q * 0.24, q * 0.19, ORANG, segments=9)
+    out += limb(bm, col, W, (q * 0.42, 0, q * 1.46), (q * 0.62, 0, q * 1.44), q * 0.215, q * 0.20, ORANG, segments=10)
+    face = (0.17, 0.115, 0.09)
+    out += slab(bm, col, W, (q * 0.72, 0, q * 1.42), q * 0.045, q * 0.21, q * 0.15, face)                                # cheek pads
+    out += limb(bm, col, W, (q * 0.70, 0, q * 1.36), (q * 0.88, 0, q * 1.31), q * 0.12, q * 0.085, face, segments=8)
+    for sd in (0.40, -0.40):
+        out += limb(bm, col, W, (q * 0.72, q * sd * 1.2, q * 0.08), (q * 0.92, q * sd * 1.15, q * 0.07), q * 0.10, q * 0.07, ORANG_DARK, segments=7)
     return out
 
 
@@ -386,6 +406,69 @@ TINT = {"giraffe": tint_giraffe, "tiger": tint_tiger}
 ORGANIC = {"asian": (0.085, 5, 1500), "african": (0.085, 5, 1500), "giraffe": (0.072, 3, 99999), "rhino_in": (0.062, 4, 1200),
            "rhino_w": (0.062, 4, 1200), "hippo": (0.062, 5, 1000), "gaur": (0.055, 4, 1200), "tiger": (0.038, 3, 99999),
            "gorilla": (0.045, 4, 1000), "chimp": (0.032, 4, 900), "orang": (0.038, 4, 1000), "pelican": (0.017, 2, 800), "spoonbill": (0.014, 2, 700)}
+
+
+# Loop 40: small parts set on the finished skin: (ray origin, ray direction, radius, colour, how deep the ball sits)
+EYE, NAIL = (0.012, 0.010, 0.009), (0.40, 0.36, 0.30)
+
+
+def side_pair(fw, z, r, color=EYE, sd=1.6):
+    return [((fw, s * sd, z), (0.0, -s, 0.0), r, color) for s in (1, -1)]
+
+
+def front_pair(sd, z, r, color=EYE, fw=2.5):
+    return [((fw, s * sd, z), (-1.0, 0.0, 0.0), r, color) for s in (1, -1)]
+
+
+def nails(feet, r_leg, r, z, n=3):
+    """Toenails across the front of every foot."""
+    return [((f + 1.0 * math.cos(a), s + 1.0 * math.sin(a), z), (-math.cos(a), -math.sin(a), 0.0), r, NAIL)
+            for f, s in feet for a in (0.62 * (i - (n - 1) / 2) for i in range(n))]
+
+
+ELEPHANT_FEET = ((1.05, 0.55), (1.05, -0.55), (-1.05, 0.55), (-1.05, -0.55))
+DETAILS = {
+    "asian": side_pair(1.78, 2.50, 0.055, sd=2.0) + nails(ELEPHANT_FEET, 0.36, 0.085, 0.10),
+    "african": side_pair(1.84, 2.48, 0.055, sd=2.0) + nails(ELEPHANT_FEET, 0.36, 0.085, 0.10),
+    "giraffe": side_pair(1.56, 4.60, 0.042),
+    "rhino_in": side_pair(1.36, 1.10, 0.036) + front_pair(0.10, 0.78, 0.035) + nails(((0.85, 0.42), (0.85, -0.42), (-0.85, 0.42), (-0.85, -0.42)), 0.2, 0.05, 0.06),
+    "rhino_w": side_pair(1.38, 0.98, 0.036) + nails(((0.85, 0.42), (0.85, -0.42), (-0.85, 0.42), (-0.85, -0.42)), 0.2, 0.05, 0.06),
+    "hippo": side_pair(1.36, 1.16, 0.042) + front_pair(0.20, 0.86, 0.035),
+    "gaur": side_pair(1.20, 1.28, 0.034) + front_pair(0.06, 0.95, 0.024),
+    "tiger": front_pair(0.075, 0.87, 0.024) + [((2.5, 0.0, 0.80), (-1.0, 0.0, 0.0), 0.026, (0.45, 0.20, 0.18))],
+    "gorilla": front_pair(0.075, 1.415, 0.024) + front_pair(0.035, 1.30, 0.020),
+    "chimp": front_pair(0.075, 1.415, 0.026) + front_pair(0.03, 1.30, 0.018),
+    "orang": front_pair(0.065, 1.155, 0.019) + front_pair(0.02, 1.055, 0.013),
+    "pelican": side_pair(0.335, 0.995, 0.013), "spoonbill": side_pair(0.335, 1.062, 0.011),
+}
+# tusks stay out of the skin, whose voxels are too coarse for them: centre line (forward, side, up) and radii
+TUSKS = {"asian": (((1.85, 0.30, 2.02), (2.25, 0.36, 1.72), (2.62, 0.38, 1.66)), (0.075, 0.065, 0.025), 0.85),
+         "african": (((1.85, 0.32, 1.98), (2.30, 0.40, 1.60), (2.78, 0.40, 1.56)), (0.085, 0.07, 0.025), 0.0)}
+DETAIL_SCALE = {"chimp": 0.68}
+
+
+def details(kind, k, verts, faces):
+    """Tusks, and eyes, nostrils and nails as small flat balls where a ray meets the skin. Returns [(verts, faces, colour)]."""
+    tree, out = BVHTree.FromPolygons(verts, faces), []
+    q = k * DETAIL_SCALE.get(kind, 1.0)
+    for origin, direction, r, color in DETAILS.get(kind, ()):
+        hit = tree.ray_cast(Vector(origin) * q, Vector(direction))
+        if hit[0] is None:
+            raise ValueError(f"{kind}: a detail ray from {origin} misses the skin")
+        n = Vector(direction) * -1.0                       # the ray axis: skin normals are too bumpy to aim small parts
+        side = n.cross(Vector((0.0, 0.0, 1.0))).normalized()
+        up, ball, tris = side.cross(n), [], []
+        for ring, rad in ((0.0, 1.0), (0.62, 0.72)):
+            ball += [hit[0] + (side * math.cos(a) * rad + up * math.sin(a) * rad + n * ring * 0.7) * r * q for a in (2 * math.pi * i / 8 for i in range(8))]
+        ball = [v - n * 0.35 * r * q for v in ball] + [hit[0] + n * 0.45 * r * q]
+        tris = [(i, (i + 1) % 8, 8 + (i + 1) % 8, 8 + i) for i in range(8)] + [(8 + i, 8 + (i + 1) % 8, 16) for i in range(8)]
+        out.append((ball, tris, color))
+    line, radii, grown = TUSKS.get(kind, ((), (), 9.0))
+    for s in ((1, -1) if k > grown else ()):
+        ring = [Vector((f, sd * s, z)) * k for f, sd, z in line]
+        tube = [p + Vector((0.0, math.cos(a), math.sin(a))) * rad * k for p, rad in zip(ring, radii) for a in (2 * math.pi * i / 7 for i in range(7))]
+        out.append((tube, [(7 * j + i, 7 * j + (i + 1) % 7, 7 * j + 7 + (i + 1) % 7, 7 * j + 7 + i) for j in range(2) for i in range(7)] + [tuple(range(14, 21))], IVORY))
+    return out
 
 
 def workshop():
@@ -560,6 +643,11 @@ def build(data, ctx):
                 v[col] = (*c, 1.0)
             for f in {frozenset(f): f for f in faces}.values():        # decimation can leave the same triangle twice
                 bm.faces.new([verts[i] for i in f]).smooth = True
+            for ball, tris, c in ([] if ctx["lite"] else details(kind, k, pts, faces)):
+                dots = [bm.verts.new(W(*p)) for p in ball]
+                paint(dots, col, c)
+                for t in tris:
+                    bm.faces.new([dots[i] for i in t]).smooth = True
             a["height"] = max(v.co.z for v in verts) - a["base"]   # top of the animal (back, head or horn)
             a["foot"] = max(math.hypot(v.co.x - a["p"][0], v.co.y - a["p"][1]) for v in verts)
         ctx["objects"].append(bmesh_object("fauna_" + zone, bm, [ctx["materials"]["foliage_vc"]], (0.0, 0.0, 0.0), zone))
