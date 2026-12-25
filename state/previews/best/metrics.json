@@ -1,5 +1,5 @@
 {
-  "loop": 30,
+  "loop": 31,
   "gates": {
     "G1": true,
     "G2": true,
@@ -7,7 +7,7 @@
   },
   "scores": {
     "layout_fidelity": 30,
-    "visual_quality": 14,
+    "visual_quality": 15,
     "web_experience": 15,
     "code_health": 15
   },
@@ -16,17 +16,17 @@
     "placed per layout.json: ['en_african_elephant', 'en_asiatic_elephant', 'en_chimpanzee', 'en_gaur', 'en_giraffe', 'en_hippo', 'en_indian_rhino', 'en_lowland_gorilla', 'en_orangutan', 'en_water_birds', 'en_white_rhino', 'en_white_tiger', 'lm_amphitheatre', 'lm_aviary', 'lm_bandstand', 'lm_bird_island', 'lm_butterfly_bridge', 'lm_butterfly_island', 'lm_chamundi_hills', 'lm_entrance_gate', 'lm_founder_bust', 'lm_karanji_lake', 'lm_lakeside_walk', 'lm_main_path', 'lm_mysore_palace', 'lm_refreshment', 'lm_reptile_house', 'lm_watch_tower']",
     "load time not measured in a browser",
     "no working panos yet",
-    "visual scale re-baselined by the Evaluator (loop 29 = 13, loop 30 = 14); last kept restated 89 to 73"
+    "Evaluator visual 15 (+1); tufts read as dark specks in cam3"
   ],
   "build": {
     "blender": "5.3.1",
-    "objects": 67,
+    "objects": 79,
     "out": "out/zoo_raw.glb",
-    "build_s": 4.29
+    "build_s": 9.2
   },
   "deterministic": true,
-  "preview_s": 0.0,
-  "build_s": 5.42,
+  "preview_s": 63.29,
+  "build_s": 9.87,
   "viewer": {
     "ok": true,
     "console_errors": [],
@@ -77,56 +77,56 @@
       "views": [
         {
           "id": "cam1",
-          "calls": 81,
-          "triangles": 238174,
+          "calls": 93,
+          "triangles": 329623,
           "query": ""
         },
         {
           "id": "cam2",
-          "calls": 81,
-          "triangles": 238174,
+          "calls": 93,
+          "triangles": 329623,
           "query": ""
         },
         {
           "id": "cam3",
-          "calls": 31,
-          "triangles": 151168,
+          "calls": 37,
+          "triangles": 194299,
           "query": ""
         },
         {
           "id": "cam1",
-          "calls": 77,
-          "triangles": 123108,
+          "calls": 83,
+          "triangles": 138484,
           "query": "phone"
         },
         {
           "id": "cam2",
-          "calls": 65,
-          "triangles": 114218,
+          "calls": 70,
+          "triangles": 128194,
           "query": "phone"
         },
         {
           "id": "cam3",
-          "calls": 24,
-          "triangles": 70134,
+          "calls": 27,
+          "triangles": 75202,
           "query": "phone"
         }
       ]
     }
   },
   "web": {
-    "glb_mb": 2.103,
-    "initial_mb": 3.045,
-    "total_mb": 4.435,
-    "draw_calls": 83,
-    "tris": 243382,
+    "glb_mb": 5.832,
+    "initial_mb": 6.774,
+    "total_mb": 9.038,
+    "draw_calls": 95,
+    "tris": 334831,
     "draw_calls_source": "glb-estimate",
     "frame_ms": null,
     "load_ms": null,
-    "phone_tris": 128980,
-    "phone_mb": 1.383
+    "phone_tris": 144356,
+    "phone_mb": 2.257
   },
   "judged": true,
-  "score": 74,
+  "score": 75,
   "gates_pass": true
 }
