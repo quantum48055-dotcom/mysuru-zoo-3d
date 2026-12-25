@@ -1,24 +1,24 @@
 {
-  "loop": 40,
+  "loop": 41,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
   "phase": "P5",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T14:41:55Z",
-    "loop": 40
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 39,
-    "score": 86,
-    "commit": "8af82fc"
+    "loop": 40,
+    "score": 87,
+    "commit": "5cd0a90"
   },
   "best": {
-    "loop": 38,
-    "score": 86,
-    "commit": "956d18d"
+    "loop": 40,
+    "score": 87,
+    "commit": "5cd0a90"
   },
-  "next_hint": "Loop 40: 6 hero stills with finer animal detail (eyes, heads, feet)",
+  "next_hint": "Loop 41: finish colab/render_l4.ipynb",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -58,7 +58,8 @@
     "loop-36": "e4d7fd5",
     "loop-37": "8b4ed65",
     "loop-38": "956d18d",
-    "loop-39": "8af82fc"
+    "loop-39": "8af82fc",
+    "loop-40": "5cd0a90"
   },
   "user_feedback": [
     {
