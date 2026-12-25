@@ -1,13 +1,12 @@
 # Penalties (ranked by points lost ÷ fix effort)
 
-Loop 33 eval: layout 30, visual 18 (+1), web 15, code 15. Budget: 4.3 of 10 MB first load, 109 of 150 draw calls, 1.38 M of 1.5 M triangles (phone 395 k of 400 k).
+After loop 36. Visual 19/30 on the strict scale.
 
 | Rank | Category | Points lost | Effort | Why | Fix |
 |---|---|---|---|---|---|
-| 1 | Visual quality | 3 | M | Gate is plain untextured slabs with blank sign plinths (cam2 centre). Keep scale and look (user, loop 3) | Plinth and cornice mouldings, recessed panels, stone coursing, sign relief |
-| 2 | Visual quality | 2.5 | M | Lawn near the camera smooth and pale, paths featureless (cam3 foreground, close_lake, close_walk) | Small-scale colour noise, denser tufts, aggregate or joints on paths |
-| 3 | Visual quality | 2 | S | Crowns look like crumpled faceted lumps, cypresses have jagged spikes (cam3 left, close_lake right) | Smoother normals, more and smaller leaf cards, tapered tips |
-| 4 | Visual quality | 2 | M | Pens are identical rectangles with navy moats, perfect ellipse pools, airbrushed wallows (all pen views, cam1) | Murkier water, bank stones and reeds, wall coping, hut detail |
-| 5 | Visual quality | 1.5 | M | Orangutan and water-bird enclosures have no animals (found in loop 34) | Orangutans, pelicans and spoonbills in build/fauna.py |
-| 6 | Visual quality | 1.5 | S | Fields read as soft colour smears; town is plain boxes (cam1 top, check_lake top, check_west) | Hedge lines, crisper parcels, windows or tint bands on houses |
-| 7 | Web experience | 5 | L | Load time unmeasured: no browser here | Needs a browser host the user can allow |
+| 1 | web | 5 | high | Load time has never been measured: no browser can be installed here | Needs a real browser; left unmeasured |
+| 2 | visual | 3 | medium | Lawns and paths are smooth washes near the camera | Stronger tiled grass, paving joints, denser clumps by paths |
+| 3 | visual | 2.5 | medium | Gateway is blank slabs with empty signs | Plinth, cornice, panel joints, coursing, lettering; same outline and size |
+| 4 | visual | 2 | medium | Animals have no eyes, feet or clear ape heads | Eyes, muzzles, toes, neck gap on apes, rounded trunk tip |
+| 5 | visual | 2 | high | Pens repeat one template: rectangle, navy moat, white box house | Doors, eaves, wall texture, varied planting and rockwork |
+| 6 | visual | 1.5 | medium | Tree crowns are crumpled and foliage shadows near black | Lift fill light, warmer sun, softer crown shading |

@@ -190,7 +190,7 @@ def crown_plant(kind, rng, tint, lite):
     for c, r in real:
         lobe(part, rng, c, [v * (1.0 if lite else 0.93) for v in r], mid, zz, tint, 1 if (lite or low) else 2 if r[0] > 0.6 else 1)
     n_cards, size = CARDS[kind]
-    n_cards = 0 if lite and low else n_cards // 5 if lite else n_cards
+    n_cards = 0 if lite and low else n_cards // 7 if lite else n_cards
     size *= 1.35 if lite else 1.0
     got = 0
     for _ in range(n_cards * 12):
