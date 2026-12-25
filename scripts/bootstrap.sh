@@ -41,6 +41,10 @@ browser="missing"
 if npx --no-install playwright install chromium >out/playwright_install.log 2>&1; then browser="chromium"; else
   log "WARN: Playwright Chromium unavailable; eval G2 runs static checks (see state/BLOCKERS.md)"; fi
 
+# optional: Khronos reference GLSL compiler, used by eval/smoke.mjs to compile the viewer's shaders
+command -v glslangValidator >/dev/null 2>&1 || apt-get install -y -q glslang-tools >out/glslang_install.log 2>&1 \
+  || log "WARN: glslang-tools not installed; viewer shaders are not compile-checked"
+
 bver=""
 case "$blender_mode" in
   binary) bin=$(command -v blender || echo tools/blender/blender); bver=$("$bin" -b --version 2>/dev/null | head -1) ;;

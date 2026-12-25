@@ -5,6 +5,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createTour } from './tour.js';
+import { installAgX } from './agx.js';
+import { createDaylight, enableShadows } from './daylight.js';
 import { createResolutionGovernor, pickQuality } from './quality.js';
 import { createHotspots, hotspotItems } from './hotspots.js';
 
@@ -23,23 +25,10 @@ function toThree([x, y, z]) { return new THREE.Vector3(x, z, -y); }
 function makeRenderer() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(innerWidth, innerHeight);
-  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMapping = installAgX(THREE.AgXToneMapping);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   document.body.appendChild(renderer.domElement);
   return renderer;
-}
-
-function addLights(scene, lighting) {
-  const p = lighting.presets[lighting.default];
-  const elev = THREE.MathUtils.degToRad(p.sun_elevation_deg);
-  const azim = THREE.MathUtils.degToRad(p.sun_azimuth_deg);
-  const sun = new THREE.DirectionalLight(new THREE.Color(...p.sun_color), p.sun_strength);
-  sun.position.copy(toThree([Math.cos(elev) * Math.sin(azim), Math.cos(elev) * Math.cos(azim), Math.sin(elev)]).multiplyScalar(1000));
-  const skyCol = new THREE.Color(...(p.web_sky_color || [0.75, 0.84, 1.0]));
-  const groundCol = new THREE.Color(...(p.web_ground_color || [0.23, 0.23, 0.16]));
-  scene.add(sun, new THREE.HemisphereLight(skyCol, groundCol, p.sky_strength * 5));
-  scene.background = new THREE.Color(...(p.web_background || [0.56, 0.66, 0.77]));
-  return p;
 }
 
 // Portrait screens: widen the vertical field of view so at least 45 degrees stay visible sideways.
@@ -124,10 +113,22 @@ function bindTourUI(tour, controls, canvas, goHome, onEscape) {
   };
 }
 
+// One button cycles the lighting presets; its label names the light you switch to. Key: T.
+function bindTimeUI(daylight) {
+  const b = document.getElementById('time');
+  const label = () => { b.textContent = daylight.next().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()); };
+  b.addEventListener('click', async () => {
+    b.disabled = true;
+    try { await daylight.set(daylight.next()); } finally { b.disabled = false; label(); }
+  });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey && !b.disabled) b.click(); });
+  label();
+}
+
 async function main() {
   const config = await loadJSON('./config.json');
-  const [tour, lighting, layout, species] = await Promise.all(
-    ['tour', 'lighting', 'layout', 'species'].map((k) => loadJSON(config.data[k])));
+  const [tour, lighting, layout, species, skies] = await Promise.all(
+    ['tour', 'lighting', 'layout', 'species', 'sky'].map((k) => loadJSON(config.data[k])));
   document.getElementById('credits').textContent = config.credits;
 
   const quality = pickQuality(params, config.lod);
@@ -138,11 +139,13 @@ async function main() {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 40000);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  const preset = addLights(scene, lighting);
-  renderer.toneMappingExposure = Math.pow(2, preset.exposure || 0);  // same exposure as Blender's view transform
+  const daylight = createDaylight({ renderer, scene, lighting, skies, shadowSize: lod.shadow_map, shadowRect: config.shadow_rect,
+    loadTexture: (url) => new THREE.TextureLoader().loadAsync('./' + url) });
   setCamera(camera, controls, tour.eval_cameras[0]);
 
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(lod.glb);
+  const [gltf] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(lod.glb),
+    daylight.set(params.get('time') in lighting.presets ? params.get('time') : lighting.default)]);
+  enableShadows(gltf.scene);
   scene.add(gltf.scene);
   document.getElementById('loader').classList.add('done');
 
@@ -154,6 +157,7 @@ async function main() {
     card: document.getElementById('card'), project: projectTo(camera),
     onOpen: (item) => { guided.pause(); controls.enabled = true; if (item.view) flight.to(item.view); } });
   const refreshTourUI = bindTourUI(guided, controls, renderer.domElement, () => flight.to(tour.eval_cameras[0]), () => spots.close());
+  bindTimeUI(daylight);
   for (const ev of ['pointerdown', 'wheel']) renderer.domElement.addEventListener(ev, () => flight.cancel(), { passive: true, capture: true });
 
   addEventListener('resize', () => {
@@ -168,7 +172,7 @@ async function main() {
     probe.installProbe({ renderer, scene, camera, t0,
       setEvalCamera: (i) => setCamera(camera, controls, tour.eval_cameras[i]) });
   }
-  if (params.has('probe')) window.__viewer = { THREE, renderer, scene, camera, controls, guided, spots, flight, governor, quality, config, tour, layout };
+  if (params.has('probe')) window.__viewer = { THREE, renderer, scene, camera, controls, guided, spots, flight, governor, quality, daylight, config, tour, layout, lighting };
   let last = performance.now();
   renderer.setAnimationLoop(() => {
     const now = performance.now();

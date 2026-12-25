@@ -137,7 +137,7 @@ def house_shadow_world(en, hab, lighting):
     so fauna can stay out of it (a dark hippo vanished in the house shadow in loop 18)."""
     pre = lighting["presets"][lighting.get("default", "morning")]
     el, az = math.radians(pre["sun_elevation_deg"]), math.radians(pre["sun_azimuth_deg"])
-    dx, dy = -math.sin(az), math.cos(az)      # horizontal direction the sunlight travels (preview.py sun)
+    dx, dy = -math.sin(az), -math.cos(az)     # horizontal direction the sunlight travels (preview.py sun)
     px, py = en["pos"]
     hx0, hy0, hx1, hy1, h = house_local(en, hab)
     length = (h + ROOF_T) / max(0.05, math.tan(el))

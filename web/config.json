@@ -9,21 +9,30 @@
     "full": {
       "glb": "assets/zoo.glb",
       "max_pixel_ratio": 2,
-      "min_pixel_ratio": 0.7
+      "min_pixel_ratio": 0.7,
+      "shadow_map": 4096
     },
     "phone": {
       "glb": "assets/zoo_phone.glb",
       "simplify": 0.4,
       "max_pixel_ratio": 1.5,
-      "min_pixel_ratio": 0.6
+      "min_pixel_ratio": 0.6,
+      "shadow_map": 2048
     }
   },
   "data": {
     "tour": "data/tour.json",
     "lighting": "data/lighting.json",
     "layout": "data/layout.json",
-    "species": "data/species.json"
+    "species": "data/species.json",
+    "sky": "data/sky.json"
   },
   "panos": {},
-  "credits": "Independent visualization. Map data © OpenStreetMap contributors (ODbL) where used."
+  "credits": "Independent visualization. Map data © OpenStreetMap contributors (ODbL) where used.",
+  "shadow_rect": [
+    -470,
+    -265,
+    470,
+    570
+  ]
 }

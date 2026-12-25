@@ -10,12 +10,12 @@
   },
   "last_kept": {
     "loop": 29,
-    "score": 89,
+    "score": 73,
     "commit": "13640a9"
   },
   "best": {
     "loop": 29,
-    "score": 89,
+    "score": 73,
     "commit": "13640a9"
   },
   "next_hint": "Loop 30: morning/golden-hour toggle with sun shadows and AgX exposure match",
@@ -56,5 +56,10 @@
       "after_loop": 3,
       "note": "User says the scale and the entrance gateway look right; keep both as they are."
     }
-  ]
+  ],
+  "rebaseline": {
+    "loop": 30,
+    "note": "Loop 30's Evaluator found the visual scores had drifted upward (29/30 for a scene without surface detail) and set the scale fresh, scoring the last kept version and the new one side by side: loop 29 visual 29 -> 13, loop 30 visual 14. Scores before loop 30 are not comparable with later ones.",
+    "last_kept_was": 89
+  }
 }

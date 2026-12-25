@@ -1,7 +1,7 @@
 // Viewer behaviour checks used by eval/smoke.mjs. Each feature loop adds its own block.
 const dist = (a, b) => Math.hypot(a.x - b[0], a.y - b[2], a.z + b[1]);   // three vector vs Blender array
 
-export default async function checks({ v, window, $, click, check, frames, out, query }) {
+export default async function checks({ v, window, $, click, check, frames, until, out, query }) {
   // fixed eval cameras: real draw calls and triangles after frustum culling
   v.tour.eval_cameras.forEach((cam, i) => {
     window.__setEvalCamera(i); frames(2);
@@ -47,4 +47,24 @@ export default async function checks({ v, window, $, click, check, frames, out, 
   check(`LOD governor lowers resolution on slow frames (${phone ? 'phone' : 'full'})`, v.governor.ratio() < before, v.governor.ratio());
   frames(800, 12);
   check(`LOD governor restores resolution on fast frames (${phone ? 'phone' : 'full'})`, v.governor.ratio() > 0.95, v.governor.ratio());
+
+  // time of day: toggle switches sun, sky, exposure and redraws the shadow map once; sky glow and lamp agree
+  const { sunDirection, SKY_TURN } = await import('../web/daylight.js');
+  const day = v.daylight, first = day.state.preset;
+  for (let i = 0; i < day.state.names.length; i++) {
+    const want = day.next();
+    click($('time'));
+    await until(() => day.state.preset === want && !$('time').disabled, `time of day ${want}`);
+    const p = v.lighting.presets[want], d = sunDirection(p);
+    const local = d.clone().applyEuler(new v.THREE.Euler(0, -SKY_TURN, 0));   // what the sky lookup sees
+    const az = (Math.atan2(local.z, local.x) / (2 * Math.PI) + 0.5 - 0.5) * 360;
+    const err = Math.abs(((az - p.sun_azimuth_deg + 540) % 360) - 180);
+    check(`time of day ${want}: light, exposure and shadows follow`, Math.abs(day.sun.intensity - p.sun_strength) < 1e-6
+      && Math.abs(v.renderer.toneMappingExposure - 2 ** p.exposure) < 1e-6 && v.scene.environment
+      && day.sun.position.clone().sub(day.sun.target.position).normalize().dot(d) > 0.9999);
+    check(`time of day ${want}: sky glow sits behind the sun lamp`, err < 1, { az, want: p.sun_azimuth_deg });
+    frames(3);
+    check(`time of day ${want}: shadow map is drawn once`, Boolean(day.sun.shadow.map) && !v.renderer.shadowMap.needsUpdate && !v.renderer.shadowMap.autoUpdate);
+  }
+  check('time of day returns to the first preset', day.state.preset === first);
 }

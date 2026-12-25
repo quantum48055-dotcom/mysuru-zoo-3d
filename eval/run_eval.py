@@ -92,6 +92,7 @@ def initial_load_mb(web):
     config = json.load(open(os.path.join(web, "config.json"), encoding="utf-8"))
     files = ["index.html", "config.json"] + [f for f in os.listdir(web) if f.endswith((".js", ".css"))] + [ config["scene"]["glb"]]
     files += list(config["data"].values())
+    files.append(json.load(open(os.path.join(web, "data", "sky.json"), encoding="utf-8"))["morning"]["url"])
     for base, _, names in os.walk(os.path.join(web, "vendor")):
         files += [os.path.relpath(os.path.join(base, n), web) for n in names if n.endswith(".js")]
     return sum(os.path.getsize(os.path.join(web, f)) for f in files if os.path.exists(os.path.join(web, f))) / 1e6

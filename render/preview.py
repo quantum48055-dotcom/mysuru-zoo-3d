@@ -77,7 +77,10 @@ def setup_light(scene, lighting, preset_name):
     sun_data.energy = preset["sun_strength"]
     sun_data.color = preset["sun_color"]
     sun = bpy.data.objects.new("sun", sun_data)
-    sun.rotation_euler = (math.pi / 2 - elev, 0.0, azim)
+    # loop 30: the lamp shines from the same compass direction as the sky's glow (azimuth from +Y toward +X)
+    toward = Vector((math.sin(azim) * math.cos(elev), math.cos(azim) * math.cos(elev), math.sin(elev)))
+    sun.rotation_euler = (-toward).to_track_quat("-Z", "Y").to_euler()
+    sun_data.angle = math.radians(preset.get("sun_angle_deg", 0.6))
     scene.collection.objects.link(sun)
     scene.view_settings.exposure = preset["exposure"]
 

@@ -8,7 +8,9 @@ import { registerHooks } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { JSDOM, VirtualConsole } from 'jsdom';
-import { installStubGL } from './stub_gl.mjs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { installStubGL, shaders } from './stub_gl.mjs';
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 const query = process.argv[2] || '';
@@ -37,6 +39,13 @@ const { window } = dom;
 installStubGL(window);
 window.HTMLElement.prototype.setPointerCapture = window.HTMLElement.prototype.releasePointerCapture = () => {};   // no real pointers here
 
+// images: jsdom does not decode them, so report load/error from whether the file exists
+Object.defineProperty(window.HTMLImageElement.prototype, 'src', { configurable: true, set(url) {
+  const file = path.join(WEB, '..', new URL(url, window.location.href).pathname);
+  const ok = /^(blob|data):/.test(url) || existsSync(file);
+  if (!ok) out.errors.push(`404 image ${url}`);
+  setTimeout(() => this.dispatchEvent(new window.Event(ok ? 'load' : 'error')), 0);
+} });
 let rafQueue = [];
 let clock = 1000;
 const g = globalThis;
@@ -89,6 +98,16 @@ try {
     await tests({ v, window, $, click, check, frames, settle, until, out, query });
   }
 } catch (e) { out.errors.push(String(e.stack || e).slice(0, 800)); }
+// compile every shader three.js generated with the Khronos reference compiler, when it is installed
+if (spawnSync('glslangValidator', ['--version']).status === 0) {
+  const dir = path.join(WEB, '..', 'out', `shaders_${query || 'full'}`);
+  mkdirSync(dir, { recursive: true });
+  const files = [...shaders].map(([src, stage], i) => { const f = path.join(dir, `${i}.${stage}`); writeFileSync(f, src.replace(/\baverage\b/g, 'average_')); /* glslang reserves average() */ return f; });
+  const r = spawnSync('glslangValidator', files, { encoding: 'utf8' });
+  const bad = r.stdout.split('\n').filter((l) => /^ERROR/.test(l));
+  out.shaders = { compiled: files.length, errors: bad.length };
+  if (bad.length) out.errors.push(...bad.slice(0, 5));
+} else out.shaders = { compiled: 0, note: 'glslangValidator not installed' };
 out.loaded_mb = +(loaded.reduce((a, [, n]) => a + n, 0) / 1e6).toFixed(3);
 out.ok = out.errors.length === 0;
 console.log(JSON.stringify(out));

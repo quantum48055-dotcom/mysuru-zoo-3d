@@ -21,6 +21,8 @@ function stub2d(canvas) {
   }, set: (t, k, v) => { t[k] = v; return true; } });
 }
 
+export const shaders = new Map();   // every shader three.js would compile: source -> stage
+
 function makeGL(canvas) {
   const ids = new Map();
   let next = 0x9000;
@@ -31,6 +33,7 @@ function makeGL(canvas) {
     getContextAttributes: () => ({ alpha: false, antialias: true, depth: true, stencil: false }),
     getParameter: (p) => (p === over.VERSION ? 'WebGL 2.0 (stub)' : p === over.SHADING_LANGUAGE_VERSION ? 'WebGL GLSL ES 3.00'
       : p === over.SCISSOR_BOX || p === over.VIEWPORT ? [0, 0, 1280, 720] : 4096),
+    createShader: (type) => ({ type }), shaderSource: (sh, src) => shaders.set(src, sh.type === over.VERTEX_SHADER ? 'vert' : 'frag'),
     getShaderPrecisionFormat: () => ({ precision: 23, rangeMin: 127, rangeMax: 127 }),
     getShaderParameter: () => true, getShaderInfoLog: () => '', getProgramInfoLog: () => '',
     getProgramParameter: () => 0, getError: () => 0, isContextLost: () => false,
@@ -38,7 +41,7 @@ function makeGL(canvas) {
     getUniformLocation: (p, n) => { let m = uniforms.get(p); if (!m) uniforms.set(p, (m = {})); return (m[n] ||= {}); },
     getAttribLocation: () => 0, checkFramebufferStatus: () => over.FRAMEBUFFER_COMPLETE, fenceSync: () => ({}), clientWaitSync: () => 0x911a,
   };
-  for (const k of ['VERSION', 'SHADING_LANGUAGE_VERSION', 'SCISSOR_BOX', 'VIEWPORT', 'FRAMEBUFFER_COMPLETE']) { over[k] = next; ids.set(k, next++); }
+  for (const k of ['VERSION', 'SHADING_LANGUAGE_VERSION', 'SCISSOR_BOX', 'VIEWPORT', 'VERTEX_SHADER', 'FRAMEBUFFER_COMPLETE']) { over[k] = next; ids.set(k, next++); }
   return new Proxy(over, { get: (t, k) => {
     if (k in t) return t[k];
     if (typeof k !== 'string') return undefined;
