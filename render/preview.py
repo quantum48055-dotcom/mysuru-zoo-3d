@@ -14,6 +14,8 @@ import bpy
 from mathutils import Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "render"))
+import tour_path  # noqa: E402
 
 
 def parse_args(argv):
@@ -22,6 +24,9 @@ def parse_args(argv):
     p.add_argument("--glb", default=os.path.join(ROOT, "out", "zoo_raw.glb"))
     p.add_argument("--outdir", default=os.path.join(ROOT, "state", "previews", "latest"))
     p.add_argument("--preset", default="")
+    p.add_argument("--part", default="0/1", help="k/n: render every n-th camera starting at k (parallel processes)")
+    p.add_argument("--only", default="", help="comma list of camera ids; empty = all")
+    p.add_argument("--tour", type=int, default=0, help="instead of the fixed cameras, N evenly spaced tour frames")
     return p.parse_args(argv)
 
 
@@ -89,6 +94,13 @@ def add_camera(scene, cam):
     return obj
 
 
+def tour_cameras(tour, n):
+    keys = tour["spline"]
+    times = [tour_path.duration(keys) * k / max(n - 1, 1) for k in range(n)]
+    return [{"id": f"tour_{k:02d}", "position": tour_path.sample(keys, t), "target": tour_path.sample(keys, t, "look"),
+             "fov_deg": tour["tour_fov_deg"]} for k, t in enumerate(times)]
+
+
 def main():
     args = parse_args(sys.argv)
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -98,7 +110,13 @@ def main():
     setup_light(scene, load_json("lighting"), args.preset)
     os.makedirs(args.outdir, exist_ok=True)
     tour = load_json("tour")
-    for cam in tour["eval_cameras"] + tour.get("check_cameras", []):  # check views are unscored
+    cams = tour["eval_cameras"] + tour.get("check_cameras", [])  # check views are unscored
+    if args.tour:
+        cams = tour_cameras(tour, args.tour)
+    if args.only:
+        cams = [c for c in cams if c["id"] in args.only.split(",")]
+    k, n = (int(v) for v in args.part.split("/"))
+    for cam in cams[k::n]:
         scene.camera = add_camera(scene, cam)
         scene.render.filepath = os.path.join(args.outdir, cam["id"] + ".png")
         bpy.ops.render.render(write_still=True)

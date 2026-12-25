@@ -1,0 +1,25 @@
+// Viewer behaviour checks used by eval/smoke.mjs. Each feature loop adds its own block.
+const dist = (a, b) => Math.hypot(a.x - b[0], a.y - b[2], a.z + b[1]);   // three vector vs Blender array
+
+export default async function checks({ v, window, $, click, check, frames, out }) {
+  // fixed eval cameras: real draw calls and triangles after frustum culling
+  v.tour.eval_cameras.forEach((cam, i) => {
+    window.__setEvalCamera(i); frames(2);
+    out.views.push({ id: cam.id, calls: window.__metrics.calls, triangles: window.__metrics.triangles });
+  });
+
+  // guided tour
+  const keys = v.tour.spline, end = keys[keys.length - 1].t;
+  click($('tour-play')); frames(1);
+  check('tour starts at the first key', dist(v.camera.position, keys[0].pos) < 1, v.camera.position);
+  frames(Math.round(keys[4].t * 1000 / 50), 50);
+  check('tour follows the spline', dist(v.camera.position, keys[4].pos) < 3, v.camera.position);
+  check('tour caption shows the stop', $('caption').textContent === keys[4].label, $('caption').textContent);
+  v.renderer.domElement.dispatchEvent(new window.Event('pointerdown')); frames(2);
+  const held = v.camera.position.clone(); frames(20);
+  check('dragging pauses the tour', !v.guided.state.playing && v.camera.position.distanceTo(held) < 0.01 && v.controls.enabled);
+  click($('tour-play')); frames(Math.ceil(end * 1000 / 50), 50);
+  check('tour ends at the last key', !v.guided.state.playing && dist(v.camera.position, keys[keys.length - 1].pos) < 1);
+  click($('tour-stop')); frames(2);
+  check('ending the tour returns to the overview', dist(v.camera.position, v.tour.eval_cameras[0].position) < 1 && $('tour-bar').hidden);
+}

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createTour } from './tour.js';
 
 const t0 = performance.now();
 const params = new URLSearchParams(location.search);
@@ -44,7 +45,38 @@ function setCamera(camera, controls, cam) {
   camera.fov = cam.fov_deg;
   camera.updateProjectionMatrix();
   controls.target.copy(toThree(cam.target));
+  camera.lookAt(controls.target);
   controls.update();
+}
+
+// Tour bar: play/pause, stop, scrubber and caption. Dragging or zooming the view pauses the tour.
+function bindTourUI(tour, controls, canvas, goHome) {
+  const $ = (id) => document.getElementById(id);
+  const play = $('tour-play'), stop = $('tour-stop'), bar = $('tour-bar'), cap = $('caption');
+  bar.max = tour.state.end;
+  play.addEventListener('click', () => (tour.state.playing ? tour.pause() : tour.play()));
+  const end = () => { if (tour.state.active) { tour.stop(); goHome(); } };
+  stop.addEventListener('click', end);
+  bar.addEventListener('input', () => { tour.pause(); tour.seek(Number(bar.value)); });
+  for (const ev of ['pointerdown', 'wheel']) {
+    // capture: hand the camera back before OrbitControls sees the same event
+    canvas.addEventListener(ev, () => { tour.pause(); controls.enabled = true; }, { passive: true, capture: true });
+  }
+  addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('button, input')) return;
+    if (e.code === 'Space') { e.preventDefault(); play.click(); }
+    if (e.code === 'Escape') end();
+  });
+  return () => {   // called every frame
+    const s = tour.state;
+    controls.enabled = !s.playing;
+    play.textContent = s.playing ? 'Pause' : (s.active ? 'Resume tour' : 'Start guided tour');
+    stop.hidden = bar.hidden = !s.active;
+    if (s.active && document.activeElement !== bar) bar.value = s.t;
+    const text = tour.caption();
+    if (cap.textContent !== text) cap.textContent = text;
+    cap.classList.toggle('on', Boolean(text));
+  };
 }
 
 async function main() {
@@ -65,6 +97,10 @@ async function main() {
   scene.add(gltf.scene);
   document.getElementById('loader').classList.add('done');
 
+  const guided = createTour({ keys: tour.spline, fov: tour.tour_fov_deg,
+    applyPose: (position, target, fov_deg) => setCamera(camera, controls, { position, target, fov_deg }) });
+  const refreshTourUI = bindTourUI(guided, controls, renderer.domElement, () => setCamera(camera, controls, tour.eval_cameras[0]));
+
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
@@ -77,8 +113,14 @@ async function main() {
     probe.installProbe({ renderer, scene, camera, t0,
       setEvalCamera: (i) => setCamera(camera, controls, tour.eval_cameras[i]) });
   }
+  if (params.has('probe')) window.__viewer = { THREE, renderer, scene, camera, controls, guided, config, tour };
+  let last = performance.now();
   renderer.setAnimationLoop(() => {
-    controls.update();
+    const now = performance.now();
+    guided.update((now - last) / 1000);
+    last = now;
+    refreshTourUI();
+    if (!guided.state.playing) controls.update();
     renderer.info.reset();
     renderer.render(scene, camera);
     if (probe) probe.onFrame(renderer);

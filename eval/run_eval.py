@@ -9,6 +9,7 @@ Without a judge those two categories score 0 ("unsure -> score lower").
 Functions only. Writes state/previews/latest/metrics.json.
 """
 import argparse
+import concurrent.futures
 import hashlib
 import http.server
 import json
@@ -24,6 +25,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LATEST = os.path.join(ROOT, "state", "previews", "latest")
+SMOKE_RUNS = [""]   # viewer query strings exercised by eval/smoke.mjs
 BUDGET = {"initial_mb": 10, "total_mb": 25, "draw_calls": 150, "tris": 1_500_000, "mobile_tris": 400_000}
 
 
@@ -62,7 +64,8 @@ def glb_stats(path):
     gltf = json.loads(data[20:20 + length])
     tris, prims = 0, 0
     acc = gltf.get("accessors", [])
-    for mesh in gltf.get("meshes", []):
+    # loop 26: count per node, not per mesh (dedup shares meshes between nodes; each node still draws)
+    for mesh in (gltf["meshes"][n["mesh"]] for n in gltf.get("nodes", []) if "mesh" in n):
         for p in mesh["primitives"]:
             prims += 1
             if p.get("mode", 4) != 4:
@@ -87,7 +90,7 @@ def dir_mb(path):
 
 def initial_load_mb(web):
     config = json.load(open(os.path.join(web, "config.json"), encoding="utf-8"))
-    files = ["index.html", "main.js", "config.json", config["scene"]["glb"]]
+    files = ["index.html", "config.json"] + [f for f in os.listdir(web) if f.endswith((".js", ".css"))] + [ config["scene"]["glb"]]
     files += list(config["data"].values())
     for base, _, names in os.walk(os.path.join(web, "vendor")):
         files += [os.path.relpath(os.path.join(base, n), web) for n in names if n.endswith(".js")]
@@ -120,7 +123,7 @@ def static_viewer_check():
     """Fallback for G2 when no headless Chromium exists: syntax + every referenced file resolves."""
     errors = []
     web = os.path.join(ROOT, "web")
-    for js in ("web/main.js", "eval/probe.js"):
+    for js in ["web/" + f for f in sorted(os.listdir(web)) if f.endswith(".js")] + ["eval/probe.js"]:
         p = subprocess.run(["node", "--check", js], cwd=ROOT, capture_output=True, text=True)
         if p.returncode:
             errors.append(p.stderr.strip()[-300:])
@@ -140,7 +143,20 @@ def static_viewer_check():
                            capture_output=True, text=True)
         if p.returncode or re.search(r"\b[1-9]\d* errors?\b", p.stdout + p.stderr, re.I):
             errors.append("glTF validator reported errors")
-    return {"ok": not errors, "console_errors": errors, "mode": "static"}
+    smoke = viewer_smoke()
+    errors += smoke["errors"]
+    return {"ok": not errors, "console_errors": errors, "mode": "static+smoke", "smoke": smoke}
+
+
+def viewer_smoke():
+    """Runs the real viewer code in Node (jsdom page, stub WebGL): features, draw calls, triangles. No pixels."""
+    out = []
+    for query in SMOKE_RUNS:
+        p = subprocess.run(["node", "eval/smoke.mjs", query], cwd=ROOT, capture_output=True, text=True, timeout=120)
+        lines = [l for l in p.stdout.splitlines() if l.startswith("{")]
+        out.append(json.loads(lines[-1]) if lines else {"errors": ["smoke: no output " + p.stderr[-300:]], "checks": {}, "views": []})
+    return {"errors": [e for r in out for e in r["errors"]], "checks": {k: v for r in out for k, v in r["checks"].items()},
+            "views": [dict(x, query=r.get("query", "")) for r in out for x in r["views"]]}
 
 
 def chromium_available():
@@ -183,12 +199,16 @@ def web_experience(capture, layout, tour, config):
         pts += 5
     else:
         notes.append("load time not measured in a browser" if load_ms is None else f"load {load_ms} ms > 3000")
+    # loop 26: a feature scores only when its data exists AND its smoke (or browser) checks pass
+    smoke = (capture.get("smoke") or {}).get("checks", {})
+    works = lambda word: all(v for k, v in smoke.items() if word in k)  # noqa: E731
     checks = [("tour", bool(tour.get("spline"))), ("hotspots", any(e.get("hotspot") for e in layout.get("enclosures", []))),
               ("panos", bool(config.get("panos"))), ("lod", bool(config.get("lod")))]
     for name, ok in checks:
+        ok = ok and works({"tour": "tour", "hotspots": "hotspot", "panos": "pano", "lod": "LOD"}[name])
         pts += 5 if ok else 0
         if not ok:
-            notes.append(f"no {name} yet")
+            notes.append(f"no working {name} yet")
     return pts, notes
 
 
@@ -213,6 +233,44 @@ def layout_auto(layout, ground_xy, tol_m=1.0):
     return round(30 * len(placed) / len(items)), notes
 
 
+def run_previews(raw, jobs=3):
+    """Previews in a few parallel processes: import and denoise are single-threaded, so the views overlap well."""
+    t0 = time.time()
+    stamp = os.path.join(LATEST, "inputs.sha256")   # same bytes in -> same pixels out, so an unchanged scene is not re-rendered
+    key = "".join(sha256(f) for f in [raw] + [os.path.join(ROOT, p) for p in ("render/preview.py", "data/lighting.json", "data/tour.json")])
+    if os.path.exists(stamp) and open(stamp, encoding="utf-8").read() == key:
+        return True, 0.0
+    with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+        res = list(pool.map(lambda k: run_bpy("render/preview.py", ["--glb", raw, "--outdir", LATEST, "--part", f"{k}/{jobs}"],
+                                              os.path.join(ROOT, "out", f"preview_{k}.log")), range(jobs)))
+    ok = all(r[0] for r in res)
+    if ok:
+        with open(stamp, "w", encoding="utf-8") as f:
+            f.write(key)
+    return ok, round(time.time() - t0, 2)
+
+
+def run_builds(raw, alt):
+    """The build and its determinism twin side by side."""
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        a = pool.submit(run_bpy, "build/build_scene.py", ["--out", raw], os.path.join(ROOT, "out", "build.log"))
+        b = pool.submit(run_bpy, "build/build_scene.py", ["--out", alt], os.path.join(ROOT, "out", "build_check.log")) if alt else None
+        return a.result(), (b.result() if b else None)
+
+
+def rescore(judge_path):
+    path = os.path.join(LATEST, "metrics.json")
+    m, judge = json.load(open(path, encoding="utf-8")), json.load(open(judge_path, encoding="utf-8"))
+    for key in ("layout_fidelity", "visual_quality"):
+        m["scores"][key] = judge.get(key, m["scores"][key])
+    m["notes"] += judge.get("notes", [])
+    m["judged"], m["score"] = True, sum(m["scores"].values()) if m["gates_pass"] else 0
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(m, f, indent=2)
+    print(json.dumps({"score": m["score"], "gates": m["gates"], "scores": m["scores"]}))
+    return 0 if m["gates_pass"] else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--loop", type=int, default=0)
@@ -220,7 +278,10 @@ def main():
     ap.add_argument("--skip-previews", action="store_true")
     ap.add_argument("--no-determinism", action="store_true")
     ap.add_argument("--judge", default="")
+    ap.add_argument("--rescore", action="store_true", help="apply --judge to the latest metrics.json without rebuilding")
     args = ap.parse_args()
+    if args.rescore:
+        return rescore(args.judge)
     os.makedirs(LATEST, exist_ok=True)
     os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
     raw = os.path.join(ROOT, "out", "zoo_raw.glb")
@@ -228,21 +289,19 @@ def main():
 
     g1, build_s = True, None
     if not args.skip_build:
-        g1, log, build_s = run_bpy("build/build_scene.py", ["--out", raw], os.path.join(ROOT, "out", "build.log"))
+        alt = "" if args.no_determinism else os.path.join(ROOT, "out", "zoo_raw_check.glb")
+        (g1, log, build_s), twin = run_builds(raw, alt)
         rep = re.search(r"BUILD_REPORT (\{.*\})", log)
         m["build"] = json.loads(rep.group(1)) if rep else None
         if g1 and not args.no_determinism:
-            first = sha256(raw)
-            alt = os.path.join(ROOT, "out", "zoo_raw_check.glb")
-            run_bpy("build/build_scene.py", ["--out", alt], os.path.join(ROOT, "out", "build_check.log"))
-            m["deterministic"] = os.path.exists(alt) and sha256(alt) == first
+            m["deterministic"] = twin[0] and sha256(alt) == sha256(raw)
     if g1:
         p = subprocess.run([sys.executable, "scripts/publish_web.py", "--glb", raw], cwd=ROOT, capture_output=True, text=True)
         g1 = p.returncode == 0
         if not g1:
             m["notes"].append("publish failed: " + (p.stderr or p.stdout)[-400:])
     if g1 and not args.skip_previews:
-        ok, _, prev_s = run_bpy("render/preview.py", ["--glb", raw, "--outdir", LATEST], os.path.join(ROOT, "out", "preview.log"))
+        ok, prev_s = run_previews(raw)
         m["preview_s"] = prev_s
         if not ok:
             m["notes"].append("preview render failed (see out/preview.log)")
@@ -266,7 +325,8 @@ def main():
     m["gates"]["G2"] = bool(capture.get("ok")) and not capture.get("console_errors")
 
     met = capture.get("metrics") or {}
-    draw_calls = met.get("calls", stats["primitives"])
+    views = (capture.get("smoke") or {}).get("views", [])   # loop 26: stub-GL counts after culling, else GLB estimate
+    draw_calls = met.get("calls", max([stats["primitives"]] + [v["calls"] for v in views]))
     tris = met.get("triangles", stats["tris"])
     m["web"] = {"glb_mb": round(os.path.getsize(glb) / 1e6, 3) if os.path.exists(glb) else None,
                 "initial_mb": round(initial_load_mb(web), 3), "total_mb": round(dir_mb(web), 3),
