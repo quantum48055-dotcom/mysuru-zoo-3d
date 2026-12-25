@@ -1,24 +1,24 @@
 {
-  "loop": 36,
+  "loop": 37,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
-  "phase": "P5",
+  "phase": "P2",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T14:12:06Z",
-    "loop": 36
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 35,
-    "score": 83,
-    "commit": "ebaf287"
+    "loop": 36,
+    "score": 84,
+    "commit": "e4d7fd5"
   },
   "best": {
-    "loop": 35,
-    "score": 83,
-    "commit": "ebaf287"
+    "loop": 36,
+    "score": 84,
+    "commit": "e4d7fd5"
   },
-  "next_hint": "Loop 36: animals for the empty pens and organic animal shapes",
+  "next_hint": "Loop 37: loading screen with real progress and an About panel with the OpenStreetMap credit",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -54,7 +54,8 @@
     "loop-32": "552a392",
     "loop-33": "918ae8c",
     "loop-34": "0fdf0f3",
-    "loop-35": "ebaf287"
+    "loop-35": "ebaf287",
+    "loop-36": "e4d7fd5"
   },
   "user_feedback": [
     {
