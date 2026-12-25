@@ -35,3 +35,4 @@ loop,phase,objective,score,gates,decision,glb_mb,draw_calls,tris,build_s,notes
 34,P5,"panorama renderer with 16 checked viewpoints, resumable, CPU preview and OptiX options",78,G1G2G3,KEEP,3.362,109,1374497,12.16,visual carried (a few shrubs moved); GPU path untested here
 35,P5,"360 degree views open from every card (16 CPU-preview panoramas, loaded on click, look around by drag, keys and wheel)",83,G1G2G3,KEEP,3.362,109,1374497,11.57,"scene unchanged; web 20: tour, hotspots, LOD, panos"
 36,P2,"Rounder animals with markings; orangutans, pelicans and spoonbills in the empty pens",84,G1G2G3,KEEP,3.844,109,1443663,16.45,Animals read as species up close; still specks from the main cameras; apes lack clear heads
+37,P6,Loading screen with real progress and retry; About panel with honest sources and map credit,84,G1G2G3,KEEP,3.844,109,1443663,18.15,"Scene unchanged; no OpenStreetMap data in the build, panel says so"
