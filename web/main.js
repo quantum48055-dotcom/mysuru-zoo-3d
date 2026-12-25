@@ -9,6 +9,7 @@ import { installAgX } from './agx.js';
 import { createDaylight, enableShadows } from './daylight.js';
 import { createResolutionGovernor, pickQuality } from './quality.js';
 import { bearingTo, createPanoView } from './pano.js';
+import { bindAbout, createLoader } from './loader.js';
 import { createHotspots, hotspotItems } from './hotspots.js';
 
 const t0 = performance.now();
@@ -99,6 +100,7 @@ function bindTourUI(tour, controls, canvas, goHome, onEscape) {
   }
   addEventListener('keydown', (e) => {
     if (e.target.closest && e.target.closest('button, input') && e.code !== 'Escape') return;
+    if (document.getElementById('about').open) return;
     if (document.body.classList.contains('pano') && e.code !== 'Escape') return;
     if (e.code === 'Space') { e.preventDefault(); play.click(); }
     if (e.code === 'Escape') { onEscape(); end(); }
@@ -127,14 +129,18 @@ function bindTimeUI(daylight) {
   label();
 }
 
+let loader = null;
 async function main() {
   const config = await loadJSON('./config.json');
   const [tour, lighting, layout, species, skies] = await Promise.all(
     ['tour', 'lighting', 'layout', 'species', 'sky'].map((k) => loadJSON(config.data[k])));
   document.getElementById('credits').textContent = config.credits;
+  document.getElementById('map-credit').textContent = config.map_credit;
+  bindAbout(document.getElementById('credits'), document.getElementById('about'));
 
   const quality = pickQuality(params, config.lod);
   const lod = config.lod[quality];
+  loader = createLoader(document.getElementById('loader'), lod.bytes);
   const renderer = makeRenderer();
   const governor = createResolutionGovernor(renderer, { maxRatio: lod.max_pixel_ratio, minRatio: lod.min_pixel_ratio });
   const scene = new THREE.Scene();
@@ -146,11 +152,11 @@ async function main() {
   const pano = createPanoView({ canvas: renderer.domElement, loadTexture, urls: config.panos });
   setCamera(camera, controls, tour.eval_cameras[0]);
 
-  const [gltf] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(lod.glb),
+  const [gltf] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(lod.glb, loader.progress),
     daylight.set(params.get('time') in lighting.presets ? params.get('time') : lighting.default)]);
   enableShadows(gltf.scene);
   scene.add(gltf.scene);
-  document.getElementById('loader').classList.add('done');
+  loader.done();
 
   const guided = createTour({ keys: tour.spline, fov: tour.tour_fov_deg,
     applyPose: (position, target, fov_deg) => setCamera(camera, controls, { position, target, fov_deg }),
@@ -219,4 +225,4 @@ async function main() {
   });
 }
 
-main().catch((err) => { console.error(err); document.getElementById('loader').textContent = 'Failed to load: ' + err.message; });
+main().catch((err) => { console.error(err); (loader || createLoader(document.getElementById('loader'))).fail(err); });

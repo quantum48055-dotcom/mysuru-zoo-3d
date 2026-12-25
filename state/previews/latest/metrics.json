@@ -1,5 +1,5 @@
 {
-  "loop": 36,
+  "loop": 37,
   "gates": {
     "G1": true,
     "G2": true,
@@ -15,17 +15,17 @@
     "G2 checked statically: no headless Chromium on this machine (see state/BLOCKERS.md)",
     "placed per layout.json: ['en_african_elephant', 'en_asiatic_elephant', 'en_chimpanzee', 'en_gaur', 'en_giraffe', 'en_hippo', 'en_indian_rhino', 'en_lowland_gorilla', 'en_orangutan', 'en_water_birds', 'en_white_rhino', 'en_white_tiger', 'lm_amphitheatre', 'lm_aviary', 'lm_bandstand', 'lm_bird_island', 'lm_butterfly_bridge', 'lm_butterfly_island', 'lm_chamundi_hills', 'lm_entrance_gate', 'lm_founder_bust', 'lm_karanji_lake', 'lm_lakeside_walk', 'lm_main_path', 'lm_mysore_palace', 'lm_refreshment', 'lm_reptile_house', 'lm_watch_tower']",
     "load time not measured in a browser",
-    "Animals read as species up close; still specks from the main cameras; apes lack clear heads"
+    "Scene unchanged; no OpenStreetMap data in the build, panel says so"
   ],
   "build": {
     "blender": "5.3.1",
     "objects": 6470,
     "out": "out/zoo_raw.glb",
-    "build_s": 15.48
+    "build_s": 16.99
   },
   "deterministic": true,
   "preview_s": 0.0,
-  "build_s": 16.45,
+  "build_s": 18.15,
   "viewer": {
     "ok": true,
     "console_errors": [],
@@ -33,6 +33,12 @@
     "smoke": {
       "errors": [],
       "checks": {
+        "loader finishes": true,
+        "loader saw real download progress": true,
+        "loader knows the scene size": true,
+        "loader failure says what to do": true,
+        "about panel opens with the map credit": true,
+        "about panel closes": true,
         "tour starts at the first key": true,
         "tour follows the spline": true,
         "tour caption shows the stop": true,
@@ -164,8 +170,8 @@
   },
   "web": {
     "glb_mb": 3.844,
-    "initial_mb": 4.793,
-    "total_mb": 8.352,
+    "initial_mb": 4.798,
+    "total_mb": 8.357,
     "draw_calls": 109,
     "tris": 1443663,
     "draw_calls_source": "glb-estimate",

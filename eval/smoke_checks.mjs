@@ -2,6 +2,20 @@
 const dist = (a, b) => Math.hypot(a.x - b[0], a.y - b[2], a.z + b[1]);   // three vector vs Blender array
 
 export default async function checks({ v, window, $, click, check, frames, until, out, query }) {
+  // loading screen filled up from real progress, then left; About panel opens from the credit line
+  const lod = v.config.lod[v.quality], bar = $('loader').querySelector('progress');
+  check('loader finishes', $('loader').classList.contains('done') && bar.value === 1);
+  check('loader saw real download progress', /MB|trees/.test($('loader').querySelector('.note').textContent), $('loader').querySelector('.note').textContent);
+  check('loader knows the scene size', lod.bytes > 1e5, lod.bytes);
+  const { createLoader } = await import('../web/loader.js');
+  const broken = $('loader').cloneNode(true);
+  createLoader(broken, 1e6).fail(new Error('Error creating WebGL context.'));
+  check('loader failure says what to do', /WebGL/.test(broken.textContent) && !broken.querySelector('button').hidden && broken.querySelector('progress').hidden);
+  click($('credits'));
+  check('about panel opens with the map credit', $('about').hasAttribute('open') && /OpenStreetMap contributors/.test($('about').textContent) && !/undefined/.test($('about').textContent));
+  click($('about').querySelector('.close'));
+  check('about panel closes', !$('about').hasAttribute('open'));
+
   // fixed eval cameras: real draw calls and triangles after frustum culling
   v.tour.eval_cameras.forEach((cam, i) => {
     window.__setEvalCamera(i); frames(2);

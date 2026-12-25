@@ -22,6 +22,14 @@ def optimize(src, web):
                               + ([str(v["simplify"])] if "simplify" in v else []), cwd=ROOT) for v in lods]
     if any([p.wait() for p in procs]):
         raise SystemExit("scripts/optimize.mjs failed")
+    # loading screen: real sizes, for servers that send no Content-Length
+    path = os.path.join(web, "config.json")
+    config = json.load(open(path, encoding="utf-8"))
+    for v in config["lod"].values():
+        if isinstance(v, dict):
+            v["bytes"] = os.path.getsize(os.path.join(web, v["glb"]))
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(json.dumps(config, indent=2, ensure_ascii=False) + "\n")
 
 
 def copy_data():

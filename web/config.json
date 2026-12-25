@@ -10,14 +10,16 @@
       "glb": "assets/zoo.glb",
       "max_pixel_ratio": 2,
       "min_pixel_ratio": 0.7,
-      "shadow_map": 4096
+      "shadow_map": 4096,
+      "bytes": 3843572
     },
     "phone": {
       "glb": "assets/zoo_phone.glb",
       "simplify": 0.3,
       "max_pixel_ratio": 1.5,
       "min_pixel_ratio": 0.6,
-      "shadow_map": 2048
+      "shadow_map": 2048,
+      "bytes": 2140776
     }
   },
   "data": {
@@ -45,11 +47,12 @@
     "lm_butterfly_island": "panos/lm_butterfly_island.webp",
     "lm_entrance_gate": "panos/lm_entrance_gate.webp"
   },
-  "credits": "Independent visualization. Map data © OpenStreetMap contributors (ODbL) where used.",
+  "credits": "Independent visualization · About and credits",
   "shadow_rect": [
     -470,
     -265,
     470,
     570
-  ]
+  ],
+  "map_credit": "No OpenStreetMap data is in this version, because the map could not be reached when it was built. Any version that uses it carries this credit: map data © OpenStreetMap contributors, Open Database License."
 }
