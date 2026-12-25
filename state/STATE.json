@@ -1,24 +1,24 @@
 {
-  "loop": 50,
+  "loop": 51,
   "loop_meaning": "next loop to run; scripts/state.py guard stops once loop > loop_budget (i.e. after loop 50 has run)",
   "loop_budget": 50,
-  "phase": "P6",
+  "phase": "P7",
   "lock": {
-    "held": true,
-    "started_at": "2026-12-25T20:12:07Z",
-    "loop": 50
+    "held": false,
+    "started_at": null,
+    "loop": null
   },
   "last_kept": {
-    "loop": 49,
-    "score": 86,
-    "commit": "b3d888b"
+    "loop": 50,
+    "score": 84,
+    "commit": "8b09b7d"
   },
   "best": {
     "loop": 49,
     "score": 86,
     "commit": "b3d888b"
   },
-  "next_hint": "Loop 50: release: README, CHANGELOG, score curve, final checks",
+  "next_hint": "None: all 50 loops are done. Open steps: L4 render by the user, a look at the viewer in a real browser",
   "kept_commits": {
     "loop-01": "dbf989c",
     "loop-02": "f0ff645",
@@ -68,7 +68,8 @@
     "loop-46": "8a873f8",
     "loop-47": "f8f2b38",
     "loop-48": "d9c4ea0",
-    "loop-49": "b3d888b"
+    "loop-49": "b3d888b",
+    "loop-50": "8b09b7d"
   },
   "user_feedback": [
     {
