@@ -30,6 +30,16 @@
     {"t": 153.7, "pos": [-260, -170, 70], "look": [-60, -40, 0], "stop": null, "label": null},
     {"t": 164.6, "pos": [-400, -330, 190], "look": [20, 20, 0], "stop": null, "label": "The whole zoo"}
   ],
+  "film_preset": "golden_hour",
+  "film_cuts": {"highlights": [[0, 9.6], [30, 38], [53.3, 63], [76, 84], [126, 138], [150, 164.6]]},
+  "hero_stills": [
+    {"id": "hero_gate", "name": "Gateway in evening light", "position": [-378, 96, 2.2], "target": [-338, 121, 5], "fov_deg": 48, "preset": "golden_hour"},
+    {"id": "hero_elephants", "name": "Asiatic elephants and calf", "position": [-83, -181, 1.7], "target": [-95.5, -165.5, 2.3], "fov_deg": 36, "preset": "morning", "fstop": 1.4},
+    {"id": "hero_giraffes", "name": "Giraffes at sunset", "position": [160, 122, 1.7], "target": [177.5, 140, 4.2], "fov_deg": 42, "preset": "golden_hour"},
+    {"id": "hero_tiger", "name": "White tiger", "position": [-88.5, 64.5, 1.4], "target": [-97, 73.4, 1.75], "fov_deg": 24, "preset": "morning", "fstop": 1.0},
+    {"id": "hero_lake", "name": "Karanji Lake toward Chamundi Hills", "position": [690, 340, 14], "target": [645, 0, 8], "fov_deg": 50, "preset": "golden_hour"},
+    {"id": "hero_overview", "name": "The whole zoo from the south-west", "position": [-420, -370, 170], "target": [40, 20, 0], "fov_deg": 42, "preset": "golden_hour"}
+  ],
   "eval_cameras": [
     {"id": "cam1", "name": "Overview from south-west", "position": [-520, -480, 260], "target": [0, 0, 0], "fov_deg": 50},
     {"id": "cam2", "name": "Entrance gateway, eye level from the west", "position": [-392, 112, 1.7], "target": [-320, 121, 3.5], "fov_deg": 60},
